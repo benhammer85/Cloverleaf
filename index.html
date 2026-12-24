@@ -117,7 +117,13 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 @media(max-width:1440px){.stop{display:none}}@media(max-width:1280px){.logo:not(.big){display:none}.meters{gap:14px}}
 @media(max-width:700px){
   header{gap:8px 10px;padding:6px 10px}.logo{display:none}
-  .meters{order:3;width:100%;gap:12px;justify-content:space-between}.m{min-width:0}
+  .meters{order:3;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 10px}
+  .m{min-width:0;grid-template-columns:1fr;row-gap:2px}.m .k{font-size:.8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .m b{overflow:hidden;text-overflow:ellipsis}.seg{grid-column:1}
+  header{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center}.meters{grid-column:1/-1}
+  #tape{min-width:0;overflow:hidden;padding:0 8px;gap:6px;font-size:13px}#tape span{opacity:.8}
+  header .ico,#levels{padding:0 8px;min-width:40px}#lvl{display:none}.spacer{display:none}
+  header .ico,#levels{flex:0 0 auto}
   .lab{display:none}footer{gap:8px;padding:8px}footer button{min-height:44px;padding:0 10px}
   #play{min-width:0}.atlas{padding:14px;gap:20px}.ovhead{padding:10px 12px}.logo.big{font-size:30px;line-height:30px;display:block}
   .posts{padding:0 40px;height:28px}.board{padding:14px 14px 12px}.score{grid-template-columns:100px auto 1fr 16px;gap:6px;padding:2px 8px}.row button{flex:1 1 auto;padding:0 8px;justify-content:center}
