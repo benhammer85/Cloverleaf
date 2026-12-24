@@ -132,7 +132,10 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
   .m b{overflow:hidden;text-overflow:ellipsis}.seg{grid-column:1;margin-top:2px}
   header .ico,#levels{flex:0 0 auto;padding:0 6px;min-width:38px;min-height:38px}
   .lab{display:none}footer{gap:4px 10px;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}.grp{gap:4px}footer button{min-height:44px;min-width:42px;padding:0 7px;justify-content:center;margin:2px 1px}#spd [data-ico]{display:none}#play{padding:0 10px;gap:6px}
-  #play{min-width:0}.atlas{padding:14px;gap:20px}.ovhead{padding:10px 12px}.logo.big{font-size:30px;line-height:30px;display:block}
+  #play{min-width:0}
+  /* one row of tools however many a stop shows: buttons share the width, Start gets a little more */
+  footer{flex-wrap:nowrap;gap:4px;justify-content:stretch}.grp{display:contents}footer button{flex:1 1 0;min-width:0;padding:0 2px;margin:2px 0}footer button[hidden],footer #follow{display:none}#play{flex:1.9 1 0;gap:4px;padding:0 4px}#play [data-ico]{display:none}
+  .atlas{padding:14px;gap:20px}.ovhead{padding:10px 12px}.logo.big{font-size:30px;line-height:30px;display:block}
   .posts{padding:0 40px;height:28px}.board{padding:14px 14px 12px}.score{grid-template-columns:100px auto 1fr 16px;gap:6px;padding:2px 8px}.row button{flex:1 1 auto;padding:0 8px;justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -254,6 +257,27 @@ const LEVELS=[
   towns:[],gates:[['W',7,3],['E',7,3],['N',8,6],['S',8,6]],frame:[4,1.5,20,12.5],rocks:[[11.3,0,12.9,14]],
   routes:[[0,1],[1,0],[2,3],[3,2]],fly:0,tun:true,budget:200,goal:80,R:2.8,
   target:{a:115,c:6.6}},
+ {name:'Drawbridge',mood:'harbor',deco:[['roof',4.6,2,1.9,1.2,'BAIT','cyan'],['lot',16.4,10.7,2.6,1.3]],twist:'Boats use this river. A road across it is a drawbridge, and it lifts for every boat.',cap:'A river with boats on it.',
+  towns:[],gates:[['W',5,2],['E',5,2],['W',9.5,4],['E',9.5,4]],frame:[4,1.5,20,12.5],rivers:[{w:2,p:[[12.4,-.5],[11.7,4],[12.5,9],[11.8,14.5]]}],
+  routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:false,budget:260,goal:80,R:2.5,boats:{every:12,mode:'auto'},
+  target:{a:110,c:7.8}},
+ {name:'Level Crossing',mood:'sodium',deco:[['roof',4.6,2,2.1,1.2,'DEPOT','amber'],['lot',16.4,10.7,2.6,1.3],['tower',18.9,2.6]],twist:'Trains run on time and never stop. Barriers drop for each one. Go over or under to keep moving.',cap:'A railway cuts across town.',
+  towns:[],gates:[['N',8,2],['S',8,2],['N',16,4],['S',16,4]],frame:[4,1.5,20,12.5],rails:[{w:.9,p:[[2.5,10.6],[8,8.4],[13,6.6],[17,5.2],[21.5,3.4]]}],
+  routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:true,budget:260,goal:80,R:3.2,rail:{every:6},
+  target:{a:95,c:7.5}},
+ {name:'Harbour Master',mood:'cold',deco:[['roof',4.6,2,2,1.3,'DOCK','amber'],['lot',16.4,10.7,2.6,1.3],['tower',18.9,2.6]],twist:'You run the bridge now. Tap it to lift it for a boat. It drops once the boat is through.',cap:'Boats wait for you to lift the bridge.',
+  towns:[],gates:[['N',8,2],['S',8,2],['N',16,4],['S',16,4]],frame:[4,1.5,20,12.5],rivers:[{w:2,p:[[3,7.6],[8,6.7],[13,7.7],[21,6.9]]}],
+  routes:[[0,1],[1,0],[2,3],[3,2]],fly:0,tun:false,budget:220,goal:80,R:2.6,boats:{every:10,mode:'manual'},
+  target:{a:90,c:8.5}},
+ {name:'Two Rivers',mood:'neon',deco:[['roof',11.1,1.9,1.9,1.2,'FERRY','pink'],['lot',10.8,10.9,2.6,1.3]],twist:'Two rivers, boats both ways. Bridges side by side lift together.',cap:'Boats up and down two rivers.',
+  towns:[],gates:[['W',4.5,2],['E',4.5,2],['W',9.5,4],['E',9.5,4]],frame:[4,1.5,20,12.5],rivers:[{w:1.8,p:[[8.8,-.5],[8.3,4.5],[9.1,9.5],[8.5,14.5]]},{w:1.8,p:[[15.3,-.5],[15.8,4.5],[15,9.5],[15.6,14.5]]}],
+  routes:[[0,1],[1,0],[2,3],[3,2]],fly:0,tun:false,budget:260,goal:80,R:2.4,boats:{every:7,mode:'manual',both:true},
+  target:{a:130,c:10.5}},
+ {name:'The Crossing',mood:'harbor',deco:[['roof',4.6,2,2.1,1.2,'FERRY','cyan'],['lot',16.4,10.7,2.6,1.3]],twist:'The ferry is free, but it can\'t carry everyone. A bridge costs a lot of asphalt. Tap the ferry to send it early.',cap:'A strait with a car ferry.',
+  towns:[],gates:[['W',5,2],['E',5,2],['W',9.5,4],['E',9.5,4]],frame:[4,1.5,20,12.5],rivers:[{w:4.2,p:[[12.3,-.5],[11.8,4],[12.3,9],[11.9,14.5]]}],
+  ferry:{p:[[8.2,7.3],[15.8,7.3]],cap:10,wait:2.5},
+  routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:false,budget:260,goal:70,R:1.9,
+  target:{a:95,c:13}},
  {name:'Twin Islands',mood:'harbor',deco:[['roof',.6,.6,2,1.3,'BAR','cyan'],['lot',20.8,12.1,2.6,1.3],['tower',22.8,1.2]],twist:'Cross the lake: over it, under it, or round the islands.',cap:'A lake with two islands.',
   towns:[],gates:[['W',7,4],['E',7,4],['N',6,20],['S',18,20],['N',18,7],['S',6,7]],
   lakes:[[12,7,8,5]],islands:[[9.3,7,1.7],[14.7,7,1.7]],
@@ -274,27 +298,6 @@ const LEVELS=[
   routes:[[0,3],[3,0],[1,2],[2,1],[4,7],[7,4],[5,6],[6,5]],fly:2,tun:true,budget:380,goal:100,R:3.5,
   target:{a:340,c:10},
   noJ:true,},
- {name:'Drawbridge',mood:'harbor',deco:[['roof',4.6,2,1.9,1.2,'BAIT','cyan'],['lot',16.4,10.7,2.6,1.3]],twist:'Boats use this river. A road across it is a drawbridge, and it lifts for every boat.',cap:'A river with boats on it.',
-  towns:[],gates:[['W',5,2],['E',5,2],['W',9.5,4],['E',9.5,4]],frame:[4,1.5,20,12.5],rivers:[{w:2,p:[[12.4,-.5],[11.7,4],[12.5,9],[11.8,14.5]]}],
-  routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:false,budget:260,goal:80,R:2.5,boats:{every:12,mode:'auto'},
-  target:{a:110,c:7.8}},
- {name:'Harbour Master',mood:'cold',deco:[['roof',4.6,2,2,1.3,'DOCK','amber'],['lot',16.4,10.7,2.6,1.3],['tower',18.9,2.6]],twist:'You run the bridge now. Tap it to lift it for a boat. It drops once the boat is through.',cap:'Boats wait for you to lift the bridge.',
-  towns:[],gates:[['N',8,2],['S',8,2],['N',16,4],['S',16,4]],frame:[4,1.5,20,12.5],rivers:[{w:2,p:[[3,7.6],[8,6.7],[13,7.7],[21,6.9]]}],
-  routes:[[0,1],[1,0],[2,3],[3,2]],fly:0,tun:false,budget:220,goal:80,R:2.6,boats:{every:10,mode:'manual'},
-  target:{a:90,c:8.5}},
- {name:'Two Rivers',mood:'neon',deco:[['roof',11.1,1.9,1.9,1.2,'FERRY','pink'],['lot',10.8,10.9,2.6,1.3]],twist:'Two rivers, boats both ways. Bridges side by side lift together.',cap:'Boats up and down two rivers.',
-  towns:[],gates:[['W',4.5,2],['E',4.5,2],['W',9.5,4],['E',9.5,4]],frame:[4,1.5,20,12.5],rivers:[{w:1.8,p:[[8.8,-.5],[8.3,4.5],[9.1,9.5],[8.5,14.5]]},{w:1.8,p:[[15.3,-.5],[15.8,4.5],[15,9.5],[15.6,14.5]]}],
-  routes:[[0,1],[1,0],[2,3],[3,2]],fly:0,tun:false,budget:260,goal:80,R:2.4,boats:{every:7,mode:'manual',both:true},
-  target:{a:130,c:10.5}},
- {name:'Level Crossing',mood:'sodium',deco:[['roof',4.6,2,2.1,1.2,'DEPOT','amber'],['lot',16.4,10.7,2.6,1.3],['tower',18.9,2.6]],twist:'Trains run on time and never stop. Barriers drop for each one. Go over or under to keep moving.',cap:'A railway cuts across town.',
-  towns:[],gates:[['N',8,2],['S',8,2],['N',16,4],['S',16,4]],frame:[4,1.5,20,12.5],rails:[{w:.9,p:[[2.5,10.6],[8,8.4],[13,6.6],[17,5.2],[21.5,3.4]]}],
-  routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:true,budget:260,goal:80,R:3.2,rail:{every:6},
-  target:{a:95,c:7.5}},
- {name:'The Crossing',mood:'harbor',deco:[['roof',4.6,2,2.1,1.2,'FERRY','cyan'],['lot',16.4,10.7,2.6,1.3]],twist:'The ferry is free, but it can\'t carry everyone. A bridge costs a lot of asphalt. Tap the ferry to send it early.',cap:'A strait with a car ferry.',
-  towns:[],gates:[['W',5,2],['E',5,2],['W',9.5,4],['E',9.5,4]],frame:[4,1.5,20,12.5],rivers:[{w:4.2,p:[[12.3,-.5],[11.8,4],[12.3,9],[11.9,14.5]]}],
-  ferry:{p:[[8.2,7.3],[15.8,7.3]],cap:10,wait:2.5},
-  routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:false,budget:260,goal:70,R:1.9,
-  target:{a:95,c:13}},
 ];
 // a stop with a build box frames just the box, so the camera zooms in on it
 LEVELS.forEach((L,i)=>{const m=.35,b=L.box||L.frame;TILES.push({id:i,c:i,r:0,x0:b?b[0]-m:0,y0:b?b[1]-m:0,x1:b?b[2]+m:TW,y1:b?b[3]+m:TH,name:L.name,k:i,d:i,L})});
@@ -325,18 +328,21 @@ function tileSetup(T){
 /* ================= state ================= */
 const $=i=>document.getElementById(i);
 const cv=$('cv'),g=cv.getContext('2d');
-const KEY='cloverleaf-atlas-v4';
+const KEY='cloverleaf-atlas-v5';
+const OLD4=["First Road", "Crossroads", "Ring Road", "The Weave", "Under the Ridge", "Twin Islands", "The Box", "The Canyon", "No Junctions", "Drawbridge", "Harbour Master", "Two Rivers", "Level Crossing", "The Crossing"],NEW5=["First Road", "Crossroads", "Ring Road", "The Weave", "Under the Ridge", "Drawbridge", "Level Crossing", "Harbour Master", "Two Rivers", "The Crossing", "Twin Islands", "The Box", "The Canyon", "No Junctions"];
 let store={tiles:{},cur:0};
 try{store=Object.assign(store,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 // older saves: move each stop to its new place, and mark new lessons before a solved stop as done
-try{if(!localStorage.getItem(KEY))for(const[old,map,added]of[['cloverleaf-atlas-v3',k=>k>=4?k+1:k,[4]],['cloverleaf-atlas-v2',k=>k===0?3:k+4,[0,1,2,4]]]){
+try{if(!localStorage.getItem(KEY))for(const[old,map,added]of[['cloverleaf-atlas-v4',k=>NEW5.indexOf(OLD4[k]),[]],['cloverleaf-atlas-v3',k=>k>=4?k+1:k,[4]],['cloverleaf-atlas-v2',k=>k===0?3:k+4,[0,1,2,4]]]){
   const o=JSON.parse(localStorage.getItem(old));if(!o||!o.tiles||!Object.keys(o.tiles).length)continue;
-  const n={};let top=-1;for(const k in o.tiles){const j=map(+k);n[j]=o.tiles[k];if(o.tiles[k].done)top=Math.max(top,j)}
+  let n={};let top=-1;for(const k in o.tiles){const j=map(+k);n[j]=o.tiles[k];if(o.tiles[k].done)top=Math.max(top,j)}
   for(const i of added)if(i<top&&!n[i]?.done)n[i]={done:true,stars:0,eff:0,net:null};
-  store.tiles=n;store.cur=map(o.cur??0);store.hinted=o.hinted;localStorage.setItem(KEY,JSON.stringify(store));break}}catch(e){}
+  // saves older than v4 land in the v4 order first, then move to today's order
+  let cur=map(o.cur??0);if(old!=='cloverleaf-atlas-v4'){const m={};for(const k in n)if(OLD4[k])m[NEW5.indexOf(OLD4[k])]=n[k];n=m;cur=Math.max(0,NEW5.indexOf(OLD4[cur]))}
+  store.tiles=n;store.cur=cur;store.hinted=o.hinted;localStorage.setItem(KEY,JSON.stringify(store));break}}catch(e){}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
 const tileRec=id=>store.tiles[id]||(store.tiles[id]={net:null,stars:0,eff:0,done:false});
-const unlocked=id=>!!TILES[id]&&(id===0||!!store.tiles[id-1]?.done);
+const unlocked=id=>!!TILES[id]&&(id===0||!!store.tiles[id-1]?.done||!!store.tiles[id]?.done);
 
 let T=null,S=null,nodes=[],edges=new Set(),ends=[],dists=[],t=0,delivered=0,spent=0,state='build',paused=true,speed=1,hist=[],tool='road',dirty=1,recT=0,fx=[],frame=0,keepGoing=false,treeVis=[];
 const SP=.15,RW=.7,LANE=.17,GAP=.12;
