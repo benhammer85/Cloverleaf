@@ -859,7 +859,7 @@ function liftAt(x,y){
 
 /* ================= input ================= */
 let drag=null;
-const ptr=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+const ptr=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cw/(r.width||cw),(e.clientY-r.top)*chh/(r.height||chh)]};
 const inTile=([x,y])=>x>=T.x0&&x<=T.x1&&y>=T.y0&&y<=T.y1;
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',()=>{if(intro&&!intro.out)intro.out=performance.now()/1000});
@@ -1898,6 +1898,9 @@ addEventListener('keydown',e=>{
   else if(e.key==='Escape')menu();
 });
 addEventListener('resize',resize);
+// iOS home-screen launches settle their size late without a resize event: re-measure whenever the map's box changes
+{let lw=0,lh=0;const chk=()=>{const r=$('main').getBoundingClientRect();if(Math.abs(r.width-lw)>.5||Math.abs(r.height-lh)>.5){lw=r.width;lh=r.height;resize()}};
+ if(window.ResizeObserver)new ResizeObserver(chk).observe($('main'));window.visualViewport?.addEventListener('resize',chk);addEventListener('orientationchange',()=>setTimeout(chk,300));addEventListener('pageshow',chk);document.addEventListener('visibilitychange',chk)}
 
 /* ================= sound ================= */
 // Two switches. Sounds: short, quiet cues tied to what you just did. Radio: optional
