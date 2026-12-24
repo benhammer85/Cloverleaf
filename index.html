@@ -390,13 +390,13 @@ const r2=v=>Math.round(v*100)/100;
 function ser(){
   const ids=new Map();
   const N=nodes.filter(n=>!(n.src||n.sink)).map((n,i)=>{ids.set(n,i);return[r2(n.x),r2(n.y),n.end,r2(n.round)]});
-  const E=[...edges].filter(e=>!e.stub).map(e=>[ids.get(e.a),ids.get(e.b),+e.f||0,e.pts.map(r2),e.ow,e.demo,e.pre,e.z,e.ring?1:0]);
+  const E=[...edges].filter(e=>!e.stub).map(e=>[ids.get(e.a),ids.get(e.b),+e.f||0,e.pts.map(r2),e.ow,e.demo,e.pre,e.z,e.ring?1:0,e.lift||0]);
   return{N,E};
 }
 function deser(o){
   nodes=[];edges=new Set();spent=0;
   const ns=(o?.N||[]).map(([x,y,en,r])=>mkNode(x,y,en,r));
-  for(const[a,b,f,P,w,dm,pr,z,rg]of o?.E||[])if(ns[a]&&ns[b]&&ns[a]!==ns[b]){const e=mkEdge(ns[a],ns[b],+f||0,P,w,dm||0,pr||0,z||0);if(rg)e.ring=1}
+  for(const[a,b,f,P,w,dm,pr,z,rg,lf]of o?.E||[])if(ns[a]&&ns[b]&&ns[a]!==ns[b]){const e=mkEdge(ns[a],ns[b],+f||0,P,w,dm||0,pr||0,z||0);if(rg)e.ring=1;if(lf)e.lift=lf}
   for(const n of nodes)if(n.round)spent+=8;
   dirty=1;
 }
@@ -767,6 +767,69 @@ function undo(){
   treesDirty=1;saveTile();hud();
 }
 
+
+/* ---- tap a crossing to lift it: one road rises over the other, tap again to swap, again to flatten ---- */
+const revP=P=>{const o=[];for(let i=P.length-2;i>=0;i-=2)o.push(P[i],P[i+1]);return o};
+const fromP=(e,n)=>n===e.a?e.pts.slice():revP(e.pts);
+const plenF=P=>{let L=0;for(let i=2;i<P.length;i+=2)L+=Math.hypot(P[i]-P[i-2],P[i+1]-P[i-1]);return L};
+function liftable(n){const g=n.adj.filter(e=>!e.f&&!e.stub&&!e.ring&&!e.pre);return n.end<0&&!n.round&&!n.gate&&n.adj.length===4&&g.length===4?g:null}
+// the two roads through a crossing: pair the edges that leave it in the most opposite directions
+function roadsAt(n,g){const d=e=>{const P=fromP(e,n);let k=2;while(k<P.length-2&&Math.hypot(P[k]-n.x,P[k+1]-n.y)<.4)k+=2;const dx=P[k]-n.x,dy=P[k+1]-n.y,l=Math.hypot(dx,dy)||1;return[dx/l,dy/l]};
+  const D=g.map(d),dot=(i,j)=>D[i][0]*D[j][0]+D[i][1]*D[j][1];
+  const P3=[[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]];let best=P3[0],bs=1e9;for(const q of P3){const v=dot(...q[0])+dot(...q[1]);if(v<bs){bs=v;best=q}}
+  return best.map(([i,j])=>[g[i],g[j]])}
+function liftRoad(n,road,stage){
+  let[ein,eout]=road;if(ein.ow&&ein.b!==n)[ein,eout]=[eout,ein];
+  if(ein.ow&&(ein.b!==n||eout.a!==n))return'dir';
+  // follow the road through any crossings close by, so one bridge clears them all
+  const chain=[ein,eout],cx=[n];let u=other(ein,n),v=other(eout,n),pe=ein,ne=eout;
+  for(let k=0;k<3;k++){const g=liftable(u);if(!g||pe.len>2.6)break;const r_=roadsAt(u,g).find(q=>q.includes(pe));if(!r_)break;const nx=r_[0]===pe?r_[1]:r_[0];if(pe.ow&&nx.b!==u)break;chain.unshift(nx);cx.unshift(u);pe=nx;u=other(nx,u)}
+  for(let k=0;k<3;k++){const g=liftable(v);if(!g||ne.len>2.6)break;const r_=roadsAt(v,g).find(q=>q.includes(ne));if(!r_)break;const nx=r_[0]===ne?r_[1]:r_[0];if(ne.ow&&nx.a!==v)break;chain.push(nx);cx.push(v);ne=nx;v=other(nx,v)}
+  let P=[u.x,u.y],m=u;const sx=[];for(const e of chain){P=P.concat(fromP(e,m).slice(2));m=other(e,m);if(cx.includes(m))sx.push(plenF(P))}
+  const an=analyze(P,0),C=an.cum,len=an.len;
+  const ptAt=x=>{let j=0;while(j<C.length-2&&C[j+1]<x)j++;const w=Math.max(0,Math.min(1,(x-C[j])/((C[j+1]-C[j])||1)));return[P[2*j]+(P[2*j+2]-P[2*j])*w,P[2*j+1]+(P[2*j+3]-P[2*j+1])*w]};
+  const seg=(a,b)=>{const o=[...ptAt(a)];for(let j=0;j<C.length;j++)if(C[j]>a+.05&&C[j]<b-.05)o.push(P[2*j],P[2*j+1]);o.push(...ptAt(b));return o};
+  let s0=sx[0]-1.15,s1=sx[sx.length-1]+1.15;if(s0<.8)s0=0;if(s1>len-.8)s1=len;
+  const F_=seg(s0,s1),mine=new Set(chain);let z=1;while(z<=3&&crossings(F_,analyze(F_,0),e=>e.f===1&&(e.z||1)===z&&!mine.has(e)).length)z++;
+  if(z>Math.max(1,S.fly))return'high';
+  const parts=[];if(s0>0)parts.push([0,s0,0]);parts.push([s0,s1,1]);if(s1<len)parts.push([s1,len,0]);
+  const cost=parts.reduce((t,[a,b,f])=>t+analyze(seg(a,b),f,f?z:0).cost,0);
+  if(cost-chain.reduce((t,e)=>t+e.cost,0)>budgetLeft())return'cost';
+  const w=ein.ow;for(const e of chain)rmEdge(e);
+  const at_=new Map([[0,u],[len,v]]),nd=x=>{if(!at_.has(x))at_.set(x,mkNode(...ptAt(x)));return at_.get(x)};
+  for(const[a,b,f]of parts){const p_=nd(a),q_=nd(b),Q=seg(a,b);Q[0]=p_.x;Q[1]=p_.y;Q[Q.length-2]=q_.x;Q[Q.length-1]=q_.y;const e=mkEdge(p_,q_,f,Q,w,0,0,f?z:0);if(f)e.lift=[r2(n.x),r2(n.y),stage,cx.map(c=>[r2(c.x),r2(c.y)])]}
+  return'ok'}
+// put a lifted stretch back on the ground, rejoining each road below at its crossing; returns the tapped crossing
+function flattenLift(fe){
+  const[x,y,,X]=fe.lift,chain=[fe];let u=fe.a,v=fe.b;
+  const step=(m,prev)=>{const g=m.adj.filter(e=>e!==prev);return m.end<0&&!m.round&&g.length===1&&!g[0].f&&!g[0].stub?g[0]:null};
+  const g1=step(u,fe),g2=step(v,fe);
+  let P=fe.pts.slice();if(g1){P=fromP(g1,other(g1,u)).concat(P.slice(2));chain.push(g1);u=other(g1,u)}
+  if(g2){P=P.concat(fromP(g2,v).slice(2));chain.push(g2);v=other(g2,v)}
+  const pts=X||[[x,y]],ns=pts.map(([a,b])=>nodes.find(m=>m.adj.length===2&&m.end<0&&!m.round&&Math.hypot(m.x-a,m.y-b)<.3));if(ns.some(q=>!q))return null;
+  // order the crossings along the path and cut it at each
+  const proj=n=>{let bk=0,bd=1e9,bu=0;for(let k=0;k<P.length/2-1;k++){const ax=P[2*k],ay=P[2*k+1],dx=P[2*k+2]-ax,dy=P[2*k+3]-ay,l=dx*dx+dy*dy||1e-9,w_=Math.max(0,Math.min(1,((n.x-ax)*dx+(n.y-ay)*dy)/l)),d=Math.hypot(n.x-ax-w_*dx,n.y-ay-w_*dy);if(d<bd){bd=d;bk=k;bu=w_}}return bk+bu};
+  const cuts=ns.map(n=>[proj(n),n]).sort((a,b)=>a[0]-b[0]);
+  const w=fe.ow,mid=new Set([fe.a,fe.b]);for(const e of chain)rmEdge(e);for(const m of mid)if(m!==u&&m!==v)prune(m);
+  let prevN=u,prevK=0,cur=[P[0],P[1]];
+  for(const[t,n]of cuts){const k=Math.floor(t);for(let j=Math.max(1,prevK+1);j<=k;j++)cur.push(P[2*j],P[2*j+1]);cur.push(n.x,n.y);mkEdge(prevN,n,0,cur,w,0,0,0);prevN=n;prevK=k;cur=[n.x,n.y]}
+  for(let j=prevK+1;j<P.length/2;j++)cur.push(P[2*j],P[2*j+1]);mkEdge(prevN,v,0,cur,w,0,0,0);
+  return cuts.find(c=>Math.hypot(c[1].x-x,c[1].y-y)<.3)?.[1]||cuts[0][1]}
+function liftAt(x,y){
+  const fe=[...edges].find(e=>e.lift&&(e.lift[3]||[e.lift]).some(c=>Math.hypot(c[0]-x,c[1]-y)<.8));
+  let n=null;if(!fe){let bd=.8;for(const m of nodes){const d=Math.hypot(m.x-x,m.y-y);if(d<bd&&liftable(m)){bd=d;n=m}}if(!n)return false}
+  if(!S.fly){toast('Overpasses open at Crossroads');return true}
+  pushHist();const h=hist.length;
+  let r;
+  if(fe){const st=fe.lift[2];const m=flattenLift(fe);
+    if(m&&st===1){const g=liftable(m);r=g?liftRoad(m,roadsAt(m,g)[1],2):'ok'}else r=m?'flat':'bad'}
+  else{const g=liftable(n);r=liftRoad(n,roadsAt(n,g)[0],1)}
+  if(r!=='ok'&&r!=='flat'){while(hist.length>=h)undo();
+    toast(r==='cost'?'Not enough asphalt to lift it':r==='high'?`No room above. This stop allows ${S.fly} level${S.fly>1?'s':''}`:"Can't lift that one");return true}
+  computeMerges();treesDirty=1;saveTile();hud();sfx.lay(r==='ok'?1:0);
+  if(r==='ok'){const L=[...edges].find(e=>e.lift&&Math.hypot(e.lift[0]-x,e.lift[1]-y)<.8);if(L)fx.push({txt:L.lift[2]===1?'LIFTED':'SWAPPED',x:L.lift[0],y:L.lift[1]-.6,t:-.2,col:'#c8b8e8'})}
+  return true}
+
 /* ================= input ================= */
 let drag=null;
 const ptr=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
@@ -803,6 +866,7 @@ cv.addEventListener('pointermove',e=>{
 const up=()=>{
   if(!drag)return;
   if(drag.tool==='erase'){if(!drag.erased)hist.pop();else{saveTile();sfx.erase()}if(tool==='erase')setTool('road')}
+  else if(drag.scr.length<4&&Math.hypot(drag.scr.at(-1)[0]-drag.scr[0][0],drag.scr.at(-1)[1]-drag.scr[0][1])<10&&liftAt(...drag.w[0])){}
   else{const mode=drag.tool==='fly'?1:drag.tool==='tun'?2:0,before=new Set(edges);commitRoad(drag.w,mode);
     const W_=drag.w,near=(x,y)=>W_.some(q=>Math.abs(q[0]-x)<.9&&Math.abs(q[1]-y)<.9);
     const nw=[...edges].filter(e=>!before.has(e)&&!e.stub&&near(...at(e,e.a,e.len/2)));
@@ -990,7 +1054,7 @@ function fail(en){
   state='fail';paused=true;sfx.fail();cv.classList.remove('shake');void cv.offsetWidth;cv.classList.add('shake');
   setHead('Gridlock','#ff3b30');$('endstars').innerHTML='';
   const lit=nodes.some(isCross);
-  $('endp').textContent=`Traffic backed up to the ${en.name.toLowerCase()} exit after ${delivered} of ${S.goal} cars. `+(lit?'Cars kept waiting their turn at a crossing. '+(S.fly?'Tap the road button again to lift a road over the other.':S.tun?'Tap the road button until it shows a tunnel, and take one road under.':'Draw a loop around the crossing to make a roundabout.'):'The red roads are where it jammed.');
+  $('endp').textContent=`Traffic backed up to the ${en.name.toLowerCase()} exit after ${delivered} of ${S.goal} cars. `+(lit?'Cars kept waiting their turn at a crossing. '+(S.fly?'Tap the crossing to lift one road over the other.':S.tun?'Tap the road button until it shows a tunnel, and take one road under.':'Draw a loop around the crossing to make a roundabout.'):'The red roads are where it jammed.');
   failHint=lit?(S.fly?'fly':S.tun?'tun':'road'):null;
   $('endrow').innerHTML='<button class="pri" id="ekeep">Fix my roads</button><button id="erestart">Start over</button><button id="emap">Atlas</button>';
   endBtns();$('end').classList.add('on');hud();
@@ -1121,7 +1185,8 @@ function arrowAt(px,py,ux,uy,m,l){
 }
 function arrowMarks(e){
   const lp=LANE*PPU;
-  for(const d of e.arrows){if((e.skA&&d<e.skA+.3)||(e.skB&&d>e.len-e.skB-.3))continue;for(const[fwd,sd]of e.ow?[[1,1],[1,-1]]:[[1,1],[0,1]]){
+  for(const d of e.arrows){if((e.skA&&d<e.skA+.3)||(e.skB&&d>e.len-e.skB-.3))continue;// one-way: a single arrow down the middle. Two-way: one arrow per lane, pointing opposite ways
+    for(const[fwd,sd]of e.ow?[[1,0]]:[[1,1],[0,1]]){
     const[x0,y0,ux,uy]=at(e,fwd?e.a:e.b,fwd?d:e.len-d),[px,py]=toF(x0,y0);
     arrowAt(px-uy*lp*sd,py+ux*lp*sd,ux,uy,e.ow?M_WHT:M_ARROW,e.ow?2:1);
   }}
@@ -1776,7 +1841,7 @@ function start(){
   requestAnimationFrame(loop);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start();
-window.__game={tune:(R,g,bu)=>{S.R=R;S.goal=g;if(bu)S.budget=bu},idOf:n=>LEVELS.findIndex(L=>L.name===n),aud:()=>[ac&&ac.state,pad.length,pairList.map(q=>q.wasOk),sfxOn,radioOn,sweeps.length,fx.filter(f=>f.burst).length],dbg:()=>({mat:(()=>{const[a,b]=toF(12,7);const i=Math.round(b)*Fw+Math.round(a);return[MAT[i],LVL[i]]})(),isl:islands().map(p=>p.length),outs:ends.map(e=>e.out),adj:ends.map(e=>e.ia?[e.ia.adj.length,e.oa.adj.length]:e.n.adj.length),E:[...edges].map(e=>[nodes.indexOf(e.a),nodes.indexOf(e.b),e.ow,e.f,Math.round(e.cost)])}),get state(){return{delivered,spent:Math.round(spent),state,t:Math.round(t),edges:edges.size,nodes:nodes.length,tile:T?.id,eff:netEff(),ends:ends.map(e=>e.ia?[e.kind,r2(e.ia.x),r2(e.ia.y),r2(e.oa.x),r2(e.oa.y)]:[e.kind,r2(e.x),r2(e.y)]),rot}},togglePlay,toS:(x,y)=>{const r=cv.getBoundingClientRect();const[a,b]=toS(x,y);return[a+r.left,b+r.top]},setTool,enter,win:()=>win(),menu,setOw:v=>{ow=v;hud()},get left(){return budgetLeft()}};
+window.__game={crosses:()=>nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y]),tune:(R,g,bu)=>{S.R=R;S.goal=g;if(bu)S.budget=bu},idOf:n=>LEVELS.findIndex(L=>L.name===n),aud:()=>[ac&&ac.state,pad.length,pairList.map(q=>q.wasOk),sfxOn,radioOn,sweeps.length,fx.filter(f=>f.burst).length],dbg:()=>({mat:(()=>{const[a,b]=toF(12,7);const i=Math.round(b)*Fw+Math.round(a);return[MAT[i],LVL[i]]})(),isl:islands().map(p=>p.length),outs:ends.map(e=>e.out),adj:ends.map(e=>e.ia?[e.ia.adj.length,e.oa.adj.length]:e.n.adj.length),E:[...edges].map(e=>[nodes.indexOf(e.a),nodes.indexOf(e.b),e.ow,e.f,Math.round(e.cost)])}),get state(){return{delivered,spent:Math.round(spent),state,t:Math.round(t),edges:edges.size,nodes:nodes.length,tile:T?.id,eff:netEff(),ends:ends.map(e=>e.ia?[e.kind,r2(e.ia.x),r2(e.ia.y),r2(e.oa.x),r2(e.oa.y)]:[e.kind,r2(e.x),r2(e.y)]),rot}},togglePlay,toS:(x,y)=>{const r=cv.getBoundingClientRect();const[a,b]=toS(x,y);return[a+r.left,b+r.top]},setTool,enter,win:()=>win(),menu,setOw:v=>{ow=v;hud()},get left(){return budgetLeft()}};
 }
 </script>
 </body>
