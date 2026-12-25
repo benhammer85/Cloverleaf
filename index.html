@@ -504,6 +504,14 @@ function tileSetup(T){
       for(let q=0;q<n;q++){const x=cx+(R()-.5)*2.2,y=cy+(R()-.5)*1.6;if(waterDist(x,y)<.4||inRock(x,y,.3)||inCity(x,y,.2)||inIce(x,y)||inFlat(x,y)||(LV.old||[]).some(o=>o.p.some(([a,b])=>Math.hypot(a-x,b-y)<1))||onDeco(x,y)||towns.some(o=>Math.hypot(o.x-x,o.y-y)<1.4)||gates.some(o=>Math.hypot(o.x-x,o.y-y)<1.4))continue;trees.push({x,y,r:.16+R()*.14,s:R()})}}
   for(const[cx,cy,r]of WORLD.islands)for(let q=0;q<Math.round(r*4);q++){const an=R()*6.283,dd=Math.sqrt(R())*r*.72,x=cx+Math.cos(an)*dd,y=cy+Math.sin(an)*dd;trees.push({x,y,r:.18+R()*.16,s:R()})}
   for(const[a,b,c,d]of WORLD.parks)for(let x=a+.5;x<c;x+=.9)for(let y=b+.5;y<d;y+=.9){if(R()<.42)trees.push({x:x+(R()-.5)*.4,y:y+(R()-.5)*.4,r:.3+R()*.25,s:R(),park:1})}
+  // the rest of the city: rows of low rooftops along the map's edges. Scenery only; a road just clears them
+  if(!LV.storm){const R2=rng(7000+T.id*17),bad=(px,py)=>waterDist(px,py)<.6||inRock(px,py,.4)||inCity(px,py,.4)||inPark(px,py,.3)||inIce(px,py)||inFlat(px,py)||inRail(px,py,.7)||onDeco(px,py)||
+      towns.some(o=>Math.hypot(o.x-px,o.y-py)<2)||gates.some(o=>Math.hypot(o.x-px,o.y-py)<1.9)||(LV.old||[]).some(o=>o.p.some(([a,b])=>Math.hypot(a-px,b-py)<1.2));
+    const ok=(x,y,w,h)=>{for(let u=0;u<=1;u+=.25)for(const v of[0,.5,1])if(bad(x+w*u,y+h*v))return false;return!blocks.some(b=>x<b.x+b.w+.3&&x+w>b.x-.3&&y<b.y+b.h+.3&&y+h>b.y-.3)};
+    const add=(x,y,w,h)=>{for(const k of[1,.6])if(ok(x,y,w*k,h*k)){blocks.push({x,y,w:w*k,h:h*k,s:R2(),deco:1,fill:1});return}};
+    for(const side of[0,1])for(let x=T.x0+.12;x<T.x1-.6;){const w=1+R2()*.9,h=.85+R2()*.8;add(x,side?T.y1-.1-h:T.y0+.1,Math.min(w,T.x1-.1-x),h);x+=w+.12+(R2()<.15?.45:0)}
+    for(const side of[0,1])for(let y=T.y0+1.1;y<T.y1-1.6;){const h=1+R2()*.9,w=.85+R2()*.8;add(side?T.x1-.1-w:T.x0+.1,y,w,h);y+=h+.12+(R2()<.15?.45:0)}
+    for(let i=trees.length-1;i>=0;i--){const tr=trees[i];if(blocks.some(b=>b.fill&&tr.x>b.x-.25&&tr.x<b.x+b.w+.25&&tr.y>b.y-.25&&tr.y<b.y+b.h+.25))trees.splice(i,1)}}
   return{L:LV,rules:LV,blocks,props,gates,towns,budget:LV.budget,par:LV.target.a,goal:LV.goal,R:LV.R,trucks:LV.trucks||0,bus:LV.bus||0,fly:LV.fly,tun:LV.tun,load:LV.load||10,trees};
 }
 
@@ -1264,7 +1272,7 @@ cv.addEventListener('pointermove',e=>{
     {const sn=findSnap(w[0],w[1])?.n||null;if(sn&&sn!==drag.sn)sfx.snap();drag.sn=sn}
     const q=drag.w[drag.w.length-2],mx=(q[0]+w[0])/2,my=(q[1]+w[1])/2,mode=drag.tool==='fly'?1:drag.tool==='tun'?2:0;
     drag.acc+=Math.hypot(w[0]-q[0],w[1]-q[1])*1.6*(mode===2||(!mode&&S?.tun&&!S.L.tall&&inRock(mx,my))?2:mode||inWater(mx,my)?3:WORLD.ice.length&&inIce(mx,my)?.6:drag.tool==='grav'?.45:drag.tool==='wide'?2:1);
-    if(!mode)for(const b of blockVis)if(!drag.hit.has(b)&&mx>b.x-.3&&mx<b.x+b.w+.3&&my>b.y-.3&&my<b.y+b.h+.3){drag.hit.add(b);drag.acc+=DEMO}
+    if(!mode)for(const b of blockVis)if(!b.deco&&!drag.hit.has(b)&&mx>b.x-.3&&mx<b.x+b.w+.3&&my>b.y-.3&&my<b.y+b.h+.3){drag.hit.add(b);drag.acc+=DEMO}
     if(drag.cut==null&&drag.acc>budgetLeft())drag.cut=drag.w.length-1;
     if(!mode&&drag.w.length%3===0){const L=loopOf(drag.w);drag.circ=L&&!L.tight?L:null}
   }
@@ -1960,7 +1968,7 @@ function rectHit(b,m){
 }
 function updateTrees(){
   treeVis=S.trees.filter(tr=>{for(const n of nodes)if(n.round&&Math.hypot(n.x-tr.x,n.y-tr.y)<n.round+RW)return false;return!nearestOnEdges(tr.x,tr.y,RW/2+tr.r+.08,true)});
-  blockVis=S.blocks.filter(b=>b.solid||!rectHit(b,RW/2+.05));
+  blockVis=S.blocks.filter(b=>b.solid||!rectHit(b,RW/2+.05)&&!(b.fill&&ends.some(en=>Math.hypot(en.x-b.x-b.w/2,en.y-b.y-b.h/2)<2.2)));
 }
 function light(cx,cy,r,k,tint){
   const x0=Math.max(0,Math.floor(cx-r)),x1=Math.min(Fw-1,Math.ceil(cx+r)),y0=Math.max(0,Math.floor(cy-r)),y1=Math.min(Fh-1,Math.ceil(cy+r));
@@ -2011,7 +2019,9 @@ function buildLayers(){
     else{LVL[i]=h2<.12?1:0;if(h2>.4&&h2<.403&&lot<.38){MAT[i]=M_TREE;LVL[i]=3}}}}
   if(S.L?.storm)for(let i=0;i<N;i++){const wx=x0+(i%W)/PPU,wy=y0+(i/W|0)/PPU,r=Math.sin(wy*4.2+Math.sin(wx*.8)*1.9+Math.sin(wx*2.1)*.4);LVL[i]=r>.88?2:r<-.75?0:1}
   // water with banks
-  set(M(c=>{riverPaths(c,4*px);lakePaths(c,2*px)}),M_BANK,1);
+  // waterfronts are concrete: a dark wall face down to the water, a lit coping along the top with railing posts
+  {const bm=M(c=>{riverPaths(c,4*px);lakePaths(c,2*px)});for(let i=0;i<N;i++)if(bm[i]){const x=i%W,y=i/W|0,out=!bm[i-1]||!bm[i+1]||!bm[i-W]||!bm[i+W],o2=!out&&(!bm[i-2]||!bm[i+2]||!bm[i-2*W]||!bm[i+2*W]);
+    MAT[i]=M_CURB;LVL[i]=out?((x+y)%5===0?4:3):o2?2:0}}
   // sand flats: wet ripples running with the shore
   tideQ=null;tideK=-1;if(WORLD.flats.length){tideQ=new Float32Array(N).fill(9);
     for(let i=0;i<N;i++){const wx=x0+(i%W+.5)/PPU,wy=y0+((i/W|0)+.5)/PPU;let q=9;for(const[cx,cy,rx,ry]of WORLD.flats)q=Math.min(q,blobQ(wx,wy,cx,cy,rx,ry));
@@ -2051,10 +2061,16 @@ function buildLayers(){
   // rooftops: light top-left edge, dark bottom-right edge, vents and warning lights
   const roofM=M(c=>{for(const b of blockVis)c.fillRect(b.x,b.y,b.w,b.h)});
   for(let i=0;i<N;i++)if(roofM[i]){const x=i%W,y=i/W|0;const L_=x>0&&roofM[i-1],U=y>0&&roofM[i-W],R_=x<W-1&&roofM[i+1],D_=y<H-1&&roofM[i+W];MAT[i]=M_ROOF;LVL[i]=(!L_||!U)?3:(!R_||!D_)?1:2}
+  {const sh=Math.max(2,Math.round(PPU*.14));for(let i=0;i<N;i++)if(roofM[i])for(let k=1;k<=sh;k++){const j=i+k*W+k;if(j<N&&!roofM[j]&&MAT[j]===M_GROUND)LVL[j]=0}}
   for(const b of blockVis){
     const[fx,fy]=toF(b.x,b.y),fw=b.w*PPU,fh=b.h*PPU,n=1+(b.s*3|0);
     for(let k=0;k<n;k++){const ax=fx+3+hsh(k,b.x*9)*(fw-7),ay=fy+3+hsh(b.y*9,k)*(fh-7);setPx(ax,ay,M_ROOF,4);setPx(ax+1,ay,M_ROOF,3);setPx(ax,ay+1,M_ROOF,3);setPx(ax+1,ay+1,M_ROOF,0)}
-    if(b.s>.55)setPx(fx+fw-3,fy+2,M_RED,0);
+    if(b.s>.55&&!b.fill)setPx(fx+fw-3,fy+2,M_RED,0);
+    if(b.fill){const r_=Math.max(2,Math.round(PPU*.16));
+      // a water tank on some roofs, a lit stairwell door on a few
+      if(b.s<.35){const cx=Math.round(fx+fw*.7),cy=Math.round(fy+fh*.62);for(let y=-r_;y<=r_;y++)for(let x=-r_;x<=r_;x++){const d=Math.hypot(x,y);if(d<=r_+.2)setPx(cx+x,cy+y,M_ROOF,d>r_-.8?0:(x+y)<0?4:3)}}
+      if(b.s>.8){const dx=Math.round(fx+fw*.25),dy=Math.round(fy+fh-3);setPx(dx,dy,M_LAMP,0);setPx(dx+1,dy,M_LAMP,0)}
+      if(b.s>.45&&b.s<.6)setPx(fx+2,fy+fh-3,M_RED,0)}
   }
   // roads
   const ground=[...edges].filter(e=>!e.f&&!e.stub),slabs=ends.filter(en=>en.gt?.lane).map(en=>{const g=en.gt,h=LANEW+RW/2,a0=g.door?0:-.8,a1=STUB,l0=g.door==='out'?LANEW-RW/2:-h,l1=g.door==='in'?-LANEW+RW/2:h;return{g,P:[[a0,l0],[a1,l0],[a1,l1],[a0,l1]].map(([a,b])=>[g.bx+g.ux*a+g.rx*b,g.by+g.uy*a+g.ry*b])}}),stubs=ends.filter(en=>en.kind==='gate'&&!en.gt.lane).map(en=>({pts:[en.gt.x,en.gt.y,en.gt.ex,en.gt.ey],arrows:[]}));
@@ -2785,7 +2801,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='105';
+const BUILD='106';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
