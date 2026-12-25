@@ -45,7 +45,7 @@ header{display:flex;align-items:center;gap:16px;padding:8px 14px;background:var(
 .lcd{display:flex;align-items:center;gap:10px;background:#100d06;color:var(--accent);padding:0 12px;height:36px;margin:2px;white-space:nowrap;text-shadow:0 0 6px #ffb00055;
   box-shadow:0 -2px 0 0 var(--line),0 2px 0 0 var(--line),-2px 0 0 0 var(--line),2px 0 0 0 var(--line)}
 .lcd i{display:block;width:10px;height:10px;background:currentColor}
-.lcd.play i,.lcd.ff i{clip-path:polygon(0 0,100% 50%,0 100%)}
+.lcd.play i,.lcd.slow i,.lcd.ff i{clip-path:polygon(0 0,100% 50%,0 100%)}
 .lcd.ff i{clip-path:polygon(0 0,50% 50%,50% 0,100% 50%,50% 100%,50% 50%,0 100%)}
 .lcd.pause i{clip-path:polygon(0 0,35% 0,35% 100%,0 100%,0 0,65% 0,100% 0,100% 100%,65% 100%,65% 0)}
 .lcd.edit i{background:var(--red);animation:rec 1.2s steps(1) infinite}
@@ -2548,8 +2548,8 @@ function forecast(){const L=S.L,ev=[],add=(w,s,c,now)=>ev.push({w,s,c,now});
   const h=e.now===1?`${e.w} <b>now</b>`:`${e.w} in <b>${Math.ceil(e.s)}s</b>`;if(el.hidden)el.hidden=false;if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;el.style.color=e.c}}
 function tape(){forecast();
   const f=Math.floor(t*30),mm=String(Math.floor(f/1800)).padStart(2,'0'),ss=String(Math.floor(f/30)%60).padStart(2,'0'),ff=String(f%30).padStart(2,'0');
-  const st=state==='build'?'edit':state==='win'?'clear':state==='fail'?'stop':paused?'pause':speed>1?'ff':'play';
-  const el=$('tape');if(el.className!=='lcd '+st)el.className='lcd '+st;el.querySelector('b').textContent=st==='edit'?'EDIT':st==='clear'?'CLEAR':st==='stop'?'STOP':st==='pause'?'PAUSE':st==='ff'?'FF '+speed+'×':'PLAY';el.querySelector('span').textContent=`${mm}:${ss}:${ff}`;
+  const st=state==='build'?'edit':state==='win'?'clear':state==='fail'?'stop':paused?'pause':slo<.9?'slow':speed>1?'ff':'play';
+  const el=$('tape');if(el.className!=='lcd '+st)el.className='lcd '+st;el.querySelector('b').textContent=st==='edit'?'EDIT':st==='clear'?'CLEAR':st==='stop'?'STOP':st==='pause'?'PAUSE':st==='slow'?'SLOW':st==='ff'?'FF '+speed+'×':'PLAY';el.querySelector('span').textContent=`${mm}:${ss}:${ff}`;
 }
 // one Road button for every road type: tap it again for a tray of types and prices
 const LVN=['Road','Overpass','Level 2','Level 3'];
@@ -2590,7 +2590,7 @@ $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='78';
+const BUILD='79';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 if(navigator.standalone)for(const el of[document.documentElement,document.body])el.style.height='100vh';
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -2800,9 +2800,12 @@ function musicTick(dt){
 
 /* ================= loop ================= */
 let last=performance.now();
+let slo=1;
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(T&&state==='run'&&!paused){for(let i=0;i<speed;i++){update(dt);if(state!=='run')break}hud()}
+  // while your finger is drawing during a run, time eases down to a quarter, then eases back when you let go
+  slo+=((drag&&state==='run'&&!paused?.25:1)-slo)*Math.min(1,dt*8);
+  if(T&&state==='run'&&!paused){if(slo<.98)update(dt*slo);else for(let i=0;i<speed;i++){update(dt);if(state!=='run')break}hud()}
   for(const f of fx)f.t+=dt*(f.ring||f.burst?1.5:.45);
   musicTick(dt);
   if(dawnOn&&dawn<1)dawn=Math.min(1,dawn+dt/2.5);
