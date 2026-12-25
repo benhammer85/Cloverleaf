@@ -1197,19 +1197,33 @@ function flattenLift(fe){
   for(const[t,n]of cuts){const k=Math.floor(t);for(let j=Math.max(1,prevK+1);j<=k;j++)cur.push(P[2*j],P[2*j+1]);cur.push(n.x,n.y);mkEdge(prevN,n,0,cur,w,0,0,0);prevN=n;prevK=k;cur=[n.x,n.y]}
   for(let j=prevK+1;j<P.length/2;j++)cur.push(P[2*j],P[2*j+1]);mkEdge(prevN,v,0,cur,w,0,0,0);wideNow=false;
   return cuts.find(c=>Math.hypot(c[1].x-x,c[1].y-y)<.3)?.[1]||cuts[0][1]}
+/* one tap lifts a whole road, both directions: every crossing of that road near the tap goes up together */
+const roadAxis=(n,r)=>{const d=e=>{const P=fromP(e,n);let k=2;while(k<P.length-2&&Math.hypot(P[k]-n.x,P[k+1]-n.y)<.4)k+=2;return[P[k]-n.x,P[k+1]-n.y]};
+  const a=d(r[0]),b=d(r[1]),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return[dx/l,dy/l]};
+const LIFT_R=1.4;
+function liftGroup(x,y,stage,avoid){let axis=null,done=0;
+  for(let k=0;k<6;k++){let best=null,bd=done?LIFT_R:.8;
+    for(const m of nodes){const g=liftable(m);if(!g)continue;const d=Math.hypot(m.x-x,m.y-y);if(d>=bd)continue;
+      const rs=roadsAt(m,g),par=r=>{const v=roadAxis(m,r);return Math.abs(v[0]*axis[0]+v[1]*axis[1])>.7},
+        pick=axis?rs.find(par):avoid?rs.find(r=>{const v=roadAxis(m,r);return Math.abs(v[0]*avoid[0]+v[1]*avoid[1])<.7}):rs[0];
+      if(pick){best={m,pick};bd=d}}
+    if(!best)break;if(!axis)axis=roadAxis(best.m,best.pick);
+    const r=liftRoad(best.m,best.pick,stage);if(r!=='ok')return r;done++}
+  return done?'ok':'bad'}
 function liftAt(x,y){
-  const fe=[...edges].find(e=>e.lift&&(e.lift[3]||[e.lift]).some(c=>Math.hypot(c[0]-x,c[1]-y)<.8));
+  const near=(R,st)=>[...edges].find(e=>e.lift&&(!st||e.lift[2]===st)&&(e.lift[3]||[e.lift]).some(c=>Math.hypot(c[0]-x,c[1]-y)<R));
+  const fe=near(.8);
   let n=null;if(!fe){let bd=.8;for(const m of nodes){const d=Math.hypot(m.x-x,m.y-y);if(d<bd&&liftable(m)){bd=d;n=m}}if(!n)return false}
   if(!S.fly){toast('Overpasses open at Crossroads');return true}
   pushHist();const h=hist.length;
   let r;
-  if(fe){const st=fe.lift[2];const m=flattenLift(fe);
-    if(m&&st===1){const g=liftable(m);r=g?liftRoad(m,roadsAt(m,g)[1],2):'ok'}else r=m?'flat':'bad'}
-  else{const g=liftable(n);r=liftRoad(n,roadsAt(n,g)[0],1)}
+  if(fe){const st=fe.lift[2],ax=[fe.b.x-fe.a.x,fe.b.y-fe.a.y],al=Math.hypot(...ax)||1;r='flat';
+    for(let k=0,e=fe;e&&k<6;k++,e=near(LIFT_R,st)){if(!flattenLift(e)){r='bad';break}}
+    if(r==='flat'&&st===1){const r2=liftGroup(x,y,2,[ax[0]/al,ax[1]/al]);r=r2==='bad'?'flat':r2}}
+  else r=liftGroup(x,y,1,null);
   if(r!=='ok'&&r!=='flat'){while(hist.length>=h)undo();
     toast(r==='cost'?'Not enough budget to lift it':r==='high'?`No room above. This job allows ${S.fly} level${S.fly>1?'s':''}`:"Can't lift that one");return true}
   computeMerges();treesDirty=1;saveTile();hud();sfx.lay(r==='ok'?1:0);if(r==='ok'&&!(store.seen||{}).lift){store.seen={...store.seen,lift:1};persist()}
-  if(r==='ok'){const L=[...edges].find(e=>e.lift&&Math.hypot(e.lift[0]-x,e.lift[1]-y)<.8);if(L)pushTxt({txt:L.lift[2]===1?'LIFTED':'SWAPPED',x:L.lift[0],y:L.lift[1]-.6,t:-.2,col:'#c8b8e8'})}
   return true}
 
 /* ================= input ================= */
@@ -2512,7 +2526,7 @@ function draw(){
   for(const f of fx){
     const[x,y]=toO(f.x,f.y);
     if(f.burst){if(f.t<0)continue;const r=3+f.t*OPU*.9,n=Math.max(12,Math.round(r*1.4));d.globalAlpha=.5*(1-f.t);d.fillStyle=f.col;for(let k=0;k<n;k++){const a=k/n*Math.PI*2;d.fillRect(Math.round(x+Math.cos(a)*r)-1,Math.round(y+Math.sin(a)*r)-1,2,2)}d.globalAlpha=1;continue}
-    if(f.ring){const yy=Math.round(y-12-f.t*10);d.fillStyle=P.ink;d.fillRect(Math.round(x)-2,yy-1,textW('+1')+4,10);text(d,'+1',x,yy,f.col)}
+    if(f.ring){const w=textW('+1');text(d,'+1',Math.round(Math.max(2,Math.min(Ow-w-2,x-w/2))),Math.round(y-12-f.t*10),f.col,1,P.ink)}
     else if(f.plain){const w=textW(f.txt);text(d,f.txt,Math.round(Math.max(2,Math.min(Ow-w-2,x-w/2))),Math.round(y-12-f.t*10),f.col,1,P.ink)}
     else tagF(x,y-12-f.t*10,f.txt,f.col);
   }
@@ -2647,7 +2661,7 @@ $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='build')failSpot=null;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='92';
+const BUILD='93';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -2875,7 +2889,7 @@ function start(){cbLabel();
   requestAnimationFrame(loop);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start();
-window.__game={setBz:z=>{bz=z},tuns:()=>[...edges].filter(e=>e.f===2).length,hist:()=>hist.length,setRing:(a,b)=>{TC=a;RINGR=b;ringSpeeds()},prs:()=>pairList.map(q=>[q.a,q.b,routeOK(q)]),veh:()=>{let b=0,h=0,st=0,tk=0;for(const e of edges){st+=e.bus?.length||0;for(const[ln]of lanesOf(e))for(const c of ln){if(c.bus)b++;if(c.tall)h++;if(c.truck)tk++}}return{b,h,tk,st,bus:S.bus,trucks:S.trucks,t:Math.round(t),state,delivered}},over:()=>endlessOver(ends[0]),lvl:()=>S.L,idl:()=>{let s=0,w=0;for(const en of ends)for(const d of en.out||[]){const D=ends[d]?.m;if(!D||!en.n)continue;s+=(en.w||1)*Math.hypot(D.x-en.n.x,D.y-en.n.y)/(2.4*.98);w+=en.w||1}return w?s/w:0},tg:()=>S.L.target,run:()=>{state='run';paused=false;hud()},adv:k=>{t+=k},eid:()=>ENDLESS.id,why:()=>{const r={};const L=S.L,taken=(L.gates||[]).map(([s,a])=>[s,a]);for(let k=0;k<400;k++){const sd=SIDES[k%4],len=sd==='W'||sd==='E'?TH:TW,at=2.2+Math.random()*(len-4.4);let why='ok';if(taken.some(([s,a])=>s===sd&&Math.abs(a-at)<3.4))why='taken';else{const g=levelGates({gates:[[sd,at,0]]})[0];outer:for(let a=0;a<=STUB+1.4;a+=.3)for(let b=-1.3;b<=1.3;b+=.43){const x=g.bx+g.ux*a+g.rx*b,y=g.by+g.uy*a+g.ry*b;if(waterDist(x,y)<.7){why='water';break outer}if(inRail(x,y,.7)){why='rail';break outer}if(edges.size&&nearestOnEdges(x,y,.5)){why='road';break outer}}}r[why]=(r[why]||0)+1}return JSON.stringify(r)+' gates '+JSON.stringify(L.gates)},pp:()=>{try{return[JSON.stringify(pickPair(S.L,Math.random)),nextPair,t]}catch(e){return e.message}},tm:()=>Math.round(t*10)/10,ferry:()=>{const F=FERRY;if(!F)return null;const[x,y]=at(F.e,F.e.a,F.x);return{x,y,st:F.st,side:F.side,ride:F.ride.length,qa:F.e.A.length,qb:F.e.B.length,a:[F.e.a.x,F.e.a.y],b:[F.e.b.x,F.e.b.y]}},br:()=>[...bridges,...xings].map(b=>({x:b.x,y:b.y,st:b.st,boatNear:boats.some(o=>o.ri===b.ri&&rel(o,b)>-3.5&&rel(o,b)<0)})),crosses:()=>nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y]),tune:(R,g,bu)=>{S.R=R;S.goal=g;if(bu)S.budget=bu},idOf:n=>LEVELS.findIndex(L=>L.name===n),aud:()=>[ac&&ac.state,pad.length,pairList.map(q=>q.wasOk),sfxOn,radioOn,sweeps.length,fx.filter(f=>f.burst).length],dbg:()=>({mat:(()=>{const[a,b]=toF(12,7);const i=Math.round(b)*Fw+Math.round(a);return[MAT[i],LVL[i]]})(),isl:islands().map(p=>p.length),outs:ends.map(e=>e.out),adj:ends.map(e=>e.ia?[e.ia.adj.length,e.oa.adj.length]:e.n.adj.length),E:[...edges].map(e=>[nodes.indexOf(e.a),nodes.indexOf(e.b),e.ow,e.f,Math.round(e.cost)])}),get state(){return{delivered,spent:Math.round(spent),state,t:Math.round(t),edges:edges.size,nodes:nodes.length,tile:T?.id,eff:netEff(),ends:ends.map(e=>e.ia?[e.kind,r2(e.ia.x),r2(e.ia.y),r2(e.oa.x),r2(e.oa.y)]:[e.kind,r2(e.x),r2(e.y)]),rot}},togglePlay,toS:(x,y)=>{const r=cv.getBoundingClientRect();const[a,b]=toS(x,y);return[a+r.left,b+r.top]},setTool,enter,win:()=>win(),menu,setOw:v=>{ow=v;hud()},get left(){return budgetLeft()}};
+window.__game={setBz:z=>{bz=z},lifts:()=>({lifted:[...edges].filter(e=>e.f===1).length,flat:nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y])}),tuns:()=>[...edges].filter(e=>e.f===2).length,hist:()=>hist.length,setRing:(a,b)=>{TC=a;RINGR=b;ringSpeeds()},prs:()=>pairList.map(q=>[q.a,q.b,routeOK(q)]),veh:()=>{let b=0,h=0,st=0,tk=0;for(const e of edges){st+=e.bus?.length||0;for(const[ln]of lanesOf(e))for(const c of ln){if(c.bus)b++;if(c.tall)h++;if(c.truck)tk++}}return{b,h,tk,st,bus:S.bus,trucks:S.trucks,t:Math.round(t),state,delivered}},over:()=>endlessOver(ends[0]),lvl:()=>S.L,idl:()=>{let s=0,w=0;for(const en of ends)for(const d of en.out||[]){const D=ends[d]?.m;if(!D||!en.n)continue;s+=(en.w||1)*Math.hypot(D.x-en.n.x,D.y-en.n.y)/(2.4*.98);w+=en.w||1}return w?s/w:0},tg:()=>S.L.target,run:()=>{state='run';paused=false;hud()},adv:k=>{t+=k},eid:()=>ENDLESS.id,why:()=>{const r={};const L=S.L,taken=(L.gates||[]).map(([s,a])=>[s,a]);for(let k=0;k<400;k++){const sd=SIDES[k%4],len=sd==='W'||sd==='E'?TH:TW,at=2.2+Math.random()*(len-4.4);let why='ok';if(taken.some(([s,a])=>s===sd&&Math.abs(a-at)<3.4))why='taken';else{const g=levelGates({gates:[[sd,at,0]]})[0];outer:for(let a=0;a<=STUB+1.4;a+=.3)for(let b=-1.3;b<=1.3;b+=.43){const x=g.bx+g.ux*a+g.rx*b,y=g.by+g.uy*a+g.ry*b;if(waterDist(x,y)<.7){why='water';break outer}if(inRail(x,y,.7)){why='rail';break outer}if(edges.size&&nearestOnEdges(x,y,.5)){why='road';break outer}}}r[why]=(r[why]||0)+1}return JSON.stringify(r)+' gates '+JSON.stringify(L.gates)},pp:()=>{try{return[JSON.stringify(pickPair(S.L,Math.random)),nextPair,t]}catch(e){return e.message}},tm:()=>Math.round(t*10)/10,ferry:()=>{const F=FERRY;if(!F)return null;const[x,y]=at(F.e,F.e.a,F.x);return{x,y,st:F.st,side:F.side,ride:F.ride.length,qa:F.e.A.length,qb:F.e.B.length,a:[F.e.a.x,F.e.a.y],b:[F.e.b.x,F.e.b.y]}},br:()=>[...bridges,...xings].map(b=>({x:b.x,y:b.y,st:b.st,boatNear:boats.some(o=>o.ri===b.ri&&rel(o,b)>-3.5&&rel(o,b)<0)})),crosses:()=>nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y]),tune:(R,g,bu)=>{S.R=R;S.goal=g;if(bu)S.budget=bu},idOf:n=>LEVELS.findIndex(L=>L.name===n),aud:()=>[ac&&ac.state,pad.length,pairList.map(q=>q.wasOk),sfxOn,radioOn,sweeps.length,fx.filter(f=>f.burst).length],dbg:()=>({mat:(()=>{const[a,b]=toF(12,7);const i=Math.round(b)*Fw+Math.round(a);return[MAT[i],LVL[i]]})(),isl:islands().map(p=>p.length),outs:ends.map(e=>e.out),adj:ends.map(e=>e.ia?[e.ia.adj.length,e.oa.adj.length]:e.n.adj.length),E:[...edges].map(e=>[nodes.indexOf(e.a),nodes.indexOf(e.b),e.ow,e.f,Math.round(e.cost)])}),get state(){return{delivered,spent:Math.round(spent),state,t:Math.round(t),edges:edges.size,nodes:nodes.length,tile:T?.id,eff:netEff(),ends:ends.map(e=>e.ia?[e.kind,r2(e.ia.x),r2(e.ia.y),r2(e.oa.x),r2(e.oa.y)]:[e.kind,r2(e.x),r2(e.y)]),rot}},togglePlay,toS:(x,y)=>{const r=cv.getBoundingClientRect();const[a,b]=toS(x,y);return[a+r.left,b+r.top]},setTool,enter,win:()=>win(),menu,setOw:v=>{ow=v;hud()},get left(){return budgetLeft()}};
 }
 </script>
 </body>
