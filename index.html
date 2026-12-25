@@ -87,7 +87,7 @@ footer{display:flex;gap:16px;padding:10px 14px;justify-content:center;flex-wrap:
 .cost{color:var(--dim)}.lv{font-size:10px;line-height:10px;margin-left:-4px;align-self:flex-start;margin-top:4px}.lv:empty{display:none}
 button[aria-pressed=true] .cost{color:var(--ink)}
 #play{min-width:128px;justify-content:center}
-#play.ready{animation:ready 1.4s ease-in-out infinite}@keyframes ready{0%,100%{box-shadow:0 0 0 3px #07060c,0 0 0 5px rgba(255,236,190,0)}50%{box-shadow:0 0 0 3px #07060c,0 0 0 5px rgba(255,236,190,.85)}}
+#play.ready,button.cue{animation:ready 1.4s ease-in-out infinite}@keyframes ready{0%,100%{box-shadow:0 0 0 3px #07060c,0 0 0 5px rgba(255,236,190,0)}50%{box-shadow:0 0 0 3px #07060c,0 0 0 5px rgba(255,236,190,.85)}}
 @keyframes nudge{50%{background:var(--accent);color:var(--ink)}}
 footer button.nudge{animation:nudge .6s steps(1) 4}
 /* atlas */
@@ -1050,6 +1050,7 @@ function commitRoad0(raw,mode){
   if(!made){hist.pop();prune(na);prune(nb);return}
   if(S.rules?.noJ){computeMerges();if(nodes.some(n=>n.end<0&&!n.round&&!n.rj&&!n.mg&&n.adj.length>=3)){undo();toast('No intersections here. Merge in at a gentle angle, or go over with an Overpass');return}}
   if(!store.hinted){store.hinted=1;persist()}
+  demoSeen();
   computeMerges();
   const mid=(flat.length/4|0)*2;
   
@@ -1172,7 +1173,7 @@ function liftAt(x,y){
   else{const g=liftable(n);r=liftRoad(n,roadsAt(n,g)[0],1)}
   if(r!=='ok'&&r!=='flat'){while(hist.length>=h)undo();
     toast(r==='cost'?'Not enough asphalt to lift it':r==='high'?`No room above. This stop allows ${S.fly} level${S.fly>1?'s':''}`:"Can't lift that one");return true}
-  computeMerges();treesDirty=1;saveTile();hud();sfx.lay(r==='ok'?1:0);
+  computeMerges();treesDirty=1;saveTile();hud();sfx.lay(r==='ok'?1:0);if(r==='ok'&&!(store.seen||{}).lift){store.seen={...store.seen,lift:1};persist()}
   if(r==='ok'){const L=[...edges].find(e=>e.lift&&Math.hypot(e.lift[0]-x,e.lift[1]-y)<.8);if(L)pushTxt({txt:L.lift[2]===1?'LIFTED':'SWAPPED',x:L.lift[0],y:L.lift[1]-.6,t:-.2,col:'#c8b8e8'})}
   return true}
 
@@ -2297,22 +2298,48 @@ function guides(d,now){
         const sd=out?-1:1,mx=g.bx+g.rx*LANEW*sd+g.ux*STUB*.5,my=g.by+g.ry*LANEW*sd+g.uy*STUB*.5,[ox,oy]=toO(mx,my),[tx,ty]=toO(mx+g.ux*(out?-1:1),my+g.uy*(out?-1:1)),l=Math.hypot(tx-ox,ty-oy)||1,ux=(tx-ox)/l,uy=(ty-oy)/l,k=Math.max(3,Math.round(OPU*.25));
         for(const[cc,o]of[[P.ink,1],[en.col,0]]){d.fillStyle=cc;for(let a=-k;a<=k;a++)for(let b=-k;b<=k;b++){const ac=Math.abs(b);if((a<=0&&ac<=k*.34)||(a>0&&ac<=(k-a)*1.05))d.fillRect(Math.round(ox+ux*a-uy*b)-o,Math.round(oy+uy*a+ux*b)-o,1+2*o,1+2*o)}}}
       d.globalAlpha=1}}
-  // first-play hint: a faint guide, and one dot that glides it start to end
-  if(T.id===0&&!store.hinted&&state==='build'&&![...edges].some(e=>!e.stub)&&pairList[0]){
-    const A=ends[pairList[0].a],B=ends[pairList[0].b],f=dryBez(laneEnd(A,0),laneEnd(B,1)),cyc=now%3.4;
-    // ease in and out, then hold at the exit and fade before the next pass
-    const u=Math.min(1,Math.max(0,(cyc-.4)/2)),ph=u*u*(3-2*u),fade=cyc<.4?cyc/.4:cyc>3?Math.max(0,(3.4-cyc)/.4):1;
-    if(!hintP||hintP.f!==f||hintP.k!==Ow+'x'+Oh){const pts=[];let px=null,py=null;for(let k=0;k<=400;k++){const[x,y]=toO(...f(k/400)),rx=Math.round(x),ry=Math.round(y);if(rx!==px||ry!==py){pts.push([rx,ry,k/400]);px=rx;py=ry}}hintP={f,pts,k:Ow+'x'+Oh}}
-    d.save();
-    hintP.pts.forEach(([x,y,t],n)=>{if(t<=ph){d.globalAlpha=.75*fade;d.fillStyle=A.col;d.fillRect(x-1,y-1,2,2)}else if(n%6<3){d.globalAlpha=.22;d.fillStyle='#f0ecff';d.fillRect(x,y,1,1)}});
-    const[x,y]=toO(...f(ph)),r=Math.round(4+Math.sin(now*6)*.6);
-    d.globalAlpha=fade;d.fillStyle=A.col;d.beginPath();d.arc(Math.round(x),Math.round(y),r,0,7);d.fill();d.fillStyle='#f0ecff';d.beginPath();d.arc(Math.round(x),Math.round(y),2,0,7);d.fill();
-    d.restore();
-    // the tag sits beside the start of the road, inside the bend where the map is open
-    const[sx,sy]=toO(...f(.1)),[mx,my]=toO(...f(.5)),[ax,ay]=toO(...f(0)),dl=Math.hypot(sx-ax,sy-ay)||1;let nx=-(sy-ay)/dl,ny=(sx-ax)/dl;if((mx-sx)*nx+(my-sy)*ny<0){nx=-nx;ny=-ny}
-    const tw=textW('Draw a road')+6;tagF(sx+nx*(tw/2+8),sy+ny*14-6,'Draw a road',A.col)}
+  drawDemo(d,now);
 }
-let hintP=null;
+// demos: the first time you open a stop that brings a new idea, a dot draws it once.
+// Each step is a stroke (a path the dot glides along) or a tap (rings at a point). Gone once you build.
+const cr=(P,n=300)=>{const o=[];for(let i=0;i<P.length-1;i++){const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)];
+  for(let k=0;k<n/(P.length-1);k++){const t=k/(n/(P.length-1)),t2=t*t,t3=t2*t;o.push([0,1].map(c=>.5*(2*p1[c]+(-p0[c]+p2[c])*t+(2*p0[c]-5*p1[c]+4*p2[c]-p3[c])*t2+(-p0[c]+3*p1[c]-3*p2[c]+p3[c])*t3)))}}o.push(P.at(-1));return o};
+const DEMOS={
+  'First Road':()=>{const A=ends[0],B=ends[1],f=dryBez(laneEnd(A,0),laneEnd(B,1));return[{pts:[...Array(301)].map((_,k)=>f(k/300)),col:A.col,tag:'Draw a road'}]},
+  'Crossroads':()=>{const a=[laneEnd(ends[0],0),laneEnd(ends[1],1)],b=[laneEnd(ends[2],0),laneEnd(ends[3],1)],x=[(b[0][0]+b[1][0])/2,(a[0][1]+a[1][1])/2];
+    return[{pts:cr(a),col:ends[0].col},{pts:cr(b),col:ends[2].col},{tap:x,tag:'Tap to lift',col:'#f0ecff'}]},
+  'Ring Road':()=>{const o=[];for(let k=0;k<=300;k++){const a=Math.PI-k/300*Math.PI*2;o.push([12+Math.cos(a)*1.9,7+Math.sin(a)*1.9])}return[{pts:o,col:'#f0ecff',tag:'Draw a loop'}]},
+  'Under the Ridge':()=>{const A=ends[0],B=ends[3];return[{pts:cr([laneEnd(A,0),[8,4.6],[16,9.4],laneEnd(B,1)]),col:A.col,tun:1,tag:'Tunnel under',tool:'tun'}]},
+  'Through Traffic':()=>{const A=ends[2],[x1,y1]=laneEnd(A,1);return[{pts:cr([[x1+5.4,6.42],[x1+3.2,6.42],[x1+1.4,6.15],[x1+.35,5.2],[x1,y1]]),col:A.col,tag:'Peel off gently'}]}};
+let demoK='',demoS=null,demoOff=false;
+function demoSteps(){const nm=T?.L?.name;if(!nm||!DEMOS[nm]||state!=='build'||(store.seen||{})[nm]||(nm==='First Road'&&store.hinted)||[...edges].some(e=>!e.stub&&!e.pre))return null;
+  const k=nm+Ow+'x'+Oh;if(k!==demoK){demoK=k;demoS=DEMOS[nm]().map(st=>st.pts?{...st,o:st.pts.map(q=>toO(...q))}:{...st,o:[toO(...st.tap)]})}return demoS}
+// building anything on a stop with a demo marks it seen
+function demoSeen(){const nm=T?.L?.name;if(nm&&DEMOS[nm]&&!(store.seen||{})[nm]){store.seen={...store.seen,[nm]:1};persist()}}
+function drawDemo(d,now){
+  if(S?.fly&&state==='build'&&!(store.seen||{}).lift&&!demoSteps()){const n=nodes.find(m=>liftable(m));
+    if(n){const[x,y]=toO(n.x,n.y);d.save();for(const r0 of[0,.5]){const q=(now/.9+r0)%1;d.globalAlpha=(1-q)*.9;d.strokeStyle='#f0ecff';d.lineWidth=2;d.beginPath();d.arc(Math.round(x),Math.round(y),4+q*14,0,7);d.stroke()}d.restore();
+      tagF(x+textW('Tap to lift')/2+13,y-28,'Tap to lift','#f0ecff')}}
+  const S_=demoSteps();document.querySelector('[data-tool=road]').classList.toggle('cue',!!S_?.some(s=>s.tool)&&tool!=='tun');if(!S_)return;
+  const DUR=1.9,TAP=1.6,len=S_.reduce((a,s)=>a+(s.tap?TAP:DUR+.25),0)+1.2,cyc=now%len,fadeAll=cyc>len-.4?(len-cyc)/.4:1;
+  let t0=0;d.save();
+  for(const st of S_){st.at=t0;const dur=st.tap?TAP:DUR+.25,u=Math.min(1,Math.max(0,(cyc-t0)/(st.tap?TAP:DUR))),ph=u*u*(3-2*u);
+    if(cyc<t0){break}
+    if(st.tap){const[x,y]=st.o[0];for(const r0 of[0,.5]){const q=((cyc-t0)/.9+r0)%1;d.globalAlpha=(1-q)*.9*fadeAll;d.strokeStyle=st.col;d.lineWidth=2;d.beginPath();d.arc(Math.round(x),Math.round(y),4+q*14,0,7);d.stroke()}
+      d.globalAlpha=fadeAll;d.fillStyle=st.col;d.beginPath();d.arc(Math.round(x),Math.round(y),3,0,7);d.fill()}
+    else{const o=st.o,n=o.length-1,upto=Math.round(ph*n);
+      // the guide shows only for the stroke being drawn
+      if(cyc<t0+dur){d.globalAlpha=.22*fadeAll;d.fillStyle='#f0ecff';for(let k=upto;k<=n;k+=3)if((k/3|0)%3<2)d.fillRect(Math.round(o[k][0]),Math.round(o[k][1]),1,1)}
+      d.globalAlpha=.75*fadeAll;d.fillStyle=st.col;let px=null,py=null;for(let k=0;k<=upto;k++){const x=Math.round(o[k][0]),y=Math.round(o[k][1]);if(x===px&&y===py)continue;px=x;py=y;if(st.tun&&(k>>2)%2)continue;d.fillRect(x-1,y-1,2,2)}
+      if(cyc<t0+dur){const[x,y]=o[upto],r=Math.round(4+Math.sin(now*6)*.6);d.globalAlpha=fadeAll;d.fillStyle=st.col;d.beginPath();d.arc(Math.round(x),Math.round(y),r,0,7);d.fill();d.fillStyle='#f0ecff';d.beginPath();d.arc(Math.round(x),Math.round(y),2,0,7);d.fill()}}
+    t0+=dur}
+  d.restore();
+  // one tag, beside the step that carries it, on the open side of its path
+  const st=S_.find(s=>s.tag);if(!st||cyc<st.at||fadeAll<.5)return;const tw=textW(st.tag)+6;
+  if(st.tap){const[x,y]=st.o[0];tagF(x+tw/2+10,y-28,st.tag,st.col);return}
+  const o=st.o,n=o.length-1,[ax,ay]=o[Math.round(n*.3)],[sx,sy]=o[Math.round(n*.4)],[mx,my]=o[Math.round(n*.6)],dl=Math.hypot(sx-ax,sy-ay)||1;let nx=-(sy-ay)/dl,ny=(sx-ax)/dl;if((mx-sx)*nx+(my-sy)*ny<0){nx=-nx;ny=-ny}
+  if(st.pts[0][0]===st.pts.at(-1)[0]&&st.pts[0][1]===st.pts.at(-1)[1]){const ys=o.map(q=>q[1]),xs=o.map(q=>q[0]);tagF((Math.min(...xs)+Math.max(...xs))/2,Math.min(...ys)-18,st.tag,st.col);return}
+  tagF(sx+nx*(tw/2+8),sy+ny*14-6,st.tag,st.col)}
 function tagF(x,y,s,col){const c=octx,w=textW(s)+6;x=Math.round(Math.max(1,Math.min(Ow-w-1,x-w/2)));y=Math.round(Math.max(1,Math.min(Oh-14,y)));c.fillStyle=col;c.fillRect(x-1,y-1,w+2,13);c.fillStyle=P.ink;c.fillRect(x,y,w,11);text(c,s,x+3,y+1,col)}
 let pvC=null,pvKey='';
 // the road you are drawing, at full road width, so it looks built as you touch
@@ -2506,7 +2533,7 @@ const LVPRICE={0:'1×','-3':'2×','-2':'½×','-1':'2×',1:'3×',2:'4×',3:'5×'
 function trayClose(){$('tray').hidden=true}
 function trayOpen(){const L=levels(),T_=$('tray'),cur=tool==='fly'?bz:tool==='tun'?-1:tool==='grav'?-2:tool==='wide'?-3:0;
   T_.innerHTML=L.map(v=>{const nm=v===0?'Road':v===-3?'Wide road':v===-2?'Gravel track':v===-1?'Tunnel':LVN[v]||'Overpass',ic=v===-1?'tun':v>0?'fly':'road',sub=v===0?'cost':v===-3?'':v===-2?'slow':v===-1?'':'';
-    return`<button role="menuitemradio" aria-pressed="${v===cur}" data-v="${v}"><i data-ico="${ic}">${ico(ic)}</i><span>${nm}</span><span class="px">${LVPRICE[v]} asphalt</span></button>`}).join('')+(WORLD.rivers.length||WORLD.lakes.length?'<small style="color:var(--dim);font-size:16px;line-height:20px;padding:2px 4px">Roads across water cost 3×</small>':'');
+    return`<button role="menuitemradio" aria-pressed="${v===cur}" data-v="${v}"${v===-1&&demoSteps()?.some(s=>s.tool)?' class="cue"':''}><i data-ico="${ic}">${ico(ic)}</i><span>${nm}</span><span class="px">${LVPRICE[v]} asphalt</span></button>`}).join('')+(WORLD.rivers.length||WORLD.lakes.length?'<small style="color:var(--dim);font-size:16px;line-height:20px;padding:2px 4px">Roads across water cost 3×</small>':'');
   T_.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();pickLevel(+b.dataset.v);trayClose()});
   T_.hidden=false;const r=document.querySelector('[data-tool=road]').getBoundingClientRect(),w=T_.offsetWidth;
   T_.style.left=Math.max(6,Math.min(innerWidth-w-6,r.left))+'px';T_.style.bottom=(innerHeight-r.top+6)+'px'}
@@ -2530,7 +2557,7 @@ $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='73';
+const BUILD='74';
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
   fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!T)location.reload()}).catch(()=>{})}
 freshen();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')freshen()});
