@@ -1025,7 +1025,8 @@ function commitRoad0(raw,mode){
   if(R_.box){const[a,b,c,d]=R_.box;for(let i=0;i<flat.length;i+=2)if(flat[i]<a-.05||flat[i]>c+.05||flat[i+1]<b-.05||flat[i+1]>d+.05){toast('Inside the box only');return}}
   if(mode!==2&&WORLD.city?.length)for(let i=0;i+3<flat.length;i+=2){const ax=flat[i],ay=flat[i+1],bx=flat[i+2],by=flat[i+3],n=Math.ceil(Math.hypot(bx-ax,by-ay)/.1);let hit=false;for(let k=0;k<=n;k++)if(inCity(ax+(bx-ax)*k/n,ay+(by-ay)*k/n,wideNow?RW/2+.05:RW/2-.2)){hit=true;break}if(hit){toast('Buildings in the way. Keep to the streets');return}}
   /* a plain road that runs into rock digs itself a tunnel for that stretch, where this job has tunnels */
-  if(!mode&&S.tun&&!autoTun){const pts=[];for(let i=0;i<flat.length;i+=2)pts.push([flat[i],flat[i+1]]);
+  /* not where tall trucks run: a tunnel would cut them off without a word */
+  if(!mode&&S.tun&&!S.L.tall&&!autoTun){const pts=[];for(let i=0;i<flat.length;i+=2)pts.push([flat[i],flat[i+1]]);
     let f=-1,l=-1;pts.forEach((q,i)=>{if(inRock(q[0],q[1])){if(f<0)f=i;l=i}});
     if(f>=0){let e=f,x=l;while(e>0&&inRock(pts[e][0],pts[e][1],.4))e--;while(x<pts.length-1&&inRock(pts[x][0],pts[x][1],.4))x++;
       if(plen(pts.slice(0,e+1))<1)e=0;if(plen(pts.slice(x))<1)x=pts.length-1;
@@ -1042,7 +1043,7 @@ function commitRoad0(raw,mode){
       finally{autoTun=false;forceSnap=fs}
       if(hist.length>h0+1)hist.splice(h0+1);
       return}}
-  if(mode!==2)for(let i=0;i<flat.length;i+=2)if(inRock(flat[i],flat[i+1])){toast(mode===1?'Too high to bridge. Go under':'Solid rock. Go under'+(S.tun?'':' later'));return}
+  if(mode!==2)for(let i=0;i<flat.length;i+=2)if(inRock(flat[i],flat[i+1])){toast(mode===1?'Too high to bridge. Go under':S.L.tall&&S.tun?"Solid rock. Tall trucks can't fit a tunnel. Go around":'Solid rock. Go under'+(S.tun?'':' later'));return}
   if(mode===2&&(inRock(...A)||inRock(...B))){toast('Tunnels need open ground at both ends');return}
   if(mode){const an0=analyze(flat,mode,bz);
     if(mode===2&&crossings(flat,an0,e=>e.f===2).length){toast("Tunnels can't cross each other");return}}
@@ -1252,7 +1253,7 @@ cv.addEventListener('pointermove',e=>{
   if(drag.tool!=='erase'){
     {const sn=findSnap(w[0],w[1])?.n||null;if(sn&&sn!==drag.sn)sfx.snap();drag.sn=sn}
     const q=drag.w[drag.w.length-2],mx=(q[0]+w[0])/2,my=(q[1]+w[1])/2,mode=drag.tool==='fly'?1:drag.tool==='tun'?2:0;
-    drag.acc+=Math.hypot(w[0]-q[0],w[1]-q[1])*1.6*(mode===2||(!mode&&S?.tun&&inRock(mx,my))?2:mode||inWater(mx,my)?3:WORLD.ice.length&&inIce(mx,my)?.6:drag.tool==='grav'?.45:drag.tool==='wide'?2:1);
+    drag.acc+=Math.hypot(w[0]-q[0],w[1]-q[1])*1.6*(mode===2||(!mode&&S?.tun&&!S.L.tall&&inRock(mx,my))?2:mode||inWater(mx,my)?3:WORLD.ice.length&&inIce(mx,my)?.6:drag.tool==='grav'?.45:drag.tool==='wide'?2:1);
     if(!mode)for(const b of blockVis)if(!drag.hit.has(b)&&mx>b.x-.3&&mx<b.x+b.w+.3&&my>b.y-.3&&my<b.y+b.h+.3){drag.hit.add(b);drag.acc+=DEMO}
     if(drag.cut==null&&drag.acc>budgetLeft())drag.cut=drag.w.length-1;
     if(!mode&&drag.w.length%3===0){const L=loopOf(drag.w);drag.circ=L&&!L.tight?L:null}
@@ -2683,7 +2684,7 @@ $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='build')failSpot=null;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='96';
+const BUILD='97';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
