@@ -81,7 +81,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 button.more .lab::after{content:' ▴';color:var(--dim)}
 footer{display:flex;gap:16px;padding:10px 14px;justify-content:center;flex-wrap:wrap;background:var(--ink);border-top:2px solid var(--line)}
 .grp{display:flex;gap:6px;align-items:center}
-.cost{color:var(--dim)}.lv{font-size:14px;line-height:14px;margin-left:-4px;align-self:flex-start;margin-top:4px}.lv:empty{display:none}
+.cost{color:var(--dim)}.lv{font-size:10px;line-height:10px;margin-left:-4px;align-self:flex-start;margin-top:4px}.lv:empty{display:none}
 button[aria-pressed=true] .cost{color:var(--ink)}
 #play{min-width:128px;justify-content:center}
 @keyframes nudge{50%{background:var(--accent);color:var(--ink)}}
@@ -131,6 +131,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 .score{display:grid;grid-template-columns:104px auto 1fr 20px;align-items:baseline;gap:10px;padding:2px 10px;background:#110f17;color:var(--dim)}
 .score b{font-weight:400;color:var(--bone)}.score i{font-style:normal;color:#2f2b38;text-align:right}.score.ok i{color:var(--accent)}
 .score .nb{color:var(--accent)}
+.score small{font-size:inherit;color:var(--dim)}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 @media(max-width:1440px){.stop{display:none}}@media(max-width:1280px){.logo:not(.big){display:none}.meters{gap:14px}}
 @media(max-width:700px){
@@ -138,8 +139,9 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
   header{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:6px;padding:calc(4px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 6px calc(8px + env(safe-area-inset-left))}
   .logo,#tape,#lvl,.spacer{display:none}
   .meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-  .m{min-width:0;grid-template-columns:1fr;row-gap:0;font-size:16px;line-height:20px}.m .k{font-size:12px;line-height:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .m b{overflow:hidden;text-overflow:ellipsis}.seg{grid-column:1;margin-top:2px}
+  /* the sign font sits on a 10px grid, so only 10, 20, 30px stay sharp */
+  .m{min-width:0;grid-template-columns:1fr;row-gap:0;font-size:20px;line-height:22px}.m .k{font-size:10px;line-height:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .m b{overflow:hidden;text-overflow:ellipsis}.m b small{font-size:10px;line-height:10px;color:var(--dim)}.seg{grid-column:1;margin-top:2px}
   header .ico,#levels{flex:0 0 auto;padding:0 6px;min-width:38px;min-height:38px}
   .lab{display:none}footer{gap:4px 10px;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}.grp{gap:4px}footer button{min-height:44px;min-width:42px;padding:0 7px;justify-content:center;margin:2px 1px}#spd [data-ico]{display:none}#play{padding:0 10px;gap:6px}
   #play{min-width:0}
@@ -2175,7 +2177,7 @@ document.querySelectorAll('[data-ico]').forEach(el=>el.innerHTML=ico(el.dataset.
 function netEff(){let a=0,b=0;for(const e of edges){a+=e.eff*e.len;b+=e.len}return b?Math.round(a/b*100):100}
 function hud(){
   if(!T)return;
-  const EL=S.L?.endless;$('del').textContent=keepGoing||EL?delivered:`${delivered}/${S.goal}`;
+  const EL=S.L?.endless;{const h=keepGoing||EL?String(delivered):`${delivered}<small>/${S.goal}</small>`,el=$('del');if(el.innerHTML!==h)el.innerHTML=h}
   $('delbar').style.width=keepGoing||EL?'100%':Math.min(100,delivered/S.goal*100)+'%';
   const al=Math.max(0,Math.round(budgetLeft())),tot=S.budget+bonus;
   $('bud').textContent=al;$('budbar').style.width=Math.min(100,al/tot*100)+'%';
