@@ -122,6 +122,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 /* results: a roadside message sign on a gantry */
 .end{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;z-index:6;background:#07060cc0;flex-direction:column}
 .end.on{display:flex}
+.end.strip{justify-content:flex-end;background:none;pointer-events:none;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.end.strip.top{justify-content:flex-start}.end.strip .board{pointer-events:auto}
 .board{position:relative;background:#0a090e;padding:18px 20px 14px;max-width:580px;width:100%;margin:4px;
   box-shadow:0 -4px 0 0 #3b3646,0 4px 0 0 #3b3646,-4px 0 0 0 #3b3646,4px 0 0 0 #3b3646,inset 0 0 0 2px #000}
 .board::before,.board::after{content:'';position:absolute;top:6px;left:6px;width:4px;height:4px;background:#5a5468;box-shadow:0 calc(100% - 2px) 0 0 #5a5468}
@@ -465,7 +466,7 @@ const pairOf=en=>pairList.find(q=>q.a===en.i||q.b===en.i);
 // a new exit holds its cars until it's joined, or until its grace runs out
 const holding=en=>en.grace&&t<en.grace&&!routeOK(pairOf(en));
 function endlessOver(en){
-  state='fail';paused=true;sfx.fail();cv.classList.remove('shake');void cv.offsetWidth;cv.classList.add('shake');
+  state='fail';paused=true;setTimeout(()=>sfx.fail(),460);cv.classList.remove('shake');void cv.offsetWidth;cv.classList.add('shake');
   const{b,nb}=keepBest();
   setHead('Gridlock','#ff3b30');$('endstars').innerHTML='';
   $('endp').innerHTML=`<p>Backed up ${en.kind==='town'?'in '+en.name:'at '+exitName(en,'a')}.</p><div class="scores"><div class="score ok"><span>Trips</span><b>${delivered}</b><small>${nb?'<span class="nb">new best</span>':`best ${b.cars}`}</small><i></i></div><div class="score"><span>Lasted</span><b>${Math.round(t)} min</b><small>${pairList.length} routes</small><i></i></div></div>`;
@@ -476,7 +477,7 @@ function endlessOver(en){
   if(T.daily){const line=`Cloverleaf daily, ${dayName()}: ${delivered} trips, ${pairList.length} routes, ${Math.round(t)} min${sk>1?`. ${sk}-day streak`:''}`;
     $('eshare').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(line);ok=true}catch(e){}if(!ok){const ta=document.createElement('textarea');ta.value=line;document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(e){}ta.remove()}
       $('eshare').textContent=ok?'Copied':'Copy failed'}}
-  $('end').classList.add('on');hud()}
+  $('end').classList.add('on');$('end').classList.remove('strip','top');hud()}
 function setTerrain(L){
   WORLD.rivers=(L.rivers||[]).map(r=>{const s_=catmull(r.p,12),cum=[0];for(let i=1;i<s_.length;i++)cum.push(cum[i-1]+Math.hypot(s_[i][0]-s_[i-1][0],s_[i][1]-s_[i-1][1]));return{w:r.w,p:r.p,s:s_,cum,len:cum[cum.length-1]}});
   WORLD.rails=(L.rails||[]).map(r=>{const s_=catmull(r.p,12),cum=[0];for(let i=1;i<s_.length;i++)cum.push(cum[i-1]+Math.hypot(s_[i][0]-s_[i-1][0],s_[i][1]-s_[i-1][1]));return{w:r.w||.9,p:r.p,s:s_,cum,len:cum[cum.length-1]}});
@@ -1417,7 +1418,7 @@ function failBoat(){
   setHead('Gridlock','#ff3b30');$('endstars').innerHTML='';
   $('endp').textContent=`A boat sat at the bridge too long. Tap the bridge when one comes. It drops once they're through.`;
   failHint=null;$('endrow').innerHTML='<button class="pri" id="ekeep">Fix my roads</button><button id="erestart">Start over</button><button id="emap">Jobs</button>';
-  endBtns();$('end').classList.add('on');hud()}
+  endBtns();$('end').classList.add('on');$('end').classList.remove('strip','top');hud()}
 
 /* ---- the car ferry: a boat that carries a few cars at a time across water no road has to cross ---- */
 // cars queue on the slip, drive aboard, ride over as one group and roll off together on the far side
@@ -1515,7 +1516,7 @@ function failEmg(){
   setHead('Gridlock','#ff3b30');$('endstars').innerHTML='';
   $('endp').textContent=`Ambulance stuck in traffic. They go first at intersections, but they can't get past a backup. Give them a clear road, or lift it over the busy intersections.`;
   failHint=null;$('endrow').innerHTML=S.L.endless?`<button class="pri" id="enew">${T.daily?'Try again':'New city'}</button><button id="emap">Jobs</button>`:'<button class="pri" id="ekeep">Fix my roads</button><button id="erestart">Start over</button><button id="emap">Jobs</button>';
-  endBtns();if(S.L.endless){keepBest();$('enew').onclick=()=>enter(T.id)}$('end').classList.add('on');hud()}
+  endBtns();if(S.L.endless){keepBest();$('enew').onclick=()=>enter(T.id)}$('end').classList.add('on');$('end').classList.remove('strip','top');hud()}
 
 // a weave: traffic joins at one end of a short stretch and splits at the other, so everyone swaps lanes in a hurry
 const WEAVE=3.2;
@@ -1710,7 +1711,7 @@ function update(dt){
 }
 
 /* ================= levels ================= */
-function enter(id){
+function enter(id){failSpot=null;
   clearTimeout(winT);$('end').classList.remove('on');speed=1;$('spdv').textContent='1×';
   T=TILES[id];if(T.endless){edges=new Set();const sd=T.daily?today():(Math.random()*1e9)|0;T.L=genEndless(sd);T.L.rand=T.daily?rng(sd^0x5bd1e995):Math.random}else if(T.L)setTerrain(T.L);setMood(T.L?.mood);S=tileSetup(T);
   const rec=T.endless?{net:null}:tileRec(id);if(!T.endless)store.cur=id;nextPair=45;pending=null;ease=0;
@@ -1753,17 +1754,27 @@ function win(){
     const nx=TILES[T.id+1];
     $('endrow').innerHTML=(nx?'<button class="pri" id="enext">Next job</button>':'')+'<button id="ekeep2">Keep watching</button>'+`<button ${nx?'':'class="pri" '}id="emap">Jobs</button>`;
     setTimeout(()=>{const sp=[...$('endstars').children];sp.forEach((x,i)=>setTimeout(()=>{if(i<st){x.className='pop';tone(CH[i*2%CH.length]*2,{d:.35,v:.06,type:'triangle'})}},250+i*280))},50);
-    endBtns();$('end').classList.add('on');
+    endBtns();$('end').classList.add('on');$('end').classList.remove('strip','top');
   },S.L?1700:700);hud();
 }
 let failHint=null;
+// the crossing that caused the jam: where the longest-waiting cars are stuck at the front of their lanes
+let failSpot=null;
+function jamSpot(){const sc=new Map();
+  for(const e of edges){if(e.stub)continue;for(const[ln,st]of lanesOf(e)){const c=ln[0];if(!c||(c.stop||0)<.35)continue;const to=e.ow?e.b:other(e,st);if(to.end>=0&&!to.gate)continue;sc.set(to,(sc.get(to)||0)+(c.wt||0)+ln.length*.2)}}
+  let best=null,bs=0;for(const[n,v]of sc)if(v>bs){bs=v;best=n}return best?{x:best.x,y:best.y}:null}
 function fail(en){if(S.L?.endless){endlessOver(en);return}
   state='fail';paused=true;sfx.fail();cv.classList.remove('shake');void cv.offsetWidth;cv.classList.add('shake');
   setHead('Gridlock','#ff3b30');$('endstars').innerHTML='';
   const lit=nodes.some(isCross),dbj=bridges.length&&S.L.boats?.mode==='auto',rlj=xings.length>0;
-  $('endp').textContent=`Backed up ${en.kind==='town'?'in '+en.name:'at '+exitName(en,'a')}. ${delivered} of ${S.goal} arrived. `+(S.L.market&&mktShut?'The market closed Main Street and they had no other way around. Give them a second road.':FERRY&&!lit&&FERRY.e.A.length+FERRY.e.B.length>=4?'The ferry couldn\'t keep up. Bridge some of them over, or send it sooner.':rlj&&!lit?'They stacked up at the railroad crossings. Take the tracks with an Overpass or a Tunnel from the Road menu.':dbj&&!lit?'The drawbridges kept going up. Put an Overpass across instead, and the boats go under.':lit?'They sat at an intersection waiting their turn. '+(S.fly?'Tap the intersection to lift one road over.':S.tun?'Pick Tunnel from the Road menu and take one road under.':'Loop a road around it for a roundabout.'):'The red roads are where it jammed.');
+  failSpot=jamSpot();
+  const why=S.L.market&&mktShut?'The market closed the only way through.':FERRY&&!lit&&FERRY.e.A.length+FERRY.e.B.length>=4?'The ferry couldn\'t keep up.':rlj&&!lit?'Trains kept the gates down.':dbj&&!lit?'The drawbridge kept going up.':failSpot?'This crossing is the problem.':'';
+  $('endp').textContent=`${delivered} of ${S.goal} made it. ${why}`;
+  /* the card moves out of the way of the jam: to the top if the jam is low on screen */
+  {const E_=$('end');E_.classList.add('strip');let low=true;if(failSpot){const[,sy]=toS(failSpot.x,failSpot.y);low=sy>cv.clientHeight*.5}E_.classList.toggle('top',!!failSpot&&low);E_.style.paddingTop=E_.classList.contains('top')?Math.round(document.querySelector('header').getBoundingClientRect().bottom+6)+'px':''}
+  for(let h_=0;h_<4;h_++)setTimeout(()=>sfx.honk?.(),h_*110);
   failHint=lit?(S.fly?'fly':S.tun?'tun':'road'):null;
-  $('endrow').innerHTML='<button class="pri" id="ekeep">Fix my roads</button><button id="erestart">Start over</button><button id="emap">Jobs</button>';
+  $('endrow').innerHTML='<button class="pri" id="ekeep">Fix it</button><button id="erestart">Start over</button><button id="emap">Jobs</button>';
   endBtns();$('end').classList.add('on');hud();
 }
 function ledHead(txt,col){
@@ -1779,7 +1790,7 @@ function endBtns(){
   b('emap',menu);
   b('enext',()=>enter(T.id+1));
   b('ekeep2',()=>{keepGoing=true;state='run';paused=false;$('end').classList.remove('on');hud()});
-  b('erestart',()=>{tileRec(T.id).net=null;enter(T.id)});
+  b('erestart',()=>{failSpot=null;tileRec(T.id).net=null;enter(T.id)});
   b('ekeep',()=>{if(failHint){const x=document.querySelector('[data-tool=road]');x.classList.remove('nudge');void x.offsetWidth;x.classList.add('nudge');if(failHint==='fly')bz=1;if(failHint!=='road')setTool(failHint)}clearTraffic();trips=[];lost=0;lostToast=0;follow=null;t=0;delivered=0;bonus=0;bonusN=0;state='build';paused=true;$('end').classList.remove('on');hud()});
 }
 
@@ -2158,7 +2169,7 @@ function rewardPick(names){paused=true;hud();
   $('rw1').onclick=go(()=>{bonus+=70;toast('+$70k budget')});
   $('rw2').onclick=go(()=>{ease+=45;toast('Traffic eases off for a bit')});
   $('rw3').onclick=go(()=>{for(const en of ends)if(en.grace&&en.grace>t){en.grace=t+90;en.gw=90}toast('The new exits will hold for 90 seconds')});
-  $('end').classList.add('on')}
+  $('end').classList.add('on');$('end').classList.remove('strip','top')}
 
 function drawGate(c,en){
   const g=en.gt;if(!g.lane)return;
@@ -2483,6 +2494,10 @@ function draw(){
   sweeps=sweeps.filter(s=>now-s.t0<1.2&&edges.has(s.e));
   for(const s of sweeps){const e=s.e,dur=Math.min(.8,.18+e.len/30),p=(now-s.t0)/dur,col=e.f===1?P.cyan:e.f===2?'#b8b2d0':'#ffe2a8';d.fillStyle=col;
     for(let dd=0;dd<=e.len;dd+=.12){const u=dd/e.len,a=p<=1?(u<=p?Math.max(0,1-(p-u)*3):0):Math.max(0,1-(p-1)*3)*(.35);if(a<=.03)continue;const[x0,y0]=at(e,e.a,dd),[ox,oy]=toO(x0,y0);d.globalAlpha=a;d.fillRect(Math.round(ox)-1,Math.round(oy)-1,2,2)}d.globalAlpha=1}
+  // gridlock: the rest of the city dims and a ring pulses on the crossing that caused it; the ring stays while you fix it
+  if(failSpot&&(state==='fail'||state==='build')){const[jx,jy]=toO(failSpot.x,failSpot.y),R=Math.max(16,OPU*1.7),ph=(now*1.6)%1;
+    if(state==='fail'){d.save();d.fillStyle='rgba(4,3,8,.62)';d.beginPath();d.rect(0,0,Ow,Oh);d.arc(jx,jy,R*1.25,0,Math.PI*2,true);d.fill('evenodd');d.restore()}
+    for(const[r,al]of[[R,.9],[R*(1+.35*ph),.7*(1-ph)]]){const n=Math.max(20,Math.round(r*1.3));d.globalAlpha=al;d.fillStyle='#ff3b30';for(let k=0;k<n;k++){const a_=k/n*Math.PI*2;d.fillRect(Math.round(jx+Math.cos(a_)*r)-1,Math.round(jy+Math.sin(a_)*r)-1,2,2)}}d.globalAlpha=1}
   for(const f of fx){
     const[x,y]=toO(f.x,f.y);
     if(f.burst){if(f.t<0)continue;const r=3+f.t*OPU*.9,n=Math.max(12,Math.round(r*1.4));d.globalAlpha=.5*(1-f.t);d.fillStyle=f.col;for(let k=0;k<n;k++){const a=k/n*Math.PI*2;d.fillRect(Math.round(x+Math.cos(a)*r)-1,Math.round(y+Math.sin(a)*r)-1,2,2)}d.globalAlpha=1;continue}
@@ -2617,10 +2632,10 @@ $('undo').onclick=undo;
 $('clear').onclick=clearRoads;
 $('follow').onclick=()=>{following=!following;follow=null;$('follow').setAttribute('aria-pressed',following);if(following&&state==='build')toast('Press Start, then watch one commuter\'s trip')};
 $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
-function togglePlay(){if(!T||state==='win'||state==='fail')return;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
+function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='build')failSpot=null;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='87';
+const BUILD='88';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -2714,7 +2729,7 @@ function confirmBox(h,p,yes,f){
   setHead(h,'#ffb000');$('endstars').innerHTML='';$('endp').textContent=p;
   $('endrow').innerHTML=`<button class="pri" id="cyes">${yes}</button><button id="cno">Cancel</button>`;
   $('cyes').onclick=()=>{$('end').classList.remove('on');f()};$('cno').onclick=()=>$('end').classList.remove('on');
-  $('end').classList.add('on');
+  $('end').classList.add('on');$('end').classList.remove('strip','top');
 }
 // big symbols: for telling pairs apart by shape, not colour
 const cbLabel=()=>{const b=$('cbm');b.textContent='Exit symbols: '+(store.cb?'on':'off');b.setAttribute('aria-pressed',store.cb?'true':'false')};
