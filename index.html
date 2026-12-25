@@ -1161,7 +1161,7 @@ function computeMerges(){for(const n of nodes)n.rj=n.adj.some(e=>e.ring)&&n.adj.
   for(const n of nodes)if(n.mg){const{br,main}=n.mg;let s=0,L=Math.min(2.4,br.len*.7,main.len*.9);
     for(;s<L;s+=.1){const[bx,by]=at(br,n,s),[mx,my]=at(main,n,s);if(Math.hypot(bx-mx,by-my)>RW*1.85)break}
     n.mg.z=s;if(br.a===n)br.skA=s;else br.skB=s}}
-const eCost=(e,from)=>e.tt+.45*load(e,from)+(shut(e)?60:0);
+const eCost=(e,from)=>e.tt/(e.wv||1)+.45*load(e,from)+(shut(e)?60:0);
 function hpush(h,id,p){h.push([p,id]);let i=h.length-1;while(i>0){const q=(i-1)>>1;if(h[q][0]<=h[i][0])break;[h[q],h[i]]=[h[i],h[q]];i=q}}
 function hpop(h){const top=h[0],last=h.pop();if(h.length){h[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<h.length&&h[l][0]<h[m][0])m=l;if(r<h.length&&h[r][0]<h[m][0])m=r;if(m===i)break;[h[m],h[i]]=[h[i],h[m]];i=m}}return top}
 
@@ -1386,8 +1386,15 @@ function failEmg(){
   failHint=null;$('endrow').innerHTML=S.L.endless?`<button class="pri" id="enew">${T.daily?'Try again':'New city'}</button><button id="emap">Atlas</button>`:'<button class="pri" id="ekeep">Fix my roads</button><button id="erestart">Start over</button><button id="emap">Atlas</button>';
   endBtns();if(S.L.endless){keepBest();$('enew').onclick=()=>enter(T.id)}$('end').classList.add('on');hud()}
 
+// a weave: traffic joins at one end of a short stretch and splits at the other, so everyone swaps lanes in a hurry
+const WEAVE=3.2;
+function weaves(){for(const e of edges){e.wv=1;if(e.stub||e.ring||e.len>=WEAVE)continue;
+  const sideN=n=>n.gate||n.end>=0||n.round||n.rj?null:n.adj.filter(f=>f!==e&&!f.stub&&(f.f||0)===(e.f||0));
+  const A=sideN(e.a),B=sideN(e.b);if(!A||!B)continue;
+  const joinA=A.filter(f=>inE(f,e.a)).length>=2,splitB=B.filter(f=>outE(f,e.b)).length>=2,joinB=B.filter(f=>inE(f,e.b)).length>=2,splitA=A.filter(f=>outE(f,e.a)).length>=2;
+  if((outE(e,e.a)&&joinA&&splitB)||(!e.ow&&joinB&&splitA))e.wv=Math.max(.5,Math.min(1,.5+.5*(e.len-.8)/(WEAVE-.8)))}}
 function recompute(){netVer++;
-  nodes.forEach((n,i)=>n.i=i);computeMerges();dists=[];distsT=[];hasLim=[...edges].some(e=>e.lim);
+  nodes.forEach((n,i)=>n.i=i);computeMerges();weaves();dists=[];distsT=[];hasLim=[...edges].some(e=>e.lim);
   ends.forEach((en,ti)=>{
     const D=new Float64Array(nodes.length).fill(Infinity);D[en.m.i]=0;const h=[[0,en.m.i]];
     while(h.length){
@@ -1417,6 +1424,11 @@ const clearIn=(ln,c,e,n)=>{const l=ln[ln.length-1];return!l||l.pos-(l.vis||0)>cl
 const clearBox=(ln,c)=>{const l=ln[ln.length-1];return!l||l.pos>RW/2+l.ln/2+c.ln/2+(c.gap||GAP)};
 const ringBusy=n=>n.adj.some(e=>e.ring&&e.b===n&&[...e.A,...e.B].some(c=>c.pos>e.len-.7));
 const STOPW=.5;
+// a left turn at a plain crossing cuts across the oncoming lane, so it waits for a gap
+function leftTurn(e,from,ne,to){const u=at(e,from,e.len),v=at(ne,to,Math.min(.6,ne.len));return u[2]*v[2]+u[3]*v[3]<.8&&u[2]*v[3]-u[3]*v[2]<-.3}
+function oncoming(to,e,c){const u=at(e,to,.3);
+  for(const f of to.adj){if(f===e||(f.f||0)!==(e.f||0)||f.stub)continue;const v=at(f,to,.3);if(u[2]*v[2]+u[3]*v[3]>-.7)continue;
+    for(const[ln,st]of lanesOf(f)){if(f.ow?f.b!==to:st===to)continue;for(const o of ln)if(o!==c&&!o.lt&&f.len-o.pos<1.8)return true}}return false}
 // a junction stays taken until the last car through is drawn clear of it, not just logically past it
 const occBusy=(n,c)=>{const o=n.occ;if(!o||o===c||t-n.occT>2.5||!n.occE)return false;return o.pos-(o.vis||0)<o.ln*.5+clearAt(n.occE,n)};
 // how far from a junction a road's lanes are clear of every other road meeting there: where cars wait, and how far in they must get
@@ -1465,7 +1477,7 @@ function update(dt){
       for(let i=0;i<ln.length;i++){
         const c=ln[i];if(c.f===frame)continue;c.f=frame;
         if(c.vis>0)c.vis=Math.max(0,c.vis-Math.max(c.sp,.5)*dt*.7);
-        const v=c.v*(c.vk||1)*(e.f===1?1.2:1)*sfAt(e,from,c.pos);
+        const v=c.v*(c.vk||1)*(e.f===1?1.2:1)*(e.wv||1)*sfAt(e,from,c.pos);
         const lim=Math.min(i===0?e.len:ln[i-1].pos-ln[i-1].ln/2-c.ln/2-(e.icy?ICEGAP:c.gap||GAP),deckStop(e,from,c),ferryStop(e,from,c));
         const before=c.pos;
         // drivers ease off as the gap closes, and pull away a beat late: stop-and-go waves
@@ -1487,8 +1499,9 @@ function update(dt){
           else{
             const nl=entry(ne,to);
             const cx_=to.cx;if(cx_)c.halt=(c.halt||0)+dt;
-            if(!nl||(cx_&&!c.emg&&(c.halt||0)<STOPW)||(to.sig&&sigState(to,e)>0)||(to.rj&&!e.ring&&ringBusy(to))||(isJ(to)&&(to.busy>0||(to.rj&&!e.ring&&occBusy(to,c)))&&!c.emg)||!room(nl,c)||(cx_&&!clearBox(nl,c))||(to.rj&&!(e.ring&&ne.ring)&&!clearIn(nl,c,ne,to))||deckShut(ne,to)||(shut(ne)&&!(e.old&&ne.old&&!e.bur&&!e.tidal))){c.pos=Math.min(c.pos,e.len-stopAt);c.sp=Math.min(c.sp,.3)}
-            else{if(isJ(to)){to.busy=holdT(to,c);to.occ=c;to.occT=t;to.occE=ne}c.halt=0;ln.shift();i--;c.vis=c.vr=e.len-c.pos;c.pe=[e,from,sdl];c.pos=0;c.stuck=0;c.stop=0;nl.push(c);continue}
+            c.lt=cx_&&!c.emg&&leftTurn(e,from,ne,to);const gap=c.lt&&(c.halt||0)<STOPW+4&&oncoming(to,e,c);
+            if(!nl||(cx_&&!c.emg&&(c.halt||0)<STOPW)||gap||(to.sig&&sigState(to,e)>0)||(to.rj&&!e.ring&&ringBusy(to))||(isJ(to)&&(to.busy>0||(to.rj&&!e.ring&&occBusy(to,c)))&&!c.emg)||!room(nl,c)||(cx_&&!clearBox(nl,c))||(to.rj&&!(e.ring&&ne.ring)&&!clearIn(nl,c,ne,to))||deckShut(ne,to)||(shut(ne)&&!(e.old&&ne.old&&!e.bur&&!e.tidal))){c.pos=Math.min(c.pos,e.len-stopAt);c.sp=Math.min(c.sp,.3)}
+            else{const lm=c.lt?1.3:1;c.lt=false;if(isJ(to)){to.busy=holdT(to,c)*lm;to.occ=c;to.occT=t;to.occE=ne}c.halt=0;ln.shift();i--;c.vis=c.vr=e.len-c.pos;c.pe=[e,from,sdl];c.pos=0;c.stuck=0;c.stop=0;nl.push(c);continue}
           }
         }
         c.stop=c.pos-before<v*dt*.3?Math.min(1,c.stop+dt*3):Math.max(0,c.stop-dt*3);
