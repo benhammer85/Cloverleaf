@@ -8,9 +8,9 @@ running the way you drew it. There are no traffic lights: where roads cross on
 the flat, cars stop and take turns. Keep traffic moving with roundabouts (draw
 any loop), overpasses (tap a crossing to lift it), tunnels and ramps.
 
-Twenty-eight stops in six chapters, from First Road to the Cloverleaf, plus an
-endless city and a daily city. Each stop is scored on asphalt used and on
-speed: how fast drivers get home, measured as the crow flies. Every solved stop
+Twenty-eight jobs in six chapters, from First Road to the Cloverleaf, plus an
+endless city and a daily city. Each job is scored on cost and on
+speed: how fast drivers reach their exits, measured as the crow flies. Every finished job
 keeps a postcard of your roads.
 
 **Play:** https://benhammer85.github.io/Cloverleaf/
@@ -20,4 +20,4 @@ full screen. The Home Screen copy updates itself when a new version is out.
 
 The whole game is a single `index.html` with no dependencies. Progress is saved
 in your browser's local storage. `solutions/` holds a three-star layout for
-every stop, used for testing.
+every job, used for testing.
