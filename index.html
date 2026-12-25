@@ -543,7 +543,7 @@ let distsT=[],hasLim=false,distsH=[],hasTun=false;
 // tall trucks: too high for a tunnel
 const tallOK=()=>!!(S?.L?.tall||S?.L?.endless);
 let T=null,S=null,nodes=[],edges=new Set(),ends=[],dists=[],t=0,delivered=0,spent=0,state='build',paused=true,speed=1,hist=[],tool='road',dirty=1,recT=0,fx=[],frame=0,keepGoing=false,treeVis=[];
-const SP=.15,RW=.7,LANE=.17,GAP=.12;
+const SP=.15,RW=.7,RAMP=.75,PAD=RAMP+.3,LANE=.17,GAP=.12;
 
 const other=(e,n)=>n===e.a?e.b:e.a;
 const lane=(e,from)=>from===e.a?e.A:e.B;
@@ -1082,12 +1082,12 @@ function buildOverpass(flat,sA,sB,A,B){
   const ptAt=s=>{let j=0;while(j<C.length-2&&C[j+1]<s)j++;const u=Math.max(0,Math.min(1,(s-C[j])/((C[j+1]-C[j])||1)));return[flat[2*j]+(flat[2*j+2]-flat[2*j])*u,flat[2*j+1]+(flat[2*j+3]-flat[2*j+1])*u]};
   const segPts=(s0,s1)=>{const o=[...ptAt(s0)];for(let j=0;j<C.length;j++)if(C[j]>s0+.05&&C[j]<s1-.05)o.push(flat[2*j],flat[2*j+1]);o.push(...ptAt(s1));return o};
   let sp=[];
-  for(const c of crossings(flat,an))sp.push([c.s-1.15,c.s+1.15]);
+  for(const c of crossings(flat,an))sp.push([c.s-PAD,c.s+PAD]);
   for(let i=0;i<an.wet.length;i++)if(an.wet[i])sp.push([C[i]-.6,C[i+1]+.6]);
   if(WORLD.rails?.length)for(let i=0;i<C.length-1;i++){const mx=(flat[2*i]+flat[2*i+2])/2,my=(flat[2*i+1]+flat[2*i+3])/2;if(inRail(mx,my,.2))sp.push([C[i]-.7,C[i+1]+.7])}
   if(WORLD.flats.length)for(let i=0;i<C.length-1;i++){const mx=(flat[2*i]+flat[2*i+2])/2,my=(flat[2*i+1]+flat[2*i+3])/2;if(inFlat(mx,my))sp.push([C[i]-.5,C[i+1]+.5])}
   if(!sp.length){toast('Nothing to cross, so it stays on the ground');return'ground'}
-  sp.sort((a,b)=>a[0]-b[0]);const M=[];for(const q of sp){const l=M[M.length-1];if(l&&q[0]<=l[1]+.5)l[1]=Math.max(l[1],q[1]);else M.push(q.slice())}
+  sp.sort((a,b)=>a[0]-b[0]);const M=[];for(const q of sp){const l=M[M.length-1];if(l&&q[0]<=l[1]+.3)l[1]=Math.max(l[1],q[1]);else M.push(q.slice())}
   for(const q of M){q[0]=q[0]<.8?0:q[0];q[1]=q[1]>len-.8?len:q[1]}
   const segs=[];let s=0;
   for(const[s0,s1]of M){if(s0>s+.05)segs.push({s0:s,s1:s0,f:0,z:0});
@@ -1170,7 +1170,7 @@ function liftRoad(n,road,stage){
   const an=analyze(P,0),C=an.cum,len=an.len;
   const ptAt=x=>{let j=0;while(j<C.length-2&&C[j+1]<x)j++;const w=Math.max(0,Math.min(1,(x-C[j])/((C[j+1]-C[j])||1)));return[P[2*j]+(P[2*j+2]-P[2*j])*w,P[2*j+1]+(P[2*j+3]-P[2*j+1])*w]};
   const seg=(a,b)=>{const o=[...ptAt(a)];for(let j=0;j<C.length;j++)if(C[j]>a+.05&&C[j]<b-.05)o.push(P[2*j],P[2*j+1]);o.push(...ptAt(b));return o};
-  let s0=sx[0]-1.15,s1=sx[sx.length-1]+1.15;if(s0<.8)s0=0;if(s1>len-.8)s1=len;
+  let s0=sx[0]-PAD,s1=sx[sx.length-1]+PAD;if(s0<.8)s0=0;if(s1>len-.8)s1=len;
   const F_=seg(s0,s1),mine=new Set(chain);let z=1;while(z<=3&&crossings(F_,analyze(F_,0),e=>e.f===1&&(e.z||1)===z&&!mine.has(e)).length)z++;
   if(z>Math.max(1,S.fly))return'high';
   const parts=[];if(s0>0)parts.push([0,s0,0]);parts.push([s0,s1,1]);if(s1<len)parts.push([s1,len,0]);
@@ -1623,7 +1623,7 @@ function busStop(c,e,from){
   return c.bsAt}
 // heavy trucks labour up an overpass ramp and out of a tunnel, and keep it slow underground
 const onLevel=(n,e)=>n.adj.some(f=>f!==e&&f.f===e.f);
-function grade(e,from,pos){const to=other(e,from),R=1.1;
+function grade(e,from,pos){const to=other(e,from),R=RAMP;
   if(e.f===1)return pos<R&&!onLevel(from,e)?.45+.2*pos/R:1;
   if(e.f===2)return pos>e.len-R&&!onLevel(to,e)?.45:.7;return 1}
 // a left turn at a plain crossing cuts across the oncoming lane, so it waits for a gap
@@ -2053,7 +2053,7 @@ function buildLayers(){
     const fly=[...edges].filter(e=>e.f===1&&(e.z||1)===z);if(!fly.length)continue;
     const fi=new ImageData(W,H),fb=new Uint32Array(fi.data.buffer),pt=(m,c)=>{for(let i=0;i<N;i++)if(m[i])fb[i]=c},so=.24*z;
     // the shadow grows as the ramp climbs away from the ground
-    const rampK=(e,d)=>{const lift=nd=>nd.adj.some(f=>f!==e&&f.f===1)?1:0,ka=lift(e.a),kb=lift(e.b);return Math.min(1,Math.max(ka,d/1.1),Math.max(kb,(e.len-d)/1.1))};
+    const rampK=(e,d)=>{const lift=nd=>nd.adj.some(f=>f!==e&&f.f===1)?1:0,ka=lift(e.a),kb=lift(e.b);return Math.min(1,Math.max(ka,d/RAMP),Math.max(kb,(e.len-d)/RAMP))};
     pt(M(c=>{c.lineWidth=rw+2*px;for(const e of fly){const P_=e.pts;let acc=0;for(let i=0;i<P_.length/2-1;i++){const l=Math.hypot(P_[2*i+2]-P_[2*i],P_[2*i+3]-P_[2*i+1]),k0=rampK(e,acc)*so,k1=rampK(e,acc+l)*so;acc+=l;c.beginPath();c.moveTo(P_[2*i]+k0,P_[2*i+1]+k0);c.lineTo(P_[2*i+2]+k1,P_[2*i+3]+k1);c.stroke()}}}),((120+z*15)<<24|0x0a0405)>>>0);
     const pil=[];for(const e of fly)for(let d=1;d<e.len-.9;d+=2.1)if(rampK(e,d)>.9)pil.push(atPts(e.pts,d));
     pt(M(c=>{c.lineCap='butt';c.lineWidth=.2;for(const[x,y]of pil){c.beginPath();c.moveTo(x,y);c.lineTo(x+so,y+so);c.stroke()}}),hexI('#2a2440'));
@@ -2646,7 +2646,7 @@ $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='build')failSpot=null;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='90';
+const BUILD='91';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
