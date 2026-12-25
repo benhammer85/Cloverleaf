@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cloverleaf">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#07060c">
 <title>Cloverleaf</title>
 <meta name="claude:search" content="Cloverleaf is a freehand road-drawing puzzle game in neon noir pixel art. Each exit on the edge of the map has a lane in and a lane out, and the line you draw becomes the road. Overpasses lift only where they cross, any loop becomes a roundabout, and tunnels run under rock and water. Twenty-eight stops in six chapters, from First Road through every exit to every other, one heavy flow, two streams that swap sides, a ridge, a market street, a freeway that needs ramps, drawbridges, trains, islands, a ferry, trucks on a weak old bridge, ambulances, game night, a downtown grid with no left turns, tides, a frozen lake and sandstorms to the Terminus, and a cloverleaf to finish, plus an endless city that keeps growing and a new daily city. Each stop is scored on asphalt and speed, and each solved stop keeps a postcard of your roads.">
@@ -1674,7 +1674,7 @@ function update(dt){
             const nl=entry(ne,to);
             const cx_=to.cx;if(cx_)c.halt=(c.halt||0)+dt;
             c.lt=cx_&&!c.emg&&leftTurn(e,from,ne,to);const gap=c.lt&&(c.halt||0)<STOPW+4&&oncoming(to,e,c);
-            if(!nl||(cx_&&!c.emg&&(c.halt||0)<STOPW)||gap||(to.sig&&sigState(to,e)>0)||(to.rj&&!e.ring&&ringBusy(to,c))||(isJ(to)&&!(to.rj&&e.ring)&&(to.busy>0||(to.rj&&!e.ring&&occBusy(to,c)))&&!c.emg)||(divJ(to)&&!c.emg&&divBusy(to,c,ne))||!room(nl,c)||(cx_&&!clearBox(nl,c))||(to.rj&&!(e.ring&&ne.ring)&&!clearIn(nl,c,ne,to))||(boxJ(to)&&!c.emg&&!boxRoom(nl,c,ne,to))||deckShut(ne,to)||(shut(ne)&&!(e.old&&ne.old&&!e.bur&&!e.tidal))){c.pos=Math.min(c.pos,e.len-stopAt);c.sp=Math.min(c.sp,.3);if(to.rj&&!e.ring)c.rw=(c.rw||0)+dt}
+            if(!nl||(cx_&&!c.emg&&(c.halt||0)<STOPW)||gap||(to.sig&&sigState(to,e)>0)||(to.rj&&!e.ring&&ringBusy(to,c))||(isJ(to)&&!(to.rj&&e.ring)&&(to.busy>0||(to.rj&&!e.ring&&to.occE!==ne&&occBusy(to,c)))&&!c.emg)||(divJ(to)&&!c.emg&&divBusy(to,c,ne))||!room(nl,c)||(cx_&&!clearBox(nl,c))||(to.rj&&!(e.ring&&ne.ring)&&!clearIn(nl,c,ne,to))||(boxJ(to)&&!c.emg&&!boxRoom(nl,c,ne,to))||deckShut(ne,to)||(shut(ne)&&!(e.old&&ne.old&&!e.bur&&!e.tidal))){c.pos=Math.min(c.pos,e.len-stopAt);c.sp=Math.min(c.sp,.3);if(to.rj&&!e.ring)c.rw=(c.rw||0)+dt}
             else{const lm=c.lt?1.3:1;c.lt=false;if(isJ(to)){to.busy=holdT(to,c)*lm;to.occ=c;to.occT=t;to.occE=ne}else if(divJ(to)){to.occ=c;to.occT=t;to.occE=ne}c.halt=0;c.rw=0;ln.splice(i,1);i--;c.vis=c.vr=e.len-c.pos;c.pe=[e,from,sdl*sdW(e,c)];c.pos=0;c.stuck=0;c.stop=0;put(nl,c);continue}
           }
         }
@@ -1709,7 +1709,7 @@ function celebrate(){if(!S.L){sfx.win();return}sfx.win();const now=performance.n
 function postcard(){try{msg=null;intro=null;draw();const[a,b]=fToS(0,0),[c2,d2]=fToS(Fw,Fh),x=Math.min(a,c2),y=Math.min(b,d2),ws=Math.abs(c2-a),hs=Math.abs(d2-b),Wp=360,sc=Wp/Fw,Hp=Math.round(Fh*sc),k=sc/Sc;
   const pc=mkC(Wp,Hp),c=pc.getContext('2d');c.imageSmoothingEnabled=true;c.fillStyle=P.ink;c.fillRect(0,0,Wp,Hp);
   // a turned phone shows the map sideways with upright labels, so build the card from the map layers instead
-  if(rot){c.imageSmoothingEnabled=false;c.drawImage(F,0,0,Wp,Hp);for(let z=1;z<=3;z++)if(flyL?.[z])c.drawImage(flyL[z],0,0,Wp,Hp)}
+  if(rot){c.imageSmoothingEnabled=false;c.drawImage(F,0,0,Wp,Hp);for(let z=1;z<=3;z++){if(flyS?.[z])c.drawImage(flyS[z],0,0,Wp,Hp);if(flyL?.[z])c.drawImage(flyL[z],0,0,Wp,Hp)}}
   else{c.setTransform(k,0,0,k,0,0);c.drawImage(cv,x*dpr,y*dpr,ws*dpr,hs*dpr,0,0,ws,hs)}return pc.toDataURL('image/jpeg',.78)}catch(e){return null}}
 function win(){
   const card=postcard();
@@ -1791,7 +1791,7 @@ function setMood(m){const md=MOODS[m];for(let k=0;k<RAMPS.length;k++)RAMPS[k]=RA
 const LIT_OK=new Uint8Array(16);[M_GROUND,M_PARK,M_BANK,M_ASPH,M_CURB,M_ARROW,M_WATER,M_RAIL].forEach(m=>LIT_OK[m]=1);
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const hsh=(a,b)=>{let h=a*374761393+b*668265263;h=(h^(h>>13))*1274126177;return((h^(h>>16))>>>0)/4294967296};
-let treesDirty=1,flyL=null,topL=null,waves=[],blockVis=[],dawn=0,rain=[];
+let treesDirty=1,flyL=null,flyS=null,topL=null,waves=[],blockVis=[],dawn=0,rain=[];
 let MAT=null,LVL=null,SL=null,ST=null,SS=null,DL=null,DT=null,DS=null,IMG=null,OUT=null,touched=[];
 let TINTS=[null];const tintIx=new Map();
 function tintOf(col){if(tintIx.has(col))return tintIx.get(col);TINTS.push([hexI(shade(col,-.3)),hexI(shade(col,-.62))]);tintIx.set(col,TINTS.length-1);return TINTS.length-1}
@@ -2003,7 +2003,7 @@ function buildLayers(){
   // river reflections
   waves=[];let wn=0;for(let i=0;i<N;i++)if(MAT[i]===M_WATER)wn++;const wd=Math.min(.008,24/(wn||1));for(let i=0;i<N;i++)if(MAT[i]===M_WATER&&!iceM?.[i]&&hsh(i,T.id)<wd){const x=i%W,y=i/W|0,L_=2+Math.round(hsh(x,y)*Math.max(2,PPU/5));let ok=true;for(let k=-1;k<=L_+1;k++)if(MAT[y*W+x+k]!==M_WATER)ok=false;if(ok)waves.push([x,y,'#2e4f8c',hsh(i,i)*6.28,L_])}
   // bridges stack in levels; each deck casts a shadow and stands on pillars
-  flyL=[];
+  flyL=[];flyS=[];
   for(let z=1;z<=3;z++){
     const fly=[...edges].filter(e=>e.f===1&&(e.z||1)===z);if(!fly.length)continue;
     const fi=new ImageData(W,H),fb=new Uint32Array(fi.data.buffer),pt=(m,c)=>{for(let i=0;i<N;i++)if(m[i])fb[i]=c},so=.24*z;
@@ -2013,6 +2013,8 @@ function buildLayers(){
     const pil=[];for(const e of fly)for(let d=1;d<e.len-.9;d+=2.1)if(rampK(e,d)>.9)pil.push(atPts(e.pts,d));
     pt(M(c=>{c.lineCap='butt';c.lineWidth=.2;for(const[x,y]of pil){c.beginPath();c.moveTo(x,y);c.lineTo(x+so,y+so);c.stroke()}}),hexI('#2a2440'));
     pt(M(c=>{c.lineCap='butt';c.lineWidth=.07;for(const[x,y]of pil){c.beginPath();c.moveTo(x-.06,y+.03);c.lineTo(x+so-.06,y+so+.03);c.stroke()}}),hexI('#4c3f72'));
+    /* shadow and pillars sit on the ground, under ground traffic */
+    flyS[z]=mkC(W,H);flyS[z].getContext('2d').putImageData(fi,0,0);fb.fill(0);
     const cap=(c,e)=>{const flat_=nd=>!nd.adj.some(f=>f!==e&&f.f===1);c.lineCap=flat_(e.a)&&flat_(e.b)?'butt':'round';polyPath(c,e.pts);c.stroke()};
     pt(M(c=>{c.lineWidth=rw+4*px;for(const e of fly)cap(c,e)}),hexI(P.ink));
     pt(M(c=>{c.lineWidth=rw+2*px;for(const e of fly)cap(c,e)}),hexI(['','#8a7cc0','#a090d0','#b8a8e0'][z]));
@@ -2408,7 +2410,7 @@ function draw(){
       const wait=st===2&&state==='run'&&e.jam>.12;if(wait){const k=sz+4+(Math.sin(now*8)>0?2:0),o=Math.round((k-sz)/2);c.fillStyle='#ff3040';c.globalAlpha=.45;c.fillRect(Math.round(fx)-o,Math.round(fy)-o,k,k);c.globalAlpha=1}
       c.fillStyle=P.ink;c.fillRect(Math.round(fx)-1,Math.round(fy)-1,sz+2,sz+2);c.fillStyle=st===0?'#7dff6a':st===1?'#ffc457':'#ff3040';c.fillRect(Math.round(fx),Math.round(fy),sz,sz)}}
   g.imageSmoothingEnabled=false;
-  g.setTransform(...FM);g.drawImage(F,0,0);drawTide();
+  g.setTransform(...FM);g.drawImage(F,0,0);drawTide();if(flyS)for(let z=1;z<=3;z++)if(flyS[z])g.drawImage(flyS[z],0,0);
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
@@ -2590,7 +2592,7 @@ $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='79';
+const BUILD='80';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 if(navigator.standalone)for(const el of[document.documentElement,document.body])el.style.height='100vh';
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
