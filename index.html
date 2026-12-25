@@ -1030,17 +1030,9 @@ function commitRoad0(raw,mode){
     const pts=[A,B].concat(crossings(flat,analyze(flat,0),e=>!e.f&&!e.stub).map(c=>[c.x,c.y])),hit=pts.find(q=>bad(...q));
     if(hit){toast(onRiv(...hit)?'No intersections on a drawbridge. Join the roads on the bank':'No intersections on the tracks. Join the roads before the crossing');return}}
   if(!mode)for(let i=0;i<flat.length;i+=2)if(inPark(flat[i],flat[i+1])){toast(S.tun?"Roads can't go through parks. Try a tunnel":"Roads can't go through parks");return}
-  const left=budgetLeft();let cut=false;
-  if(roadCost(flat,mode)>left){
-    if(mode){toast(`That ${name} costs ${money(Math.ceil(roadCost(flat,mode)))}. You have ${money(Math.max(0,Math.floor(left)))}`);outFlash();return}
-    // out of asphalt: the road you drew stops exactly where it runs out
-    let lo=1,hi=flat.length/2;
-    while(hi-lo>1){const m=(lo+hi)>>1;if(roadCost(flat.slice(0,2*m),0)<=left)lo=m;else hi=m}
-    flat=flat.slice(0,2*lo);
-    let L=0;for(let k=2;k<flat.length;k+=2)L+=Math.hypot(flat[k]-flat[k-2],flat[k+1]-flat[k-1]);
-    if(L<.8){toast('Out of budget');outFlash();return}
-    sB=null;B=[flat[flat.length-2],flat[flat.length-1]];cut=true;
-  }
+  /* a road you can't afford isn't built at all: half a road reaches nothing and would waste the last of the money */
+  const left=budgetLeft(),cut=false;
+  if(roadCost(flat,mode)>left){toast(`That ${name} costs ${money(Math.ceil(roadCost(flat,mode)))}. You have ${money(Math.max(0,Math.floor(left)))}`);outFlash();return}
   const an=analyze(flat,mode),demo=mode?0:demoCount(flat);
   pushHist();
   const X=mode?[]:crossings(flat,an);
@@ -2508,7 +2500,8 @@ function draw(){
   if(drag&&drag.tool!=='erase'&&drag.w.length>1){
     const pts=drag.w.map(p=>toO(p[0],p[1])),l=pts[pts.length-1];
     if(drag.circ){const Lp=drag.circ.P;let top=1e9,tx=0;d.fillStyle=P.cyan;for(let k=0;k<Lp.length;k+=2){const[ox,oy]=toO(Lp[k][0],Lp[k][1]);d.fillRect(Math.round(ox)-1,Math.round(oy)-1,2,2);if(oy<top){top=oy;tx=ox}}}
-    else if(drag.cut!=null)tagF(l[0]+14,l[1]-18,'Out of budget','#ff3040')
+    /* the price follows your finger: soft red while you can afford it, bright red once you can't */
+    else if(drag.acc>=.5){const txt=money(drag.acc),w=textW(txt),over=drag.cut!=null;text(d,txt,Math.round(Math.max(2,Math.min(Ow-w-2,l[0]-w/2))),Math.round(Math.max(2,l[1]-26)),over?'#ff3040':'#e07a72',1,P.ink)}
   }
   // cursor: a ring the width of the road; it locks onto towns, exits and junctions
   const cur=drag?drag.w[drag.w.length-1]:hover;
@@ -2635,7 +2628,7 @@ $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='build')failSpot=null;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='88';
+const BUILD='89';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
