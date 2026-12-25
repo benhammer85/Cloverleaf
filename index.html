@@ -263,11 +263,11 @@ const LEVELS=[
   towns:[],gates:[['W',7,5],['E',7,5],['N',12,8],['S',12,8]],frame:[4,1.5,20,12.5],
   routes:[[0,1],[1,0],[2,3],[3,2]],fly:0,tun:false,budget:160,goal:80,R:2.8,
   target:{a:80,c:1.6}},
- {name:'All to All',mood:'night',deco:[['roof',4.6,2,2,1.3,'TAXI','amber'],['lot',16.6,10.6,2.6,1.3],['tower',18.9,2.7]],twist:'Four exits, and everyone wants somewhere different. Match each arrow to the shield of the same color.',cap:'Every exit to every other.',
+ {name:'Four Corners',mood:'night',deco:[['roof',4.6,2,2,1.3,'TAXI','amber'],['lot',16.6,10.6,2.6,1.3],['tower',18.9,2.7]],twist:'Four exits, and everyone wants somewhere different. Match each arrow to the shield of the same color.',cap:'Every exit to every other.',
   towns:[],gates:[['W',7,1],['E',7,2],['N',12,3],['S',12,4]],frame:[4,1.5,20,12.5],uniq:1,
   routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2]],fly:1,tun:false,budget:260,goal:80,R:1.6,
   target:{a:90,c:1.8}},
- {name:'One Big Flow',mood:'sodium',deco:[['roof',10.6,1.9,2.8,1.2,'FACTORY','amber'],['lot',4.6,10.9,2.6,1.3],['tower',18.9,11.4]],twist:'Most of tonight\'s traffic is going straight across. Give it the straight road. The rest can go around or over.',cap:'One heavy flow and two light ones.',
+ {name:'Main Drag',mood:'sodium',deco:[['roof',10.6,1.9,2.8,1.2,'FACTORY','amber'],['lot',4.6,10.9,2.6,1.3],['tower',18.9,11.4]],twist:'Most of tonight\'s traffic is going straight across. Give it the straight road. The rest can go around or over.',cap:'One heavy flow and two light ones.',
   towns:[],gates:[['W',7,1,2.6],['E',7,1,2.6],['N',8,2,.55],['S',16,2,.55],['N',16,3,.55],['S',8,3,.55]],frame:[4,1.5,20,12.5],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:240,goal:90,R:2.6,
   target:{a:130,c:1.3}},
@@ -511,7 +511,7 @@ try{if(!localStorage.getItem(KEY))for(const[old,map,added]of[['cloverleaf-atlas-
 // stops folded into another one hand over their stars; the road layout stays behind, since the map changed
 const MERGED={'The Weave':'Swap Sides','The Box':'Swap Sides','The Canyon':'Under the Ridge','Harbour Master':'Drawbridge','Two Rivers':'Drawbridge','Old Bridge':'Freight','Rush Hour':'Game Night','Stadium Night':'Game Night','Market Day':'Game Night','Back Roads':'Low Tide','Cold Coast':'Low Tide','Twin Islands':'Islands','Archipelago':'Islands','No Junctions':'Through Traffic'};
 // stops that only changed their name keep everything, roads included
-const RENAMED={'Level Crossing':'Railroad Crossing','Match Day':'Game Night','Car Park':'Parking Garage'};
+const RENAMED={'All to All':'Four Corners','One Big Flow':'Main Drag','Level Crossing':'Railroad Crossing','Match Day':'Game Night','Car Park':'Parking Garage'};
 {const NAMES=LEVELS.map(l=>l.name),was=(store.order||NEW5.concat(['Terminus'])).map(w=>RENAMED[w]||w);
   if(was.join('|')!==NAMES.join('|')&&Object.keys(store.tiles).length){const n={},changed=new Set(['Under the Ridge','Drawbridge','Freight','Swap Sides','Islands','Game Night','Low Tide','Through Traffic']),merging=was.some(w=>MERGED[w]);
     const better=(a,b)=>!a?b:!b?a:(+!!b.done)*10+(b.stars||0)>(+!!a.done)*10+(a.stars||0)?b:a;
