@@ -2236,6 +2236,13 @@ function guides(d,now){
     const n=Math.max(8,Math.round(L/.42)),off=(now*.6)%1,sz=2;d.globalAlpha=.18*q.fade;d.fillStyle=A.col;
     for(let k=0;k<n;k++){const[x,y]=toO(...f((k+off)/n));d.fillRect(Math.round(x)-sz/2,Math.round(y)-sz/2,sz,sz)}
     d.globalAlpha=1}
+  // an exit that still needs a road: its colour wash shines brighter until the route is joined
+  {const lit=new Set();for(const q of pairList)if(!routeOK(q))for(const en of[ends[q.a],ends[q.b]])if(en?.box&&en.gt?.lane)lit.add(en);
+    d.save();d.globalCompositeOperation='lighter';
+    for(const en of lit){const g=en.gt,[x,y,w,h]=en.box,ex=g.ux>0?x:g.ux<0?x+w:0,ey=g.uy>0?y:g.uy<0?y+h:0,
+      gr=g.ux?d.createLinearGradient(ex,0,ex+g.ux*w,0):d.createLinearGradient(0,ey,0,ey+g.uy*h);
+      gr.addColorStop(0,en.col+'60');gr.addColorStop(1,en.col+'00');d.fillStyle=gr;d.fillRect(x,y,w,h)}
+    d.restore()}
   // an unjoined pair: a soft arrow on each open lane; the road's wash carries the color
   if(state==='build')for(const q of pairList){if(routeOK(q))continue;const pu=.5;
     for(const en of[ends[q.a],ends[q.b]]){if(!en.box||!en.ia)continue;d.globalAlpha=.55;
