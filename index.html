@@ -264,10 +264,10 @@ const LEVELS=[
   towns:[],gates:[['W',7,2],['E',7,2],['N',12,4],['S',12,4]],frame:[4,1.5,20,12.5],
   routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:false,budget:200,goal:80,R:2.8,
   target:{a:95,c:1.7}},
- {name:'Ring Road',mood:'night',deco:[['roof',17.2,2,2,1.3,'RAMEN','pink'],['roof',4.6,10.8,1.8,1.2,'24H','cyan'],['lot',4.6,2.1,2.6,1.3]],twist:'No bridges on this one. Loop a road around the intersection.',cap:'The same intersection, with no bridges allowed.',teach:3,
-  towns:[],gates:[['W',7,5],['E',7,5],['N',12,8],['S',12,8]],frame:[4,1.5,20,12.5],
-  routes:[[0,1],[1,0],[2,3],[3,2]],fly:0,tun:false,budget:160,goal:80,R:2.8,
-  target:{a:65,c:1.6}},
+ {name:'Ring Road',mood:'night',deco:[['roof',17.2,2,2,1.3,'RAMEN','pink'],['roof',4.6,10.8,1.8,1.2,'24H','cyan'],['lot',4.6,2.1,2.6,1.3]],twist:'No bridges, and half these drivers are turning. Loop a road around the intersection.',cap:'Turning traffic, and no bridges allowed.',teach:3,
+  towns:[],gates:[['W',7,1],['E',7,2],['N',12,3],['S',12,4]],frame:[4,1.5,20,12.5],uniq:1,
+  routes:[[0,1],[1,0],[2,3],[3,2],[0,2],[2,0],[1,3],[3,1]],fly:0,tun:false,budget:160,goal:80,R:2.8,
+  target:{a:65,c:2.1}},
  {name:'Four Corners',mood:'night',deco:[['roof',4.6,2,2,1.3,'TAXI','amber'],['lot',16.6,10.6,2.6,1.3],['tower',18.9,2.7]],twist:'Four exits, and everyone wants somewhere different. Match each arrow to the exit of the same color.',cap:'Every exit to every other.',
   towns:[],gates:[['W',7,1],['E',7,2],['N',12,3],['S',12,4]],frame:[4,1.5,20,12.5],uniq:1,
   routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2]],fly:1,tun:false,budget:260,goal:80,R:1.6,
@@ -1255,7 +1255,7 @@ function sigOf(n){
 }
 const SIGP=3.2;
 const sigState=(n,e)=>{const ph=(t+n.sig.off)%(2*SIGP),gr=ph<SIGP?0:1,w=ph%SIGP;return n.sig.g.get(e)!==gr?2:w>SIGP-.6?1:0};
-function computeMerges(){for(const n of nodes)n.rj=n.adj.some(e=>e.ring)&&n.adj.length>=3;for(const n of nodes)n.mg=mergeOf(n);for(const n of nodes){n.sig=sigOf(n);n.cx=isCross(n)}for(const e of edges){e.skA=0;e.skB=0}
+function computeMerges(){ringSpeeds();for(const n of nodes)n.rj=n.adj.some(e=>e.ring)&&n.adj.length>=3;for(const n of nodes)n.mg=mergeOf(n);for(const n of nodes){n.sig=sigOf(n);n.cx=isCross(n)}for(const e of edges){e.skA=0;e.skB=0}
   for(const n of nodes)if(n.mg){const{br,main}=n.mg;let s=0,L=Math.min(2.4,br.len*.7,main.len*.9);
     for(;s<L;s+=.1){const[bx,by]=at(br,n,s),[mx,my]=at(main,n,s);if(Math.hypot(bx-mx,by-my)>RW*1.85)break}
     n.mg.z=s;if(br.a===n)br.skA=s;else br.skB=s}}
@@ -1562,7 +1562,21 @@ const boxJ=n=>isJ(n)&&!n.round&&!n.rj&&!n.mg&&!n.slip&&!n.gate&&n.end<0;
 const boxBusy=(n,c)=>{const o=n.occ;if(!o||o===c||t-n.occT>2.5||!n.occE)return false;return o.pos<o.ln*.5+clearAt(n.occE,n)};
 const boxRoom=(ln,c,e,n)=>{const l=tail(ln);return!l||l.pos>clearAt(e,n)+l.ln/2+c.ln/2+(c.gap||GAP)};
 const clearBox=(ln,c)=>{const l=tail(ln);return!l||l.pos>RW/2+l.ln/2+c.ln/2+(c.gap||GAP)};
-const ringBusy=n=>n.adj.some(e=>e.ring&&e.b===n&&[...e.A,...e.B].some(c=>c.pos>e.len-.7));
+// a roundabout entry yields to circulating cars by time, not by distance: a car still far off or standing
+// still leaves a gap, a car about to arrive does not. The longer a driver waits, the smaller the gap they'll take.
+let TC=.25;
+const ringBusy=(n,c)=>{const tc=TC*(1-.55*Math.min(1,(c?.rw||0)/5));
+  const near=(e,extra)=>[...e.A,...e.B].some(q=>{const d=e.len-q.pos+extra;return d<.28+q.ln/2+Math.max(0,q.sp||0)*tc});
+  for(const e of n.adj){if(!e.ring||e.b!==n)continue;if(near(e,0))return true;
+    if(e.len<1.4){const pe=e.a.adj.find(f=>f.ring&&f.b===e.a);if(pe&&near(pe,e.len))return true}}
+  return false};
+// speed around a roundabout follows its size, the way a real curve does: tight circles are slow
+let RINGR=3.6;
+function ringSpeeds(){const seen=new Set();for(const e0 of edges){if(!e0.ring||seen.has(e0))continue;const loop=[];let e=e0,g_=0;
+  while(e&&!seen.has(e)&&g_++<200){seen.add(e);loop.push(e);const nx=e.b;e=nx.adj.find(f=>f.ring&&f.a===nx&&!seen.has(f))}
+  const P=[];for(const f of loop)for(let k=0;k<f.pts.length;k+=2)P.push([f.pts[k],f.pts[k+1]]);
+  let A=0,L=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];A+=a[0]*b[1]-b[0]*a[1];L+=Math.hypot(b[0]-a[0],b[1]-a[1])}
+  const r=L?Math.abs(A)/L:1,rv=Math.max(.35,Math.min(1,Math.sqrt(r/RINGR)));for(const f of loop)f.rv=rv}}
 const STOPW=.5;
 // buses pull in once a trip, about a third of the way along, and sit there while people get on.
 // a stop, once a bus has used it, stays put for the buses after it
@@ -1632,7 +1646,8 @@ function update(dt){
       for(let i=0;i<ln.length;i++){
         const c=ln[i];if(c.f===frame)continue;c.f=frame;
         if(c.vis>0)c.vis=Math.max(0,c.vis-Math.max(c.sp,.5)*dt*.7);
-        const v=c.v*(c.vk||1)*(e.f===1?1.2:1)*(e.wv||1)*sfAt(e,from,c.pos)*((c.truck||c.bus)&&e.f?grade(e,from,c.pos):1);
+        let v=c.v*(c.vk||1)*(e.f===1?1.2:1)*(e.wv||1)*sfAt(e,from,c.pos)*((c.truck||c.bus)&&e.f?grade(e,from,c.pos):1);
+        if(e.ring&&e.rv)v=Math.min(v,c.v*(c.vk||1)*e.rv);
         let lim=Math.min(leadLim(e,ln,i,c,e.icy?ICEGAP:c.gap||GAP),deckStop(e,from,c),ferryStop(e,from,c));
         if(c.bus&&!c.bsd){const b=busStop(c,e,from);if(b!=null){lim=Math.min(lim,b);if(c.pos>=b-.02&&c.sp<.3){c.dw=(c.dw??DWELL)-dt;if(c.dw<=0)c.bsd=1}}}
         const before=c.pos;
@@ -1659,8 +1674,8 @@ function update(dt){
             const nl=entry(ne,to);
             const cx_=to.cx;if(cx_)c.halt=(c.halt||0)+dt;
             c.lt=cx_&&!c.emg&&leftTurn(e,from,ne,to);const gap=c.lt&&(c.halt||0)<STOPW+4&&oncoming(to,e,c);
-            if(!nl||(cx_&&!c.emg&&(c.halt||0)<STOPW)||gap||(to.sig&&sigState(to,e)>0)||(to.rj&&!e.ring&&ringBusy(to))||(isJ(to)&&(to.busy>0||(to.rj&&!e.ring&&occBusy(to,c)))&&!c.emg)||(divJ(to)&&!c.emg&&divBusy(to,c,ne))||!room(nl,c)||(cx_&&!clearBox(nl,c))||(to.rj&&!(e.ring&&ne.ring)&&!clearIn(nl,c,ne,to))||(boxJ(to)&&!c.emg&&!boxRoom(nl,c,ne,to))||deckShut(ne,to)||(shut(ne)&&!(e.old&&ne.old&&!e.bur&&!e.tidal))){c.pos=Math.min(c.pos,e.len-stopAt);c.sp=Math.min(c.sp,.3)}
-            else{const lm=c.lt?1.3:1;c.lt=false;if(isJ(to)){to.busy=holdT(to,c)*lm;to.occ=c;to.occT=t;to.occE=ne}else if(divJ(to)){to.occ=c;to.occT=t;to.occE=ne}c.halt=0;ln.splice(i,1);i--;c.vis=c.vr=e.len-c.pos;c.pe=[e,from,sdl*sdW(e,c)];c.pos=0;c.stuck=0;c.stop=0;put(nl,c);continue}
+            if(!nl||(cx_&&!c.emg&&(c.halt||0)<STOPW)||gap||(to.sig&&sigState(to,e)>0)||(to.rj&&!e.ring&&ringBusy(to,c))||(isJ(to)&&!(to.rj&&e.ring)&&(to.busy>0||(to.rj&&!e.ring&&occBusy(to,c)))&&!c.emg)||(divJ(to)&&!c.emg&&divBusy(to,c,ne))||!room(nl,c)||(cx_&&!clearBox(nl,c))||(to.rj&&!(e.ring&&ne.ring)&&!clearIn(nl,c,ne,to))||(boxJ(to)&&!c.emg&&!boxRoom(nl,c,ne,to))||deckShut(ne,to)||(shut(ne)&&!(e.old&&ne.old&&!e.bur&&!e.tidal))){c.pos=Math.min(c.pos,e.len-stopAt);c.sp=Math.min(c.sp,.3);if(to.rj&&!e.ring)c.rw=(c.rw||0)+dt}
+            else{const lm=c.lt?1.3:1;c.lt=false;if(isJ(to)){to.busy=holdT(to,c)*lm;to.occ=c;to.occT=t;to.occE=ne}else if(divJ(to)){to.occ=c;to.occT=t;to.occE=ne}c.halt=0;c.rw=0;ln.splice(i,1);i--;c.vis=c.vr=e.len-c.pos;c.pe=[e,from,sdl*sdW(e,c)];c.pos=0;c.stuck=0;c.stop=0;put(nl,c);continue}
           }
         }
         c.stop=c.pos-before<v*dt*.3?Math.min(1,c.stop+dt*3):Math.max(0,c.stop-dt*3);
@@ -2215,6 +2230,13 @@ function compose(){
     OUT[i]=col;
   }
 }
+// where traffic waits, the road under it glows red, so you can see where the time goes
+function drawQueues(list){const G=g,[A,B,C,Dd,E,Fq]=FM,w=RW*.62*PPU;G.save();G.globalCompositeOperation="lighter";
+  for(const e of list)for(const[ln,from,sd]of lanesOf(e))for(const c of ln){if(!(c.stop>.35))continue;
+    const[px,py,ux,uy]=pose(c,e,from,sd*sdW(e,c)),[fx,fy]=toF(px,py),L=((c.truck?.98:c.bus?1.12:.56)+(c.gap||GAP))*PPU;
+    G.setTransform(A*ux+C*uy,B*ux+Dd*uy,-A*uy+C*ux,-B*uy+Dd*ux,A*fx+C*fy+E,B*fx+Dd*fy+Fq);
+    G.fillStyle=`rgba(255,40,60,${(.32+.33*Math.min(1,(c.wt||0)/3))*Math.min(1,c.stop)})`;G.fillRect(-L/2,-w/2,L,w)}
+  G.restore()}
 function drawCars(list){
   const G=g,[A,B,C,Dd,E,Fq]=FM,sh=Math.max(1,.05*PPU)*Sc*dpr;
   for(const e of list)for(const[ln,from,sd]of lanesOf(e))for(const c of ln){
@@ -2390,10 +2412,10 @@ function draw(){
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
-  drawBusStops();drawCars(ground);g.setTransform(...FM);drawTunnelCars();drawMarket();drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
+  drawBusStops();drawQueues(ground);drawCars(ground);g.setTransform(...FM);drawTunnelCars();drawMarket();drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
   if(S.L?.rail)drawTrains();
   g.restore();
-  for(let z=1;z<=3;z++)if(flyL&&flyL[z]){g.setTransform(...FM);g.drawImage(flyL[z],0,0);drawCars(fly.filter(e=>(e.z||1)===z))}
+  for(let z=1;z<=3;z++)if(flyL&&flyL[z]){g.setTransform(...FM);g.drawImage(flyL[z],0,0);{const L_=fly.filter(e=>(e.z||1)===z);drawQueues(L_);drawCars(L_)}}
   if(drag&&drag.tool!=='erase'&&drag.w.length>1){const pv=previewBand();if(pv){g.setTransform(...FM);g.drawImage(pv,0,0)}}
   // upright overlay
   const d=octx;d.setTransform(1,0,0,1,0,0);d.clearRect(0,0,Ow,Oh);
@@ -2568,11 +2590,11 @@ $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='77';
+const BUILD='78';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 if(navigator.standalone)for(const el of[document.documentElement,document.body])el.style.height='100vh';
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
-  fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!T)location.reload()}).catch(()=>{})}
+  fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&(!T||state==='build'))location.reload()/* roads are saved as you draw, so a stop that hasn't started reloads safely */}).catch(()=>{})}
 freshen();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')freshen()});
 $('levels').onclick=menu;
 $('back').onclick=()=>{$('menu').classList.remove('on')};
@@ -2793,7 +2815,7 @@ function start(){cbLabel();
   requestAnimationFrame(loop);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start();
-window.__game={prs:()=>pairList.map(q=>[q.a,q.b,routeOK(q)]),veh:()=>{let b=0,h=0,st=0,tk=0;for(const e of edges){st+=e.bus?.length||0;for(const[ln]of lanesOf(e))for(const c of ln){if(c.bus)b++;if(c.tall)h++;if(c.truck)tk++}}return{b,h,tk,st,bus:S.bus,trucks:S.trucks,t:Math.round(t),state,delivered}},over:()=>endlessOver(ends[0]),lvl:()=>S.L,idl:()=>{let s=0,w=0;for(const en of ends)for(const d of en.out||[]){const D=ends[d]?.m;if(!D||!en.n)continue;s+=(en.w||1)*Math.hypot(D.x-en.n.x,D.y-en.n.y)/(2.4*.98);w+=en.w||1}return w?s/w:0},tg:()=>S.L.target,run:()=>{state='run';paused=false;hud()},adv:k=>{t+=k},eid:()=>ENDLESS.id,why:()=>{const r={};const L=S.L,taken=(L.gates||[]).map(([s,a])=>[s,a]);for(let k=0;k<400;k++){const sd=SIDES[k%4],len=sd==='W'||sd==='E'?TH:TW,at=2.2+Math.random()*(len-4.4);let why='ok';if(taken.some(([s,a])=>s===sd&&Math.abs(a-at)<3.4))why='taken';else{const g=levelGates({gates:[[sd,at,0]]})[0];outer:for(let a=0;a<=STUB+1.4;a+=.3)for(let b=-1.3;b<=1.3;b+=.43){const x=g.bx+g.ux*a+g.rx*b,y=g.by+g.uy*a+g.ry*b;if(waterDist(x,y)<.7){why='water';break outer}if(inRail(x,y,.7)){why='rail';break outer}if(edges.size&&nearestOnEdges(x,y,.5)){why='road';break outer}}}r[why]=(r[why]||0)+1}return JSON.stringify(r)+' gates '+JSON.stringify(L.gates)},pp:()=>{try{return[JSON.stringify(pickPair(S.L,Math.random)),nextPair,t]}catch(e){return e.message}},tm:()=>Math.round(t*10)/10,ferry:()=>{const F=FERRY;if(!F)return null;const[x,y]=at(F.e,F.e.a,F.x);return{x,y,st:F.st,side:F.side,ride:F.ride.length,qa:F.e.A.length,qb:F.e.B.length,a:[F.e.a.x,F.e.a.y],b:[F.e.b.x,F.e.b.y]}},br:()=>[...bridges,...xings].map(b=>({x:b.x,y:b.y,st:b.st,boatNear:boats.some(o=>o.ri===b.ri&&rel(o,b)>-3.5&&rel(o,b)<0)})),crosses:()=>nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y]),tune:(R,g,bu)=>{S.R=R;S.goal=g;if(bu)S.budget=bu},idOf:n=>LEVELS.findIndex(L=>L.name===n),aud:()=>[ac&&ac.state,pad.length,pairList.map(q=>q.wasOk),sfxOn,radioOn,sweeps.length,fx.filter(f=>f.burst).length],dbg:()=>({mat:(()=>{const[a,b]=toF(12,7);const i=Math.round(b)*Fw+Math.round(a);return[MAT[i],LVL[i]]})(),isl:islands().map(p=>p.length),outs:ends.map(e=>e.out),adj:ends.map(e=>e.ia?[e.ia.adj.length,e.oa.adj.length]:e.n.adj.length),E:[...edges].map(e=>[nodes.indexOf(e.a),nodes.indexOf(e.b),e.ow,e.f,Math.round(e.cost)])}),get state(){return{delivered,spent:Math.round(spent),state,t:Math.round(t),edges:edges.size,nodes:nodes.length,tile:T?.id,eff:netEff(),ends:ends.map(e=>e.ia?[e.kind,r2(e.ia.x),r2(e.ia.y),r2(e.oa.x),r2(e.oa.y)]:[e.kind,r2(e.x),r2(e.y)]),rot}},togglePlay,toS:(x,y)=>{const r=cv.getBoundingClientRect();const[a,b]=toS(x,y);return[a+r.left,b+r.top]},setTool,enter,win:()=>win(),menu,setOw:v=>{ow=v;hud()},get left(){return budgetLeft()}};
+window.__game={setRing:(a,b)=>{TC=a;RINGR=b;ringSpeeds()},prs:()=>pairList.map(q=>[q.a,q.b,routeOK(q)]),veh:()=>{let b=0,h=0,st=0,tk=0;for(const e of edges){st+=e.bus?.length||0;for(const[ln]of lanesOf(e))for(const c of ln){if(c.bus)b++;if(c.tall)h++;if(c.truck)tk++}}return{b,h,tk,st,bus:S.bus,trucks:S.trucks,t:Math.round(t),state,delivered}},over:()=>endlessOver(ends[0]),lvl:()=>S.L,idl:()=>{let s=0,w=0;for(const en of ends)for(const d of en.out||[]){const D=ends[d]?.m;if(!D||!en.n)continue;s+=(en.w||1)*Math.hypot(D.x-en.n.x,D.y-en.n.y)/(2.4*.98);w+=en.w||1}return w?s/w:0},tg:()=>S.L.target,run:()=>{state='run';paused=false;hud()},adv:k=>{t+=k},eid:()=>ENDLESS.id,why:()=>{const r={};const L=S.L,taken=(L.gates||[]).map(([s,a])=>[s,a]);for(let k=0;k<400;k++){const sd=SIDES[k%4],len=sd==='W'||sd==='E'?TH:TW,at=2.2+Math.random()*(len-4.4);let why='ok';if(taken.some(([s,a])=>s===sd&&Math.abs(a-at)<3.4))why='taken';else{const g=levelGates({gates:[[sd,at,0]]})[0];outer:for(let a=0;a<=STUB+1.4;a+=.3)for(let b=-1.3;b<=1.3;b+=.43){const x=g.bx+g.ux*a+g.rx*b,y=g.by+g.uy*a+g.ry*b;if(waterDist(x,y)<.7){why='water';break outer}if(inRail(x,y,.7)){why='rail';break outer}if(edges.size&&nearestOnEdges(x,y,.5)){why='road';break outer}}}r[why]=(r[why]||0)+1}return JSON.stringify(r)+' gates '+JSON.stringify(L.gates)},pp:()=>{try{return[JSON.stringify(pickPair(S.L,Math.random)),nextPair,t]}catch(e){return e.message}},tm:()=>Math.round(t*10)/10,ferry:()=>{const F=FERRY;if(!F)return null;const[x,y]=at(F.e,F.e.a,F.x);return{x,y,st:F.st,side:F.side,ride:F.ride.length,qa:F.e.A.length,qb:F.e.B.length,a:[F.e.a.x,F.e.a.y],b:[F.e.b.x,F.e.b.y]}},br:()=>[...bridges,...xings].map(b=>({x:b.x,y:b.y,st:b.st,boatNear:boats.some(o=>o.ri===b.ri&&rel(o,b)>-3.5&&rel(o,b)<0)})),crosses:()=>nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y]),tune:(R,g,bu)=>{S.R=R;S.goal=g;if(bu)S.budget=bu},idOf:n=>LEVELS.findIndex(L=>L.name===n),aud:()=>[ac&&ac.state,pad.length,pairList.map(q=>q.wasOk),sfxOn,radioOn,sweeps.length,fx.filter(f=>f.burst).length],dbg:()=>({mat:(()=>{const[a,b]=toF(12,7);const i=Math.round(b)*Fw+Math.round(a);return[MAT[i],LVL[i]]})(),isl:islands().map(p=>p.length),outs:ends.map(e=>e.out),adj:ends.map(e=>e.ia?[e.ia.adj.length,e.oa.adj.length]:e.n.adj.length),E:[...edges].map(e=>[nodes.indexOf(e.a),nodes.indexOf(e.b),e.ow,e.f,Math.round(e.cost)])}),get state(){return{delivered,spent:Math.round(spent),state,t:Math.round(t),edges:edges.size,nodes:nodes.length,tile:T?.id,eff:netEff(),ends:ends.map(e=>e.ia?[e.kind,r2(e.ia.x),r2(e.ia.y),r2(e.oa.x),r2(e.oa.y)]:[e.kind,r2(e.x),r2(e.y)]),rot}},togglePlay,toS:(x,y)=>{const r=cv.getBoundingClientRect();const[a,b]=toS(x,y);return[a+r.left,b+r.top]},setTool,enter,win:()=>win(),menu,setOw:v=>{ow=v;hud()},get left(){return budgetLeft()}};
 }
 </script>
 </body>
