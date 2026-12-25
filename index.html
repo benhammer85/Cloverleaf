@@ -39,7 +39,7 @@ i[data-ico]{display:block;width:20px;height:20px;flex:none}
 i[data-ico] svg{display:block;width:100%;height:100%}
 /* header: a VCR-style strip */
 header{display:flex;align-items:center;gap:16px;padding:8px 14px;background:var(--ink);border-bottom:2px solid var(--line);flex-wrap:wrap}
-.logo{font-weight:700;color:var(--accent)}
+.logo{font-weight:700;color:var(--accent)}.logo::before{content:'';display:inline-block;width:24px;height:24px;margin-right:8px;vertical-align:-6px;background:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAACG0lEQVR4nMVVsWobQRB90q7aEMetC+FCtdnFkCJFEHaMGleHPkFF8gMq8gGuDCmkwp9gQopAcIzBXGk4Vqh2lYCaFMEf4Fmc4pj13NyenSp5lTQ3em/2vdkT8D9AZeGoLNzf9s9p5uY0y/b3NDEAGGsC1yJFDwD27eeVJgWAgbGp9z6SB4ATe5Z6kwCVhTPWhP0PvxsTVIvtJMQic5o5Jr7Yu230T9Yj3EfyLGLlQ00ua9ViO1BZ+I9vXmFgbNDEjIu9WxyE3fS9L6eXU998eul5ehYy1gRNPlmPcBB2/WQ9SrWBsYEt7OemYDsixZaIJmc72H+NPtAO0FgTqCycFpFTSnKZCYMzSCeQRGyHFNGTaXI+GQs3TpCDFAHqXCQJ8LhNXYEDmXvQtaq6NlmPnl3RlsBTIs8hRw6oewAAOB0DPQvgHDKTLlKg3v2bXwtEigDOGj1Ni46XzvRs2P9x3miqhlPo2tblFe6ODlu1SNFf79jMqyJDXg2niA/1RshnTATUKy2FtEjnFjG5/fp+BSCdoBpO0+TXO3YVKfqty6sumkcBOaEk55PpHxprwnhDTovcHR023sZ9tkf+WJNL2/gzE0kRyTHeUPe7yPRs6MpE2iFF5NQSjZBf//ySbWLy+ED+3XLWClbjxbfv+ZCr4TRLLDORnufC1bXWPQBqi7jGa8rbxGCPc3+v8h5kQcdLp4N/CuMNORb85/gDBOiGhGoCxKAAAAAASUVORK5CYII=) center/contain no-repeat;image-rendering:pixelated}
 .lcd{display:flex;align-items:center;gap:10px;background:#100d06;color:var(--accent);padding:0 12px;height:36px;margin:2px;white-space:nowrap;text-shadow:0 0 6px #ffb00055;
   box-shadow:0 -2px 0 0 var(--line),0 2px 0 0 var(--line),-2px 0 0 0 var(--line),2px 0 0 0 var(--line)}
 .lcd i{display:block;width:10px;height:10px;background:currentColor}
@@ -93,7 +93,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 .ov{position:fixed;inset:0;background:var(--ink);display:none;z-index:5;flex-direction:column}
 .ov.on{display:flex}
 .ovhead{display:flex;align-items:center;gap:20px;padding:12px 18px;border-bottom:2px solid var(--line);flex-wrap:wrap}
-.logo.big{font-size:40px;line-height:40px}
+.logo.big{font-size:40px;line-height:40px}.logo.big::before{width:48px;height:48px;margin-right:14px;vertical-align:-8px}
 .prog{color:var(--dim)}.prog b{font-weight:400;color:var(--bone)}
 .atlas{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:26px;padding:24px;align-content:start}
 .card{--edge:var(--line);background:var(--panel);padding:10px 10px 8px;cursor:pointer;position:relative;margin:2px;
@@ -150,7 +150,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
   #play{min-width:0}
   /* one row of tools however many a stop shows: buttons share the width, Start gets a little more */
   footer{flex-wrap:nowrap;gap:4px;justify-content:stretch}.grp{display:contents}footer button{flex:1 1 0;min-width:0;padding:0 2px;margin:2px 0}footer button[hidden],footer #follow{display:none}#play{flex:1.9 1 0;gap:4px;padding:0 4px}#play [data-ico]{display:none}
-  .atlas{padding:14px;gap:20px}.ovhead{padding:10px 12px}.logo.big{font-size:30px;line-height:30px;display:block}
+  .atlas{padding:14px;gap:20px}.ovhead{padding:10px 12px}.logo.big{font-size:30px;line-height:30px;display:block}.logo.big::before{width:36px;height:36px;margin-right:10px;vertical-align:-5px}
   .posts{padding:0 40px;height:28px}.board{padding:14px 14px 12px}.score{grid-template-columns:100px auto 1fr 16px;gap:6px;padding:2px 8px}.row button{flex:1 1 auto;padding:0 8px;justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -328,10 +328,10 @@ const LEVELS=[
   towns:[],gates:[['W',5,2],['E',5,2],['W',9.5,4],['E',9.5,4],['N',12,6],['S',12,6]],frame:[4,1.5,20,12.5],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],emg:{every:9,from:[4,5],first:5},fly:1,tun:true,budget:260,goal:90,R:3.5,
   target:{a:130,c:1.3}},
- {name:'Game Night',fin:1,mood:'neon',deco:[['roof',10.2,10.7,3.6,1.6,'STADIUM','cyan'],['lot',16.4,1.9,2.6,1.3]],twist:'Fans drive in before tip-off. At the final buzzer they all leave at once. Give each stream its own road.',cap:'In before tip-off, out at the buzzer.',
-  towns:[],gates:[['W',5,2],['E',5,2],['S',8.5,4],['S',15.5,4],['N',10.7,4],['N',13.3,4]],frame:[4,1.5,20,12.5],
-  routes:[[0,1],[1,0],[2,4],[4,2],[3,5],[5,3]],groups:[[2,3],[4,5]],surge:{gates:[2,3],every:26,n:26,first:16},rush:{home:[4,5],work:[2,3],period:60,first:2},fly:1,tun:true,budget:280,goal:110,R:3.2,
-  target:{a:135,c:1.4}},
+ {name:'Game Night',fin:1,mood:'neon',deco:[['roof',16.8,1.9,2.8,1.3,'HOSPITAL','pink'],['lot',4.6,10.9,2.6,1.3]],twist:'Fans drive in before tip-off and all leave at the final buzzer. Ambulances still need a way past the stadium.',cap:'A full stadium, and ambulances.',
+  towns:[],gates:[['W',5,1],['E',9,1],['N',8.5,2],['S',15.5,2],['N',15.5,3],['S',8.5,3],{door:'in',x:12,y:5.4,face:'N',stad:1},{door:'out',x:12,y:8.6,face:'S',stad:1}],frame:[4,1.5,20,12.5],uniq:1,lots:[[10,5.4,14,8.6,'stadium']],
+  routes:[[0,6],[1,6],[2,6],[3,6],[7,0],[7,1],[7,2],[7,3],[4,5],[5,4]],emg:{every:9,from:[4,5],first:5},surge:{gates:[7],every:60,n:24,first:34},rush:{home:[0,1,2,3],work:[7],period:60,first:2},fly:1,tun:true,budget:300,goal:110,R:2.6,
+  target:{a:175,c:2.4}},
  // downtown: the city is already built
  {name:'Grid',mood:'sodium',deco:[['tower',3,1]],twist:'The city\'s already built. Keep to the streets, or go over them. Buses stop to let people on, and traffic waits behind them.',cap:'Narrow streets and city buses.',
   towns:[],gates:[['W',7,1],['E',7,1],['N',9.5,2],['S',14.5,2],['N',14.5,3],['S',9.5,3]],frame:[4,1.5,20,12.5],
@@ -351,8 +351,8 @@ const LEVELS=[
  {name:'Car Wash',mood:'neon',deco:[['tower',3,1]],twist:'Some drivers want a wash first. One car at a time goes through, then they head off clean. Don\'t let the line back up into the street.',cap:'A car wash in the way.',
   towns:[],gates:[['W',7,1],['E',7,2],['N',10,3],['S',14,4],{door:'in',x:11,y:7,face:'W',wash:1},{door:'out',x:13.6,y:7,face:'E',wash:1}],frame:[4,1.5,20,12.5],uniq:1,
   city:[[4,1.5,7.6,4.6],[16.4,1.5,20,4.6],[4,9.4,7.6,12.5],[16.4,9.4,20,12.5]],lots:[[11,5.8,13.6,8.2,'wash']],
-  routes:[[0,1],[1,0],[2,3],[3,2],[0,4],[2,4],[3,4],[5,1],[5,2],[5,3]],washT:1.5,fly:1,tun:false,budget:240,goal:100,R:2.6,
-  target:{a:200,c:2.6}},
+  routes:[[0,1],[1,0],[2,3],[3,2],[0,4],[2,4],[3,4],[5,1],[5,2],[5,3]],washT:1.5,fly:2,tun:false,budget:240,goal:100,R:2.6,
+  target:{a:210,c:2.3}},
  {name:'The Block',mood:'sodium',deco:[['tower',3,1]],twist:'A car wash and a parking garage share one block, each with its own doors. Some drivers get a wash, then park.',cap:'Two places, one building.',
   towns:[],gates:[['W',7,1],['E',7,2],['N',9.5,3],['S',15,4],{door:'in',x:10,y:7,face:'W',wash:1},{door:'out',x:11,y:8.8,face:'S',wash:1},{door:'in',x:14,y:7,face:'E'},{door:'out',x:13,y:5.2,face:'N'}],frame:[4,1.5,20,12.5],uniq:1,
   city:[[4,1.5,7,4.4],[17,1.5,20,4.4],[4,9.6,7,12.5],[17,9.6,20,12.5]],lots:[[10,5.2,12,8.8,'wash'],[12,5.2,14,8.8]],
@@ -478,7 +478,7 @@ const LANEW=.58,STUB=1.9;
 function levelGates(L){
   const[X0,Y0,X1,Y1]=L.box||L.frame||[0,0,TW,TH];
   return(L.gates||[]).map(G=>{if(!Array.isArray(G)){const f={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]}[G.face],ux=f[0],uy=f[1],rx=-uy,ry=ux;
-      const sh=G.door==='in'?LANEW:-LANEW,bx=G.x+rx*sh,by=G.y+ry*sh;return{bx,by,ux,uy,rx,ry,x:G.x+ux*1.2,y:G.y+uy*1.2,ox:-ux,oy:-uy,ex:G.x,ey:G.y,num:0,wt:G.wt,lane:1,door:G.door,lot:G.lot||(G.wash?'W':'P'),wash:G.wash,dir:'Garage '+G.door}}
+      const sh=G.door==='in'?LANEW:-LANEW,bx=G.x+rx*sh,by=G.y+ry*sh;return{bx,by,ux,uy,rx,ry,x:G.x+ux*1.2,y:G.y+uy*1.2,ox:-ux,oy:-uy,ex:G.x,ey:G.y,num:0,wt:G.wt,lane:1,door:G.door,lot:G.lot||(G.wash?'W':G.stad?'S':'P'),wash:G.wash,stad:G.stad,dir:'Garage '+G.door}}
     const[sd,at,num,wt]=G;const ox=sd==='W'?-1:sd==='E'?1:0,oy=sd==='N'?-1:sd==='S'?1:0;
     const bx=sd==='W'?X0:sd==='E'?X1:at,by=sd==='N'?Y0:sd==='S'?Y1:at,ux=-ox,uy=-oy,rx=-uy,ry=ux;
     return{bx,by,ux,uy,rx,ry,x:bx+ux*1.2,y:by+uy*1.2,ox,oy,ex:bx,ey:by,num,wt,lane:1,dir:{W:'West',E:'East',N:'North',S:'South'}[sd]}});
@@ -1707,7 +1707,7 @@ function endBtns(){
 // The district is a night city. Every pixel has a material and a base shade; lights
 // (street lamps, neon signs, towns, headlights) push pixels up their material's colour
 // ramp in dithered steps, so light stays crisp pixel art with no blur.
-const exitName=(en,art='the')=>{if(en.kind==='town')return en.name;if(en.gt?.door)return en.gt.wash?'the car wash':'the garage';const c=(CNAME[en.col]||'').toLowerCase();if(art==='a'&&/^[aeiou]/.test(c))art='an';return`${art} ${c} exit`.replace('  ',' ')};
+const exitName=(en,art='the')=>{if(en.kind==='town')return en.name;if(en.gt?.door)return en.gt.wash?'the car wash':en.gt.stad?'the stadium':'the garage';const c=(CNAME[en.col]||'').toLowerCase();if(art==='a'&&/^[aeiou]/.test(c))art='an';return`${art} ${c} exit`.replace('  ',' ')};
 const CNAME={'#45e8ff':'Cyan','#ff4f9a':'Pink','#ffc457':'Amber','#7dff6a':'Green','#b48cff':'Violet','#ff8a3d':'Orange','#5af0c0':'Mint','#ff5a5a':'Red','#f0ecff':'White','#5a8cff':'Blue'};
 const P={ink:'#05040a',frame:'#05040a',pink:'#ff4f9a',cyan:'#45e8ff',amber:'#ffc457',white:'#f0ecff'};
 const NEONS={pink:P.pink,cyan:P.cyan,amber:P.amber};
@@ -1974,6 +1974,9 @@ function buildLayers(){
   for(const b of blockVis)if(b.lot==='wash'){const[cx,cy]=toO(b.x+b.w/2,b.y+b.h/2),k=OPU>=24?2:1,w=tinyW('WASH')*k+6,h=7*k+4,x=Math.round(cx-w/2),y=Math.round(cy-h/2);
     tc.fillStyle=P.ink;tc.fillRect(x-1,y-1,w+2,h+2);tc.fillStyle='#0e8f86';tc.fillRect(x,y,w,h);tiny(tc,'WASH',x+3,y+2,'#f0ecff',k);
     tc.fillStyle='#9ff5ff';for(const[dx,dy]of[[-4,-5],[w+2,-3],[-3,h+2],[w+1,h+3]])tc.fillRect(x+dx,y+dy,2,2);taken.push([x-5,y-6,w+10,h+12])}
+  else if(b.lot==='stadium'){const[cx,cy]=toO(b.x+b.w/2,b.y+b.h/2),k=OPU>=24?2:1,w=tinyW('STADIUM')*k+6,h=7*k+4,x=Math.round(cx-w/2),y=Math.round(cy-h/2);
+    tc.fillStyle=P.ink;tc.fillRect(x-1,y-1,w+2,h+2);tc.fillStyle='#16304a';tc.fillRect(x,y,w,h);tiny(tc,'STADIUM',x+3,y+2,'#9ff5ff',k);
+    tc.fillStyle='#f0ecff';const bw=b.w*OPU,bh=b.h*OPU,[lx,ly]=toO(b.x,b.y);for(const[fx,fy]of[[.12,.15],[.88,.15],[.12,.85],[.88,.85]]){const px=Math.round(lx+bw*fx),py=Math.round(ly+bh*fy);tc.fillRect(px-1,py-1,3,3)}taken.push([x-2,y-2,w+4,h+4])}
   else if(b.lot){const[cx,cy]=toO(b.x+b.w/2,b.y+b.h/2),k=Math.max(1,Math.min(OPU>=24?3:2,Math.floor((b.w*OPU-8)/7))),B=7*k+4,x=Math.round(cx-B/2),y=Math.round(cy-B/2);
     tc.fillStyle=P.ink;tc.fillRect(x-1,y-1,B+2,B+2);tc.fillStyle='#2a5cff';tc.fillRect(x,y,B,B);tc.fillStyle='#f0ecff';
     const PM=['1110','1001','1001','1110','1000','1000','1000'];PM.forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='1')tc.fillRect(x+2+(i+1)*k,y+2+j*k,k,k)}));taken.push([x-2,y-2,B+4,B+4])}
@@ -2492,8 +2495,8 @@ function thumb(cv_,L,rec){
   if(rec?.net?.E)for(const[a_,b_,f,P_,,,,z]of rec.net.E){c.strokeStyle=f===2?'#5a4c80':f===1?['','#a08cc0','#c8b8e8','#f0ecff'][z||1]:'#c08a8a';c.lineWidth=f===1?.5:.45;c.setLineDash(f===2?[.3,.3]:[]);polyPath(c,P_);c.stroke()}
   c.setLineDash([]);
   L.towns.forEach(([x,y],i)=>{c.fillStyle='#05040a';c.fillRect(x-.7,y-.7,1.4,1.4);c.fillStyle=PAL[i];c.fillRect(x-.5,y-.5,1,1)});
-  const pc=[];if(L.uniq){const PO=[1,0,2,3,4,5,6,9];let k3=0;const lot=G=>G.door?G.lot||'P':null;L.gates.forEach((G,i)=>{const tw=lot(G)?L.gates.findIndex(o=>lot(o)===lot(G)):-1;pc[i]=tw>=0&&tw<i?pc[tw]:PAL[PO[k3++%PO.length]]})}else{const PO=[1,0,2,3,4,5];let k=0;for(const[i,j]of L.routes)if(pc[i]==null&&pc[j]==null){const G=L.groups?.find(g=>g.includes(i)),tw=G&&G.map(x=>pc[x]).find(Boolean);pc[i]=pc[j]=tw||PAL[PO[k++%PO.length]]}}
-  for(const[a,b,cc,d,k]of L.lots||[]){c.fillStyle=k==='wash'?'#0e8f86':'#2a5cff';c.fillRect(a+.08,b+.08,cc-a-.16,d-b-.16)}
+  const pc=[];if(L.uniq){const PO=[1,0,2,3,4,5,6,9];let k3=0;const lot=G=>G.door?G.lot||(G.wash?'W':G.stad?'S':'P'):null;L.gates.forEach((G,i)=>{const tw=lot(G)?L.gates.findIndex(o=>lot(o)===lot(G)):-1;pc[i]=tw>=0&&tw<i?pc[tw]:PAL[PO[k3++%PO.length]]})}else{const PO=[1,0,2,3,4,5];let k=0;for(const[i,j]of L.routes)if(pc[i]==null&&pc[j]==null){const G=L.groups?.find(g=>g.includes(i)),tw=G&&G.map(x=>pc[x]).find(Boolean);pc[i]=pc[j]=tw||PAL[PO[k++%PO.length]]}}
+  for(const[a,b,cc,d,k]of L.lots||[]){c.fillStyle=k==='wash'?'#0e8f86':k==='stadium'?'#2b3550':'#2a5cff';c.fillRect(a+.08,b+.08,cc-a-.16,d-b-.16)}
   levelGates(L).forEach((g,i)=>{c.strokeStyle=pc[i]||PAL[i];c.lineWidth=.45;for(const sd of g.door?[g.door==='in'?-1:1]:[1,-1]){c.beginPath();c.moveTo(g.bx+g.rx*LANEW*sd,g.by+g.ry*LANEW*sd);c.lineTo(g.bx+g.rx*LANEW*sd+g.ux*1.6,g.by+g.ry*LANEW*sd+g.uy*1.6);c.stroke()}});
   c.restore();
 }
