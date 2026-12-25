@@ -2597,7 +2597,7 @@ $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='83';
+const BUILD='84';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -2625,7 +2625,7 @@ function signs(now){
   const d=sgc;d.clearRect(0,0,w,h);if(!intro&&!msg)return;
   // the map's rectangle in sign pixels
   const mx=ox/2,my=oy/2,mw=Ow*K/2,mh=Oh*K/2,cx=mx+mw/2,maxW=Math.min(mw-24,300);
-  if(intro&&T){const age=now-intro.t0,out=intro.out?now-intro.out:Math.max(0,age-4.5),a=Math.max(0,1-out/.4);
+  if(intro&&T){const age=now-intro.t0,out=intro.out?now-intro.out:0/* stays up until you tap the map or press Start */,a=Math.max(0,1-out/.4);
     if(a<=0)intro=null;else vms(d,[T.name,...wrapText(T.L.twist,maxW)],cx,my+8,'#ffb000',a,true)}
   if(msg){const age=now-msg.t0,dur=2+msg.m.length*.045,a=Math.max(0,Math.min(1,(dur-age)/.35));
     if(a<=0)msg=null;else{const L=wrapText(msg.m,maxW);vms(d,L,cx,my+mh-L.length*11-16,msg.col,a)}}
