@@ -265,7 +265,7 @@ const LEVELS=[
   target:{a:80,c:1.6}},
  {name:'All to All',mood:'night',deco:[['roof',4.6,2,2,1.3,'TAXI','amber'],['lot',16.6,10.6,2.6,1.3],['tower',18.9,2.7]],twist:'Four exits, and everyone wants somewhere different. Each shield takes its own colour.',cap:'Every exit to every other.',
   towns:[],gates:[['W',7,1],['E',7,2],['N',12,3],['S',12,4]],frame:[4,1.5,20,12.5],uniq:1,
-  routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2]],fly:1,tun:false,budget:260,goal:80,R:1.8,
+  routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2]],fly:1,tun:false,budget:260,goal:80,R:1.6,
   target:{a:90,c:1.8}},
  {name:'One Big Flow',mood:'sodium',deco:[['roof',10.6,1.9,2.8,1.2,'FACTORY','amber'],['lot',4.6,10.9,2.6,1.3],['tower',18.9,11.4]],twist:'Most of tonight\'s traffic is going straight across. Give it the straight road. The rest can go round or over.',cap:'One heavy flow and two light ones.',
   towns:[],gates:[['W',7,1,2.6],['E',7,1,2.6],['N',8,2,.55],['S',16,2,.55],['N',16,3,.55],['S',8,3,.55]],frame:[4,1.5,20,12.5],
@@ -339,7 +339,7 @@ const LEVELS=[
  {name:'Car Park',mood:'sodium',deco:[['tower',3,1]],twist:'The car park has one way in and one way out, on opposite sides. Get round the building.',cap:'In one side, out the other.',
   towns:[],gates:[['W',7,1],['E',7,2],['N',8.6,3],['S',15.4,4],{door:'in',x:12,y:5.2,face:'N'},{door:'out',x:12,y:8.8,face:'S'}],frame:[4,1.5,20,12.5],uniq:1,
   city:[[4,1.5,7,4.4],[17,1.5,20,4.4],[4,9.6,7,12.5],[17,9.6,20,12.5]],lots:[[10,5.2,14,8.8]],
-  routes:[[0,4],[1,4],[2,4],[3,4],[5,0],[5,1],[5,2],[5,3]],rush:{home:[0,1,2,3],work:[5],period:60,first:6},fly:1,tun:false,budget:220,goal:90,R:1.8,
+  routes:[[0,4],[1,4],[2,4],[3,4],[5,0],[5,1],[5,2],[5,3]],rush:{home:[0,1,2,3],work:[5],period:60,first:6},fly:1,tun:false,budget:220,goal:90,R:1.6,
   target:{a:140,c:2.4}},
  {name:'Rush Downtown',mood:'neon',fin:1,deco:[['tower',3,1]],twist:'Everyone wants the car park. In on one side, out the other. Some streets only go one way, and still no left turns.',cap:'A car park in the middle of town.',
   towns:[],gates:[['W',7,1],['E',7,2],['N',8.6,3],['S',15.4,4],['N',15.4,5],['S',8.6,6],{door:'in',x:10.6,y:7,face:'W'},{door:'out',x:13.4,y:7,face:'E'}],lots:[[10.6,6,13.4,8]],frame:[4,1.5,20,12.5],uniq:1,noLeft:true,
@@ -1464,6 +1464,9 @@ function pick(n,dest,prev,truck){
 const room=(ln,c)=>{const l=ln[ln.length-1];return!l||l.pos>l.ln/2+c.ln/2+(c.gap||GAP)};
 // don't block the box: enter a crossing only if the car can get all the way across
 const clearIn=(ln,c,e,n)=>{const l=ln[ln.length-1];return!l||l.pos-(l.vis||0)>clearAt(e,n)+l.ln/2+c.ln/2+(c.gap||GAP)};
+const boxJ=n=>isJ(n)&&!n.round&&!n.rj&&!n.mg&&!n.slip&&!n.gate&&n.end<0;
+const boxBusy=(n,c)=>{const o=n.occ;if(!o||o===c||t-n.occT>2.5||!n.occE)return false;return o.pos<o.ln*.5+clearAt(n.occE,n)};
+const boxRoom=(ln,c,e,n)=>{const l=ln[ln.length-1];return!l||l.pos>clearAt(e,n)+l.ln/2+c.ln/2+(c.gap||GAP)};
 const clearBox=(ln,c)=>{const l=ln[ln.length-1];return!l||l.pos>RW/2+l.ln/2+c.ln/2+(c.gap||GAP)};
 const ringBusy=n=>n.adj.some(e=>e.ring&&e.b===n&&[...e.A,...e.B].some(c=>c.pos>e.len-.7));
 const STOPW=.5;
@@ -1525,8 +1528,9 @@ function update(dt){
         const before=c.pos;
         // drivers ease off as the gap closes, and pull away a beat late: stop-and-go waves
         let tgt=Math.min(v,Math.max(0,lim-c.pos)*2.4);
-        if(c.sp<.1&&tgt>c.sp){c.wt+=dt;if(c.wt<c.react)tgt=c.sp}else c.wt=0;
-        c.sp=(c.sp??v)+Math.max(-7*dt,Math.min(2.6*dt,tgt-(c.sp??v)));
+        const jm=e.jam>.25?Math.min(1,(e.jam-.25)/.5):0;
+        if(c.sp<.1&&tgt>c.sp){c.wt+=dt;if(c.wt<c.react*(1+.8*jm))tgt=c.sp}else c.wt=0;
+        c.sp=(c.sp??v)+Math.max(-7*dt,Math.min(2.6*(1-.45*jm)*dt,tgt-(c.sp??v)));
         c.pos=Math.max(c.pos,Math.min(c.pos+Math.max(0,c.sp)*dt,lim));
         if(c.pos>=lim-1e-4)c.sp=Math.min(c.sp,Math.max(0,(c.pos-before)/Math.max(dt,1e-4)));
         // wait behind the crossing road, not inside it
@@ -1543,7 +1547,7 @@ function update(dt){
             const nl=entry(ne,to);
             const cx_=to.cx;if(cx_)c.halt=(c.halt||0)+dt;
             c.lt=cx_&&!c.emg&&leftTurn(e,from,ne,to);const gap=c.lt&&(c.halt||0)<STOPW+4&&oncoming(to,e,c);
-            if(!nl||(cx_&&!c.emg&&(c.halt||0)<STOPW)||gap||(to.sig&&sigState(to,e)>0)||(to.rj&&!e.ring&&ringBusy(to))||(isJ(to)&&(to.busy>0||(to.rj&&!e.ring&&occBusy(to,c)))&&!c.emg)||!room(nl,c)||(cx_&&!clearBox(nl,c))||(to.rj&&!(e.ring&&ne.ring)&&!clearIn(nl,c,ne,to))||deckShut(ne,to)||(shut(ne)&&!(e.old&&ne.old&&!e.bur&&!e.tidal))){c.pos=Math.min(c.pos,e.len-stopAt);c.sp=Math.min(c.sp,.3)}
+            if(!nl||(cx_&&!c.emg&&(c.halt||0)<STOPW)||gap||(to.sig&&sigState(to,e)>0)||(to.rj&&!e.ring&&ringBusy(to))||(isJ(to)&&(to.busy>0||(to.rj&&!e.ring&&occBusy(to,c)))&&!c.emg)||!room(nl,c)||(cx_&&!clearBox(nl,c))||(to.rj&&!(e.ring&&ne.ring)&&!clearIn(nl,c,ne,to))||(boxJ(to)&&!c.emg&&!boxRoom(nl,c,ne,to))||deckShut(ne,to)||(shut(ne)&&!(e.old&&ne.old&&!e.bur&&!e.tidal))){c.pos=Math.min(c.pos,e.len-stopAt);c.sp=Math.min(c.sp,.3)}
             else{const lm=c.lt?1.3:1;c.lt=false;if(isJ(to)){to.busy=holdT(to,c)*lm;to.occ=c;to.occT=t;to.occE=ne}c.halt=0;ln.shift();i--;c.vis=c.vr=e.len-c.pos;c.pe=[e,from,sdl];c.pos=0;c.stuck=0;c.stop=0;nl.push(c);continue}
           }
         }
