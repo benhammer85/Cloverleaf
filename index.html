@@ -2013,6 +2013,11 @@ function buildLayers(){
   const isl=islands();
   if(isl.length){const im=M(c=>{for(const P_ of isl){c.beginPath();P_.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill()}});
     const M0=MAT.slice();for(let i=0;i<N;i++)if(im[i]&&M0[i]!==M_ASPH&&M0[i]!==M_CURB){const ed=M0[i+1]===M_CURB||M0[i-1]===M_CURB||M0[i+W]===M_CURB||M0[i-W]===M_CURB;MAT[i]=ed?M_CURB:M_PARK;LVL[i]=ed?2:hsh(i%W>>1,(i/W|0)>>1)<.15?2:1}}
+  /* a gap between two roads narrower than a lane is paved over: no specks of grass or curb between lanes */
+  {const g=Math.max(2,Math.round(.3*PPU)),M0=MAT.slice(),soft=m=>m===M_GROUND||m===M_PARK||m===M_CURB||m===M_TREE,isl_=isl.length?M(c=>{for(const P_ of isl){c.beginPath();P_.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill()}}):null;
+    for(let y=g;y<H-g;y++)for(let x=g;x<W-g;x++){const i=y*W+x;if(!soft(M0[i])||isl_?.[i]||rings.some(n=>Math.hypot(x0+(x+.5)/PPU-n.x,y0+(y+.5)/PPU-n.y)<n.round))continue;
+      for(const st of[1,W,W+1,W-1]){let a_=0,b_=0;for(let k=1;k<=g;k++){if(!a_&&M0[i+k*st]===M_ASPH)a_=k;if(!b_&&M0[i-k*st]===M_ASPH)b_=k}
+        if(a_&&b_&&a_+b_<=g+1){MAT[i]=M_ASPH;LVL[i]=2;break}}}}
   for(const e of ground)arrowMarks(e);
   // wide roads: dashed lines between the lanes, a solid line down the middle of a two-way
   for(const e of ground)if(e.wide)for(let d=.45;d<e.len-.45;d+=.5/PPU){const[x,y,ux,uy]=at(e,e.a,d),dash=(d*3|0)%2===0;
@@ -2032,6 +2037,19 @@ function buildLayers(){
       else{const hw=(sep-RW)/2*PPU,ux=(m.B[i][0]-m.A[i][0])/sep,uy=(m.B[i][1]-m.A[i][1])/sep;
         for(let q=-hw;q<=hw;q+=.5){const x=fx+ux*q,y=fy+uy*q,ii=Math.round(y)*Fw+Math.round(x);if(MAT[ii]!==M_ASPH)continue;
           const edge=Math.abs(Math.abs(q)-hw)<1.1,stripe=((Math.round(acc+q*.7)%per)+per)%per<2;if(edge||stripe)setPx(x,y,M_WHT,edge?3:1)}}}}
+  /* roads running side by side: a solid yellow line between opposite directions, solid white between same-direction roads that don't connect */
+  {const G=ground.filter(e=>!e.stub&&!e.ring&&!e.wide&&e.len>.8);
+    const near=(f,x,y)=>{let bd=1e9,bq=null;const P=f.pts;for(let k=0;k<P.length/2-1;k++){const ax=P[2*k],ay=P[2*k+1],dx=P[2*k+2]-ax,dy=P[2*k+3]-ay,l=dx*dx+dy*dy||1e-9,u=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)),qx=ax+u*dx,qy=ay+u*dy,d=Math.hypot(x-qx,y-qy);if(d<bd){const L=Math.sqrt(l);bd=d;bq=[qx,qy,dx/L,dy/L]}}return[bd,bq]};
+    // which way the lane nearest the neighbour runs: one-way roads run a to b; on a two-way road traffic keeps right
+    const lane=(ux,uy,vx,vy,ow)=>ow||(-uy*vx+ux*vy)>0?[ux,uy]:[-ux,-uy];
+    for(let a_=0;a_<G.length;a_++)for(let b_=a_+1;b_<G.length;b_++){const e=G[a_],f=G[b_];
+      if(e.bb[0]>f.bb[2]+1||f.bb[0]>e.bb[2]+1||e.bb[1]>f.bb[3]+1||f.bb[1]>e.bb[3]+1)continue;
+      const sh=[e.a,e.b].filter(n=>n===f.a||n===f.b);
+      let run=[];const flush=()=>{if(run.length*.5/PPU>=.7)for(const[px,py,opp]of run){const i=Math.round(py)*Fw+Math.round(px);if(MAT[i]===M_ASPH||MAT[i]===M_CURB)setPx(px,py,opp?M_YEL:M_WHT,opp?3:2)}run=[]};
+      for(let d=.3;d<e.len-.3;d+=.5/PPU){const[x,y,ux,uy]=at(e,e.a,d);if(sh.some(n=>Math.hypot(n.x-x,n.y-y)<1.3)){flush();continue}
+        const[sep,q]=near(f,x,y);if(!q||sep<RW*.7||sep>RW*1.3||Math.abs(ux*q[2]+uy*q[3])<.9){flush();continue}
+        const vx=q[0]-x,vy=q[1]-y,de=lane(ux,uy,vx,vy,e.ow),df=lane(q[2],q[3],-vx,-vy,f.ow),opp=de[0]*df[0]+de[1]*df[1]<0;
+        const[px,py]=toF((x+q[0])/2,(y+q[1])/2);if(run.length&&run[0][2]!==opp)flush();run.push([px,py,opp])}flush()}}
   for(const s of stubs){dashes(s,M_YEL,1);const L_=Math.hypot(s.pts[2]-s.pts[0],s.pts[3]-s.pts[1]),lp=LANE*PPU;
     for(const pts of[s.pts,[s.pts[2],s.pts[3],s.pts[0],s.pts[1]]]){const[x,y,ux,uy]=atPts(pts,L_*.5),[px,py]=toF(x,y);arrowAt(px-uy*lp,py+ux*lp,ux,uy,M_YEL,3)}}
   // tunnels: a shadow the width of the road runs underground, edged with faint dashes; stone arches at each mouth
@@ -2665,7 +2683,7 @@ $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='build')failSpot=null;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='95';
+const BUILD='96';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
