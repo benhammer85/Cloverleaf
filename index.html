@@ -949,9 +949,13 @@ function makeRing(L){
   const rn=new Set(ring.map(r=>r.n));
   /* a smaller roundabout inside goes too: the new loop takes over, and nothing is left stranded */
   let oldRing=0;
-  for(const e of[...edges]){if(e.f||newE.has(e)||!edges.has(e))continue;const m=(e.pts.length/4|0)*2;
+  for(const e of[...edges]){if(newE.has(e)||!edges.has(e)||e.stub)continue;const m=(e.pts.length/4|0)*2;
     const inA=rn.has(e.a)||inPoly(e.a.x,e.a.y,P),inB=rn.has(e.b)||inPoly(e.b.x,e.b.y,P);
     if(inA&&inB&&inPoly(e.pts[m],e.pts[m+1],P)){if(e.ring)oldRing=1;rmEdge(e);prune(e.a);prune(e.b)}}
+  /* overpasses and tunnels inside go with it, and so does any piece left dead-ending in the island */
+  for(let k=0,ch=1;ch&&k<8;k++){ch=0;for(const e of[...edges]){if(newE.has(e)||!edges.has(e)||e.stub)continue;
+    const dead=n=>!rn.has(n)&&n.end<0&&!n.round&&n.adj.length===1&&inPoly(n.x,n.y,P);
+    if(dead(e.a)||dead(e.b)){rmEdge(e);prune(e.a);prune(e.b);ch=1}}}
   computeMerges();treesDirty=1;dirty=1;
   saveTile();
   {let a=0;for(let i=0;i<P.length-1;i++)a+=P[i][0]*P[i+1][1]-P[i+1][0]*P[i][1];if(a>0)toast('Cars circle the way you drew it. Counterclockwise flows better');else if(oldRing)toast('The new roundabout replaces the one inside')}
@@ -2661,7 +2665,7 @@ $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='build')failSpot=null;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='94';
+const BUILD='95';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
