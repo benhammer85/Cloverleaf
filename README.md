@@ -8,7 +8,7 @@ and the line you draw becomes the road. There are no traffic lights: where roads
 cross on the flat, cars stop and take turns. Keep traffic moving with roundabouts
 (draw any loop), overpasses and tunnels.
 
-Nine stops, from First Road to No Junctions. Each is scored on asphalt, commute
+Nine stops, from First Road to No Junctions. Each is scored on asphalt, speed
 time and footprint, and every solved stop keeps a postcard of your roads.
 
 **Play:** https://benhammer85.github.io/cloverleaf/
