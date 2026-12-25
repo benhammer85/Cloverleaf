@@ -253,7 +253,7 @@ const TILES=[];
 // towns: [x,y,name]   gates: [side,at,number]   routes: [from,to] (towns first, then gates)
 const LEVELS=[
  // Streets: the traffic pattern is the puzzle. Each stop teaches one junction shape
- {name:'First Road',mood:'dusk',deco:[['roof',5.5,3.4,1.7,1.1,'DINER','pink'],['lot',15.6,9.3,2.6,1.2]],twist:'Draw a road from an arrow to the shield that matches it.',cap:'Two exits and a pond.',teach:1,
+ {name:'First Road',mood:'dusk',deco:[['roof',5.5,3.4,1.7,1.1,'DINER','pink'],['lot',15.6,9.3,2.6,1.2]],twist:'Draw a road from an arrow to the exit of the same color.',cap:'Two exits and a pond.',teach:1,
   towns:[],gates:[['W',7,1],['E',7,1]],frame:[5,3,19,11],lakes:[[12,7,2.4,1.5]],
   routes:[[0,1],[1,0]],fly:0,tun:false,budget:120,goal:30,R:0.8,
   target:{a:55,c:1.3}},
@@ -265,7 +265,7 @@ const LEVELS=[
   towns:[],gates:[['W',7,5],['E',7,5],['N',12,8],['S',12,8]],frame:[4,1.5,20,12.5],
   routes:[[0,1],[1,0],[2,3],[3,2]],fly:0,tun:false,budget:160,goal:80,R:2.8,
   target:{a:65,c:1.6}},
- {name:'Four Corners',mood:'night',deco:[['roof',4.6,2,2,1.3,'TAXI','amber'],['lot',16.6,10.6,2.6,1.3],['tower',18.9,2.7]],twist:'Four exits, and everyone wants somewhere different. Match each arrow to the shield of the same color.',cap:'Every exit to every other.',
+ {name:'Four Corners',mood:'night',deco:[['roof',4.6,2,2,1.3,'TAXI','amber'],['lot',16.6,10.6,2.6,1.3],['tower',18.9,2.7]],twist:'Four exits, and everyone wants somewhere different. Match each arrow to the exit of the same color.',cap:'Every exit to every other.',
   towns:[],gates:[['W',7,1],['E',7,2],['N',12,3],['S',12,4]],frame:[4,1.5,20,12.5],uniq:1,
   routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2]],fly:1,tun:false,budget:260,goal:80,R:1.6,
   target:{a:90,c:1.8}},
@@ -2052,7 +2052,7 @@ function shield(c,x,y,col,sym,k=1,sc=col){
   SHIELD.forEach((row,j)=>{const l=row.indexOf('#'),r=row.lastIndexOf('#');for(let i=0;i<11;i++){if(row[i]==='#')R(i,j,col);else if(j>0&&i>l&&i<r)R(i,j,'#120e22')}});
   (SYMS[sym%SYMS.length]||SYMS[0]).forEach((row,j)=>{for(let i=0;i<5;i++)if(row[i]==='#')R(3+i,3+j,sc)});
 }
-// each exit is a pair of lanes on the edge (in and out) with a route shield in the pair's colour and symbol
+// each exit is a pair of lanes on the edge (in and out), washed in the pair's colour
 // exits about to open show as blinking brackets with a countdown; new ones wear a draining ring
 let pending=null,ease=0;
 function drawEndlessLive(d,now){
@@ -2078,6 +2078,21 @@ function rewardPick(names){paused=true;hud();
 function drawGate(c,en){
   const g=en.gt;if(!g.lane)return;
   const k=(OPU>=24?2:1)+(store.cb?1:0),w=11*k,h=12*k;
+  if(window.__mark!=='badge'){
+    // the exit's colour as a faint wash on its own road, fading in from the map edge (or the building's wall);
+    // symbols only in colour-blind mode
+    const dsd=g.door?(g.door==='in'?-1:1)*LANEW:0,[ex,ey]=toO(g.bx+g.rx*dsd,g.by+g.ry*dsd),hw=(g.door?RW/2+.04:LANEW+RW/2)*OPU,D=(g.door?STUB*.8:1.6)*OPU,[ix,iy]=[ex+g.ux*D,ey+g.uy*D];
+    const gr=c.createLinearGradient(ex,ey,ix,iy);gr.addColorStop(0,en.col+'48');gr.addColorStop(1,en.col+'00');
+    const R=g.ux?[Math.round(Math.min(ex,ix)),Math.round(ey-hw),Math.round(D),Math.round(hw*2)]:[Math.round(ex-hw),Math.round(Math.min(ey,iy)),Math.round(hw*2),Math.round(D)];
+    c.save();c.globalCompositeOperation='lighter';c.fillStyle=gr;c.fillRect(...R);c.restore();
+    const bw=Math.max(2,Math.round(OPU*.07));c.save();c.globalAlpha=.75;c.fillStyle=en.col;
+    if(g.ux)c.fillRect(Math.round(ex-(g.ux>0?0:bw)),R[1],bw,R[3]);else c.fillRect(R[0],Math.round(ey-(g.uy>0?0:bw)),R[2],bw);c.restore();
+    en.box=R;en.qy=g.uy<0&&!g.door?R[1]-6:R[1]+R[3]+4;
+    if(store.cb){const sk=OPU>=24?2:1,pw=9*sk,[sx,sy]=toO(g.bx+g.rx*(dsd+(g.door?-dsd/LANEW:1)*(g.door?RW/2+.45:LANEW+RW/2+.45))+g.ux*.8,g.by+g.ry*(dsd+(g.door?-dsd/LANEW:1)*(g.door?RW/2+.45:LANEW+RW/2+.45))+g.uy*.8),X=Math.round(sx-pw/2),Y=Math.round(sy-pw/2);
+      c.fillStyle='#120e22';c.fillRect(X,Y,pw,pw);c.fillStyle='#f0ecff';
+      (SYMS[(en.sym??0)%SYMS.length]||SYMS[0]).forEach((row,j)=>{for(let i=0;i<5;i++)if(row[i]==='#')c.fillRect(X+(2+i)*sk,Y+(2+j)*sk,sk,sk)});
+      taken.push([X-2,Y-2,pw+4,pw+4])}
+    return}
   let pick=null;
   for(const off of[LANEW+1.1,LANEW+1.7,-(LANEW+1.1),-(LANEW+1.7)])for(const inn of[.7,1.5]){
     const[cx,cy]=toO(g.bx+g.rx*off+g.ux*inn,g.by+g.ry*off+g.uy*inn),X=Math.max(1,Math.min(Ow-w-1,Math.round(cx-w/2))),Y=Math.max(1,Math.min(Oh-h-8,Math.round(cy-h/2)));
@@ -2221,7 +2236,7 @@ function guides(d,now){
     const n=Math.max(8,Math.round(L/.42)),off=(now*.6)%1,sz=2;d.globalAlpha=.18*q.fade;d.fillStyle=A.col;
     for(let k=0;k<n;k++){const[x,y]=toO(...f((k+off)/n));d.fillRect(Math.round(x)-sz/2,Math.round(y)-sz/2,sz,sz)}
     d.globalAlpha=1}
-  // an unjoined pair: a soft arrow on each open lane; the shield alone carries the color
+  // an unjoined pair: a soft arrow on each open lane; the road's wash carries the color
   if(state==='build')for(const q of pairList){if(routeOK(q))continue;const pu=.5;
     for(const en of[ends[q.a],ends[q.b]]){if(!en.box||!en.ia)continue;d.globalAlpha=.55;
       const g=en.gt;for(const out of[0,1]){const nd=out?en.oa:en.ia;if(nd.adj.length>=2)continue;if(out?!S.L.routes.some(r=>r[1]===en.i):!en.out.length)continue;
@@ -2538,8 +2553,8 @@ function confirmBox(h,p,yes,f){
   $('end').classList.add('on');
 }
 // big symbols: for telling pairs apart by shape, not colour
-const cbLabel=()=>{const b=$('cbm');b.textContent='Big symbols: '+(store.cb?'on':'off');b.setAttribute('aria-pressed',store.cb?'true':'false')};
-$('cbm').onclick=()=>{store.cb=!store.cb;persist();cbLabel();dirty=1};
+const cbLabel=()=>{const b=$('cbm');b.textContent='Exit symbols: '+(store.cb?'on':'off');b.setAttribute('aria-pressed',store.cb?'true':'false')};
+$('cbm').onclick=()=>{store.cb=!store.cb;persist();cbLabel();treesDirty=1;dirty=1};
 $('newcity').onclick=()=>confirmBox('Reset the atlas?','Wipes every road and every star.','Start over',()=>{store={tiles:{},cur:0,cb:store.cb};persist();T=null;menu()});
 addEventListener('keydown',e=>{
   if(e.key===' '){e.preventDefault();togglePlay()}
