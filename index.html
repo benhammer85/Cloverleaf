@@ -289,7 +289,7 @@ const LEVELS=[
   rocks:[[10.4,-1,13.6,5.9],[10.4,8.1,13.6,15]],
   routes:[[0,3],[3,0],[1,2],[2,1],[4,5],[5,4]],fly:1,tun:true,budget:320,goal:90,R:3.4,
   target:{a:260,c:1.3},},
- {name:'Old Town',mood:'dusk',deco:[['roof',11.3,10.9,2.5,1.2,'MARKET','amber'],['lot',16.6,1.9,2.6,1.3],['tower',5.4,11.2]],market:{first:24,every:62,len:24},twist:'The cobbled street closes for the market. Build a way around it.',cap:'An old cobbled street that closes for the market.',
+ {name:'Night Shift',mood:'sodium',deco:[['roof',11.3,10.9,2.5,1.2,'DEPOT','amber'],['lot',16.6,1.9,2.6,1.3],['tower',5.4,11.2]],market:{first:24,every:62,len:24},twist:'Crews close this street on and off. Build a way around it.',cap:'A worn-out street the crews keep digging up.',
   towns:[],gates:[['W',7.6,3],['E',7.6,3],['N',9.2,4],['S',9.2,4],['N',15,4],['S',15,4]],frame:[4,1.5,20,12.5],
   old:[{p:[[6.9,7.7],[9.4,7.2],[12,7.8],[14.8,7.1],[17.1,7.6]]}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:220,goal:80,R:2.6,
@@ -526,7 +526,7 @@ try{if(!localStorage.getItem(KEY))for(const[old,map,added]of[['cloverleaf-atlas-
 // stops folded into another one hand over their stars; the road layout stays behind, since the map changed
 const MERGED={'The Weave':'Swap Sides','The Box':'Swap Sides','The Canyon':'Under the Ridge','Harbour Master':'Drawbridge','Two Rivers':'Drawbridge','Old Bridge':'Freight','Rush Hour':'Game Night','Stadium Night':'Game Night','Market Day':'Game Night','Back Roads':'Low Tide','Cold Coast':'Low Tide','Twin Islands':'Islands','Archipelago':'Islands','No Junctions':'Through Traffic'};
 // stops that only changed their name keep everything, roads included
-const RENAMED={'All to All':'Four Corners','One Big Flow':'Main Drag','Level Crossing':'Railroad Crossing','Match Day':'Game Night','Car Park':'Parking Garage'};
+const RENAMED={'All to All':'Four Corners','One Big Flow':'Main Drag','Level Crossing':'Railroad Crossing','Match Day':'Game Night','Car Park':'Parking Garage','Old Town':'Night Shift'};
 {const NAMES=LEVELS.map(l=>l.name),was=(store.order||NEW5.concat(['Terminus'])).map(w=>RENAMED[w]||w);
   if(was.join('|')!==NAMES.join('|')&&Object.keys(store.tiles).length){const n={},changed=new Set(['Under the Ridge','Drawbridge','Freight','Swap Sides','Islands','Game Night','Low Tide','Through Traffic']),merging=was.some(w=>MERGED[w]);
     const better=(a,b)=>!a?b:!b?a:(+!!b.done)*10+(b.stars||0)>(+!!a.done)*10+(a.stars||0)?b:a;
@@ -691,11 +691,11 @@ function stormStep(){const ST=S.L.storm;if(!ST){stormY=null;return}
     if(stormY!==null&&e.bb[1]<stormY+ST.w&&e.bb[3]>stormY-ST.w)for(let i=0;i<e.pts.length;i+=4){const x=e.pts[i],y=e.pts[i+1];if(Math.abs(y-stormY)<ST.w&&!leeOf(x,y)){e.burT=t+ST.linger;break}}
     const b=(e.burT||0)>t;if(!!e.bur!==b){e.bur=b;dirty=1}}}
 const shut=e=>(e.tidal&&tideShut)||e.bur||(e.old&&!e.lim&&mktShut);
-// market hours: stalls go up across the high street and nobody drives it till they come down
+// roadwork: a night crew closes the worn street on a schedule, and nobody drives it till they clear out
 let mktShut=false,mktWarned=false;
 function mktStep(){const M=S.L.market;if(!M){mktShut=false;return}const u=t-M.first,was=mktShut;
   mktShut=u>=0&&u%M.every<M.len;
-  if(!mktWarned&&u>-6&&state==='run'){mktWarned=true;toast('Market\'s setting up. The cobbled street closes soon','#ffc457')}
+  if(!mktWarned&&u>-6&&state==='run'){mktWarned=true;toast('Crew\'s on the way. The patched street closes soon','#ffc457')}
   if(was!==mktShut)dirty=1}
 // cars underground: only their headlights show, a soft pair moving along the shadow
 function drawTunnelCars(){for(const e of edges){if(e.f!==2)continue;for(const[ln,from,sd]of lanesOf(e))for(const c of ln){const[px,py,ux,uy]=pose(c,e,from,sd*sdW(e,c)),[fx,fy]=toF(px+ux*.22,py+uy*.22);
@@ -706,13 +706,23 @@ function drawBusStops(){let any=0;for(const e of edges)if(e.bus?.length){any=1;b
     const k=Math.max(1,Math.round(PPU/14)),H=Math.abs(ux)>=Math.abs(uy),w=(H?9:5)*k,h=(H?5:9)*k,x0=X-(w>>1),y0=Y-(h>>1);
     g.fillStyle='#0a0812';g.fillRect(x0-1,y0-1,w+2,h+2);g.fillStyle='#8fb6ff';g.fillRect(x0,y0,w,h);g.fillStyle='#2c2440';g.fillRect(x0+k,y0+k,w-2*k,h-2*k);
     const sx=H?x0+w+k:x0+(w>>1)-k,sy=H?y0+(h>>1)-k:y0+h+k;g.fillStyle='#0a0812';g.fillRect(sx-1,sy-1,2*k+2,2*k+2);g.fillStyle='#ffc457';g.fillRect(sx,sy,2*k,2*k)}}
-function drawMarket(){if(!mktShut)return;g.setTransform(...FM);g.globalAlpha=1;g.globalCompositeOperation='source-over';
+function drawMarket(now){if(!mktShut)return;g.setTransform(...FM);g.globalAlpha=1;g.globalCompositeOperation='source-over';
+  const px=(x,y,c,w=1,h=1)=>{const[fx,fy]=toF(x,y);g.fillStyle=c;g.fillRect(Math.round(fx),Math.round(fy),w,h)},
+    glow=(x,y,r,c,a)=>{const[fx,fy]=toF(x,y),R=r*PPU,gr=g.createRadialGradient(fx,fy,0,fx,fy,R);gr.addColorStop(0,c);gr.addColorStop(1,'rgba(0,0,0,0)');g.save();g.globalCompositeOperation='lighter';g.globalAlpha=a;g.fillStyle=gr;g.fillRect(fx-R,fy-R,2*R,2*R);g.restore()};
   for(const e of edges){if(!e.old||e.lim)continue;
-    // barriers across both ends
-    for(const nd of[e.a,e.b]){if(nd.adj.filter(f=>f.old).length>1)continue;const[x,y,ux,uy]=at(e,nd,.12);for(let k=-3;k<=3;k++){const[fx,fy]=toF(x-uy*k*RW/7,y+ux*k*RW/7);g.fillStyle=k&1?'#f4efe6':'#ff3040';g.fillRect(Math.round(fx)-1,Math.round(fy)-1,2,2)}}
-    // stalls down the middle: striped awnings
-    if(!e.A.length&&!e.B.length)for(let d=.7,k=0;d<e.len-.5;d+=.62,k++){const[x,y]=at(e,e.a,d),[fx,fy]=toF(x,y),c=['#ffc457','#ff4fd8','#45e8ff'][k%3];
-      g.fillStyle='#1a1424';g.fillRect(Math.round(fx)-4,Math.round(fy)-3,9,7);for(let i=0;i<4;i++){g.fillStyle=i&1?'#f4efe6':c;g.fillRect(Math.round(fx)-3+i*2,Math.round(fy)-2,2,5)}}}}
+    // each closed end: cones across the street, a striped barrier behind them, amber beacons flashing at the curbs
+    for(const nd of[e.a,e.b]){if(nd.adj.filter(f=>f.old).length>1)continue;const[x,y,ux,uy]=at(e,nd,.15),[x2,y2]=at(e,nd,.32);
+      for(let k=-3;k<=3;k++){const o=k*RW/7.5;px(x-uy*o,y+ux*o,'#ff8a3d',2,2);px(x-uy*o,y+ux*o-.06,'#f4efe6')}
+      for(let k=-6;k<=6;k++){const o=k*RW/14;px(x2-uy*o,y2+ux*o,(k>>1)&1?'#f4efe6':'#ff8a3d',2,1)}
+      for(const sd of[-1,1]){const o=sd*RW*.52,bx=x2-uy*o,by=y2+ux*o,on=Math.sin(now*6+sd*1.6+nd.x)>0;px(bx,by,on?'#ffc457':'#5a3a10',2,2);if(on)glow(bx,by,.55,'#ffc457',.35)}}
+    // along the street: a trench, steam off it, a work light and someone in hi-vis
+    const L=e.len,sp=2.3,n=Math.max(1,Math.floor((L-1.6)/sp));
+    for(let q=0;q<n;q++){const d=L/2+(q-(n-1)/2)*sp;if(d<.9||d>L-.9)continue;const[x,y,ux,uy]=at(e,e.a,d),h=hsh(q,Math.round(e.a.x*7));
+      const side=h<.5?-1:1;
+      for(let a=-.32;a<=.32;a+=1/PPU)for(let b=-.14;b<=.14;b+=1/PPU){const ox=-uy*(b+side*.1),oy=ux*(b+side*.1);px(x+ux*a+ox,y+uy*a+oy,Math.abs(a)>.27||Math.abs(b)>.1?'#3e2f55':'#07050c')}
+      for(let k=0;k<3;k++){const ph=(now*.5+k/3+h)%1,[fx,fy]=toF(x-uy*side*.1,y+ux*side*.1);g.globalAlpha=.7*(1-ph);g.fillStyle='#e8e2f4';g.fillRect(Math.round(fx+Math.sin(ph*6+k)*2),Math.round(fy-ph*PPU*1.1),3,3)}g.globalAlpha=1;
+      const lx=x-uy*(-side*.26)+ux*.45,ly=y+ux*(-side*.26)+uy*.45;glow(lx,ly,1,'#fff0c0',.22);px(lx,ly,'#fff0c0',2,2);
+      const wk=Math.sin(now*.7+h*9)*.18,wx=x+ux*(-.4+wk)-uy*(-side*.2),wy=y+uy*(-.4+wk)+ux*(-side*.2);px(wx,wy,'#ff8a3d',3,4);px(wx,wy+1.5/PPU,'#f4efe6',3,1)}}}
 function drawStorm(now){const ST=S.L?.storm;if(!ST)return;
   for(const e of edges)if(e.bur){g.fillStyle='#c89858';for(let d=.05,k=0;d<e.len;d+=.09,k++){const h=hsh(k,e.pts.length);if(h<.45)continue;const[x,y,ux,uy]=at(e,e.a,d),o=(hsh(k+7,3)-.5)*RW*.9,[fx,fy]=toF(x-uy*o,y+ux*o);g.fillRect(Math.round(fx),Math.round(fy),h>.8?2:1,1)}}
   if(stormY===null)return;const[,a]=toF(0,stormY-ST.w),[,b]=toF(0,stormY+ST.w);
@@ -1793,7 +1803,7 @@ function fail(en,why0){if(S.L?.endless){endlessOver(en,why0);return}
   setHead('Gridlock','#ff3b30');$('endstars').innerHTML='';
   const lit=nodes.some(isCross),dbj=bridges.length&&S.L.boats?.mode==='auto',rlj=xings.length>0;
   failSpot=jamSpot();
-  const why=why0||(S.L.market&&mktShut?'The market closed the only way through.':FERRY&&!lit&&FERRY.e.A.length+FERRY.e.B.length>=4?'The ferry couldn\'t keep up.':rlj&&!lit?'Trains kept the gates down.':dbj&&!lit?'The drawbridge kept going up.':failSpot?'This crossing is the problem.':'');
+  const why=why0||(S.L.market&&mktShut?'Roadwork closed the only way through.':FERRY&&!lit&&FERRY.e.A.length+FERRY.e.B.length>=4?'The ferry couldn\'t keep up.':rlj&&!lit?'Trains kept the gates down.':dbj&&!lit?'The drawbridge kept going up.':failSpot?'This crossing is the problem.':'');
   $('endp').textContent=`${delivered} of ${S.goal} made it. ${why}`;
   /* the card moves out of the way of the jam: to the top if the jam is low on screen */
   {const E_=$('end');E_.classList.add('strip');let low=true;if(failSpot){const[,sy]=toS(failSpot.x,failSpot.y);low=sy>cv.clientHeight*.5}E_.classList.toggle('top',!!failSpot&&low);E_.style.paddingTop=E_.classList.contains('top')?Math.round(document.querySelector('header').getBoundingClientRect().bottom+6)+'px':''}
@@ -1998,7 +2008,13 @@ function buildLayers(){
     for(let i=0;i<N;i++)if(gm[i]&&MAT[i]===M_ASPH){const h=hsh(i%W,(i/W|0)+77);MAT[i]=M_BANK;LVL[i]=h<.18?4:h<.5?3:2}}
   // the listed roads: setts laid in rows, a shade lighter than asphalt
   const oldE=ground.filter(e=>e.old&&!S.L?.mway);
-  if(oldE.length){const om=M(c=>{c.lineWidth=rw;for(const e of oldE){polyPath(c,e.pts);c.stroke()}});
+  if(oldE.length&&S.L?.market){const om=M(c=>{c.lineWidth=rw;for(const e of oldE){polyPath(c,e.pts);c.stroke()}});
+    /* the night-shift street: worn asphalt, darker patches where it was dug up before, a few cracks */
+    const k=Math.max(4,Math.round(PPU*.55));
+    for(let i=0;i<N;i++)if(om[i]&&MAT[i]===M_ASPH){const x=i%W,y=i/W|0,h=hsh((x/k|0),(y/k|0)+311),h2=hsh((x/(k*2)|0)+9,((y+k)/(k*2)|0)+57);
+      const patch=h<.2||h2<.16,crack=!patch&&hsh(x+(y>>2)*3,y*7+5)<.03;
+      LVL[i]=patch?1:crack?0:2}}
+  else if(oldE.length){const om=M(c=>{c.lineWidth=rw;for(const e of oldE){polyPath(c,e.pts);c.stroke()}});
     for(let i=0;i<N;i++)if(om[i]&&MAT[i]===M_ASPH){const x=i%W,y=i/W|0,k=Math.max(3,Math.round(PPU/5)),row=(y/k|0),col=((x+(row%2)*Math.round(k/2))/k|0);
       MAT[i]=M_CURB;LVL[i]=(x+(row%2)*Math.round(k/2))%k===0||y%k===0?1:hsh(col,row)<.12?3:2}}
   for(let i=0;i<N;i++)if(curbM[i]&&!asM[i]){const lit=(asM[i+1]||asM[i+W]||asM[i+W+1]);LVL[i]=lit?3:1;if(railM[i]&&((i%W)+(i/W|0))%3===0)MAT[i]=M_BULB}
@@ -2497,7 +2513,7 @@ function draw(){
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
-  drawBusStops();drawQueues(ground);drawCars(ground);g.setTransform(...FM);drawTunnelCars();drawMarket();drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
+  drawBusStops();drawQueues(ground);drawCars(ground);g.setTransform(...FM);drawTunnelCars();drawMarket(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
   if(S.L?.rail)drawTrains();
   g.restore();
   for(let z=1;z<=3;z++)if(flyL&&flyL[z]){g.setTransform(...FM);g.drawImage(flyL[z],0,0);{const L_=fly.filter(e=>(e.z||1)===z);drawQueues(L_);drawCars(L_)}}
@@ -2626,7 +2642,7 @@ function hud(){for(const el of document.querySelectorAll('.m .k:not(#effk)'))pxT
 function forecast(){const L=S.L,ev=[],add=(w,s,c,now)=>ev.push({w,s,c,now});
   if(state==='run'){
     if(L.tide){const u=t-L.tide.first,RS=3.5,per=L.tide.every;if(u<0)add('Tide',-u,'#45e8ff');else{const k=u%per;if(k<RS*2+L.tide.high)add('High tide',RS*2+L.tide.high-k,'#45e8ff',1);else add('Tide',per-k,'#45e8ff')}}
-    if(L.market){const M=L.market,u=t-M.first;if(u<0)add('Market',-u,'#ffc457');else{const k=u%M.every;if(k<M.len)add('Market',M.len-k,'#ffc457',1);else add('Market',M.every-k,'#ffc457')}}
+    if(L.market){const M=L.market,u=t-M.first;if(u<0)add('Roadwork',-u,'#ffc457');else{const k=u%M.every;if(k<M.len)add('Roadwork',M.len-k,'#ffc457',1);else add('Roadwork',M.every-k,'#ffc457')}}
     if(L.storm){const ST=L.storm,u=t-ST.first,run=(TH+6)/ST.speed;if(u<0)add('Sandstorm',-u,'#ffc457');else{const k=u%ST.every;if(k<run)add('Sandstorm',run-k,'#ffc457',1);else add('Sandstorm',ST.every-k,'#ffc457')}}
     if(L.rush){const P=L.rush.period,u=t-L.rush.first,q=u<0?u:u%P,on=[.1024*P,.6024*P],off=[.3976*P,.8976*P];
       const[MR,ER]=L.surge?['Tip-off','Fans leaving']:['Morning rush','Evening rush'];
@@ -2684,7 +2700,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='100';
+const BUILD='101';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
