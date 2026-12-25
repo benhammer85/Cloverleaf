@@ -2167,7 +2167,7 @@ function buildLayers(){
   }
   // upright overlay: towns, highway signs, neon words
   topL=mkC(Ow,Oh);const tc=topL.getContext('2d');
-  taken=[];
+  taken=[];signList=[];
   // keep signs off the lanes and their arrows
   for(const en of ends)if(en.gt?.lane){const g=en.gt;for(const sd of[1,-1]){const[x1,y1]=toO(g.bx+g.rx*LANEW*sd-g.rx*.4*sd,g.by+g.ry*LANEW*sd-g.ry*.4*sd),[x2,y2]=toO(g.bx+g.rx*LANEW*sd+g.rx*.4*sd+g.ux*STUB,g.by+g.ry*LANEW*sd+g.ry*.4*sd+g.uy*STUB);taken.push([Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1)])}}
   for(const en of ends)en.kind==='town'?drawTown(tc,en):drawGate(tc,en);
@@ -2181,7 +2181,7 @@ function buildLayers(){
   else if(b.lot){const[cx,cy]=toO(b.x+b.w/2,b.y+b.h/2),k=Math.max(1,Math.min(OPU>=24?3:2,Math.floor((b.w*OPU-8)/7))),B=7*k+4,x=Math.round(cx-B/2),y=Math.round(cy-B/2);
     tc.fillStyle=P.ink;tc.fillRect(x-1,y-1,B+2,B+2);tc.fillStyle='#2a5cff';tc.fillRect(x,y,B,B);tc.fillStyle='#f0ecff';
     const PM=['1110','1001','1001','1110','1000','1000','1000'];PM.forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='1')tc.fillRect(x+2+(i+1)*k,y+2+j*k,k,k)}));taken.push([x-2,y-2,B+4,B+4])}
-  for(const b of blockVis)if(b.sign){const[dx,dy]=toO(b.x+b.w/2,b.y+b.h),w=tinyW(b.sign.word),r=[Math.round(dx-w/2)-2,Math.round(dy)-2,w+4,9];if(w>b.w*OPU+4||r[0]<1||r[1]<1||r[0]+r[2]>Ow-1||r[1]+r[3]>Oh-1||clash(r))continue;taken.push(r);tc.globalAlpha=.7;tc.fillStyle=P.ink;tc.fillRect(r[0]+1,r[1]+1,w+2,7);tiny(tc,b.sign.word,dx-w/2,dy,NEONS[b.sign.col]);tc.globalAlpha=1}
+  for(const b of blockVis)if(b.sign){const[dx,dy]=toO(b.x+b.w/2,b.y+b.h),w=tinyW(b.sign.word),r=[Math.round(dx-w/2)-2,Math.round(dy)-2,w+4,9];if(w>b.w*OPU+4||r[0]<1||r[1]<1||r[0]+r[2]>Ow-1||r[1]+r[3]>Oh-1||clash(r))continue;taken.push(r);tc.globalAlpha=.7;tc.fillStyle=P.ink;tc.fillRect(r[0]+1,r[1]+1,w+2,7);tiny(tc,b.sign.word,dx-w/2,dy,NEONS[b.sign.col]);tc.globalAlpha=1;signList.push({x:Math.round(dx-w/2),y:Math.round(dy),w,word:b.sign.word,col:NEONS[b.sign.col]})}
   roadSigns(tc);
   treesDirty=0;
 }
@@ -2210,7 +2210,7 @@ function drawTown(c,en){
   chips(c,en,fx,cy);
   en.box=[Math.round(fx-R0),Math.round(fy-R0),2*R0,2*R0];en.qy=cy>fy?cy+7:Math.round(fy+R0+2);taken.push([fx-R0-1,fy-R0-8,2*R0+8,2*R0+9]);
 }
-let taken=[];
+let taken=[],signList=[];
 function chips(c,en,cx,y){
   if(!en.out?.length||S.L)return;const w=en.out.length*5,x=Math.max(2,Math.min(Ow-w-2,Math.round(cx-w/2)));y=Math.max(1,Math.round(y));
   c.fillStyle=P.ink;c.fillRect(x-1,y-1,w+1,6);
@@ -2585,7 +2585,17 @@ function draw(){
   if(S.rules?.box){const[a,b,c2,d2]=S.rules.box,[x1,y1]=toO(a,b),[x2,y2]=toO(c2,d2),X=Math.min(x1,x2),Y=Math.min(y1,y2),Wb=Math.abs(x2-x1),Hb=Math.abs(y2-y1);d.fillStyle='rgba(5,4,10,.62)';d.fillRect(0,0,Ow,Y);d.fillRect(0,Y+Hb,Ow,Oh-Y-Hb);d.fillRect(0,Y,X,Hb);d.fillRect(X+Wb,Y,Ow-X-Wb,Hb);d.fillStyle='#45e8ff';
     for(let q=0;q<Wb;q+=1)if((q+now*4)%6<3){d.fillRect(Math.round(X+q),Math.round(Y),1,1);d.fillRect(Math.round(X+Wb-q),Math.round(Y+Hb),1,1)}
     for(let q=0;q<Hb;q+=1)if((q+now*4)%6<3){d.fillRect(Math.round(X+Wb),Math.round(Y+q),1,1);d.fillRect(Math.round(X),Math.round(Y+Hb-q),1,1)}}
+  // after a shower the street stays wet for a while: each sign smears a faint reflection below it
+  {const wet=dawn>.5?0:ph>=55?Math.min(1,(ph-55)/8):Math.max(0,1-ph/26);
+    if(wet>.02)for(const sg of signList){const L_=Math.round(Math.max(8,OPU*1.1));d.fillStyle=sg.col;
+      for(let x=0;x<sg.w;x++){if(sg.off===(x/4|0))continue;const sh=Math.round(Math.sin(now*1.3+x*.7+sg.x)*.8);
+        for(let q=0;q<L_;q+=2){const a=.22*wet*(1-q/L_);if(a<.01)break;d.globalAlpha=a;d.fillRect(sg.x+x+(q>4?sh:0),sg.y+9+q,1,1+(q>3))}}
+      d.globalAlpha=1}}
   d.drawImage(topL,0,0);
+  // now and then one sign's tube sputters: a letter drops out for a moment, then catches again
+  signList.forEach((sg,k)=>{sg.off=-1;const per=17+k*6.3,c=Math.floor((now+k*5.1)/per),u=(now+k*5.1)-c*per;
+    if(u<1.1&&h3(c,k+3)<.6){const pat=[1,0,1,1,0,1,0,0,1,0,1].map(Boolean)[Math.floor(u*10)];if(!pat)return;
+      const j=Math.floor(h3(c+7,k)*sg.word.length);if(sg.word[j]===' ')return;sg.off=j;d.globalAlpha=.82;d.fillStyle=P.ink;d.fillRect(sg.x+j*4-1,sg.y-1,5,7);d.globalAlpha=1}});
   guides(d,now);
   for(const en of ends){
     const[x,y,w,bh]=en.box,qy=en.qy;
@@ -2748,7 +2758,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='103';
+const BUILD='104';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
