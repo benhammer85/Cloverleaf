@@ -118,7 +118,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 .card.locked{cursor:default}.card.locked:hover{--edge:var(--line)}
 .card.locked .pic{background:repeating-linear-gradient(135deg,#0d0b14 0 8px,#100e19 8px 16px)}
 .card.locked h3{color:#4a4458}
-.ovfoot{display:flex;align-items:center;gap:16px;padding:6px 18px;border-top:2px solid var(--line);color:var(--dim)}
+.ovfoot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:6px 18px calc(6px + env(safe-area-inset-bottom));border-top:2px solid var(--line);color:var(--dim)}.ovfoot button{white-space:nowrap;flex:none}#ovmsg:empty{display:none}@media (max-width:520px){.ovfoot{font-size:13px;gap:0 6px;padding-left:12px;padding-right:12px}.ovfoot button{min-height:30px;padding:0 4px}#ovmsg{flex-basis:100%}.ovfoot .spacer{display:none}#newcity{margin-left:auto}}
 /* results: a roadside message sign on a gantry */
 .end{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;z-index:6;background:#07060cc0;flex-direction:column}
 .end.on{display:flex}
@@ -402,7 +402,7 @@ LEVELS.forEach((L,i)=>{const m=.35,b=L.box||L.frame;TILES.push({id:i,c:i,r:0,x0:
 const ENDLESS={id:TILES.length,c:TILES.length,r:0,x0:0,y0:0,x1:TW,y1:TH,name:'Endless',k:TILES.length,d:TILES.length,L:null,endless:true};TILES.push(ENDLESS);
 const DAILY={id:TILES.length,c:TILES.length,r:0,x0:0,y0:0,x1:TW,y1:TH,name:'Daily',k:TILES.length,d:TILES.length,L:null,endless:true,daily:true};TILES.push(DAILY);
 // testing build: every stop and Endless open from the start (set to false for release)
-const OPEN_ALL=false;
+const OPEN_ALL=true;
 const ENDLESS_OPEN=()=>OPEN_ALL||!!store.tiles[4]?.done;// after the last lesson
 // the daily city: the same streets for everyone on the same date
 const today=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
@@ -543,7 +543,7 @@ let distsT=[],hasLim=false,distsH=[],hasTun=false;
 // tall trucks: too high for a tunnel
 const tallOK=()=>!!(S?.L?.tall||S?.L?.endless);
 let T=null,S=null,nodes=[],edges=new Set(),ends=[],dists=[],t=0,delivered=0,spent=0,state='build',paused=true,speed=1,hist=[],tool='road',dirty=1,recT=0,fx=[],frame=0,keepGoing=false,treeVis=[];
-const SP=.15,RW=.7,RAMP=.75,PAD=RAMP+.3,LANE=.17,GAP=.12;
+const SP=.15,RW=.7,RAMP=.75,PAD=RAMP+.2,LANE=.17,GAP=.12;
 
 const other=(e,n)=>n===e.a?e.b:e.a;
 const lane=(e,from)=>from===e.a?e.A:e.B;
@@ -805,8 +805,9 @@ function findSnap(x,y){
   if(best)return best;
   bd=Infinity;
   for(const n of nodes){if(n.src||n.sink)continue;const d=Math.hypot(n.x-x,n.y-y),lim=n.round?n.round+.5:.8;if(d<lim&&d-(n.round||0)<bd){bd=d-(n.round||0);best={n}}}
-  if(best)return best;
   const h=nearestOnEdges(x,y,.6,true);
+  /* a road ending right on another road joins that road, not a corner or ramp foot a little way off */
+  if(best&&!(!best.n.round&&h&&bd>.45&&h.d+.3<bd))return best;
   return h?{x:h.e.pts[2*h.k]+(h.e.pts[2*h.k+2]-h.e.pts[2*h.k])*h.u,y:h.e.pts[2*h.k+1]+(h.e.pts[2*h.k+3]-h.e.pts[2*h.k+1])*h.u}:null;
 }
 const snapXY=(s,p)=>s?(s.n?[s.n.x,s.n.y]:[s.x,s.y]):p;
@@ -2646,7 +2647,7 @@ $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='build')failSpot=null;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='91';
+const BUILD='92';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -2743,7 +2744,7 @@ function confirmBox(h,p,yes,f){
   $('end').classList.add('on');$('end').classList.remove('strip','top');
 }
 // big symbols: for telling pairs apart by shape, not colour
-const cbLabel=()=>{const b=$('cbm');b.textContent='Exit symbols: '+(store.cb?'on':'off');b.setAttribute('aria-pressed',store.cb?'true':'false')};
+const cbLabel=()=>{const b=$('cbm');b.textContent='Symbols: '+(store.cb?'on':'off');b.setAttribute('aria-pressed',store.cb?'true':'false')};
 $('cbm').onclick=()=>{store.cb=!store.cb;persist();cbLabel();treesDirty=1;dirty=1};
 $('newcity').onclick=()=>confirmBox('Reset all jobs?','Wipes every road and every star.','Start over',()=>{store={tiles:{},cur:0,cb:store.cb};persist();T=null;menu()});
 addEventListener('keydown',e=>{
