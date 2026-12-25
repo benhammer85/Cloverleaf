@@ -289,7 +289,7 @@ const LEVELS=[
   rocks:[[10.4,-1,13.6,5.9],[10.4,8.1,13.6,15]],
   routes:[[0,3],[3,0],[1,2],[2,1],[4,5],[5,4]],fly:1,tun:true,budget:320,goal:90,R:3.4,
   target:{a:260,c:1.3},},
- {name:'Old Town',mood:'dusk',deco:[['roof',11.3,10.9,2.5,1.2,'MARKET','amber'],['lot',16.6,1.9,2.6,1.3],['tower',5.4,11.2]],market:{first:24,every:62,len:24},twist:'Market hours close Main Street. Have another way.',cap:'An old Main Street that closes for the market.',
+ {name:'Old Town',mood:'dusk',deco:[['roof',11.3,10.9,2.5,1.2,'MARKET','amber'],['lot',16.6,1.9,2.6,1.3],['tower',5.4,11.2]],market:{first:24,every:62,len:24},twist:'The cobbled street closes for the market. Build a way around it.',cap:'An old cobbled street that closes for the market.',
   towns:[],gates:[['W',7.6,3],['E',7.6,3],['N',9.2,4],['S',9.2,4],['N',15,4],['S',15,4]],frame:[4,1.5,20,12.5],
   old:[{p:[[6.9,7.7],[9.4,7.2],[12,7.8],[14.8,7.1],[17.1,7.6]]}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:220,goal:80,R:2.6,
@@ -465,11 +465,11 @@ function addPair(){
 const pairOf=en=>pairList.find(q=>q.a===en.i||q.b===en.i);
 // a new exit holds its cars until it's joined, or until its grace runs out
 const holding=en=>en.grace&&t<en.grace&&!routeOK(pairOf(en));
-function endlessOver(en){
+function endlessOver(en,why0){
   state='fail';paused=true;setTimeout(()=>sfx.fail(),460);cv.classList.remove('shake');void cv.offsetWidth;cv.classList.add('shake');
   const{b,nb}=keepBest();
   setHead('Gridlock','#ff3b30');$('endstars').innerHTML='';
-  $('endp').innerHTML=`<p>Backed up ${en.kind==='town'?'in '+en.name:'at '+exitName(en,'a')}.</p><div class="scores"><div class="score ok"><span>Trips</span><b>${delivered}</b><small>${nb?'<span class="nb">new best</span>':`best ${b.cars}`}</small><i></i></div><div class="score"><span>Lasted</span><b>${Math.round(t)} min</b><small>${pairList.length} routes</small><i></i></div></div>`;
+  $('endp').innerHTML=`<p>${why0||`Backed up ${en.kind==='town'?'in '+en.name:'at '+exitName(en,'a')}.`}</p><div class="scores"><div class="score ok"><span>Trips</span><b>${delivered}</b><small>${nb?'<span class="nb">new best</span>':`best ${b.cars}`}</small><i></i></div><div class="score"><span>Lasted</span><b>${Math.round(t)} min</b><small>${pairList.length} routes</small><i></i></div></div>`;
   const sk=T.daily?streakUp():0;
   if(T.daily)$('endp').innerHTML+=`<p class="lost" style="color:var(--dim)">${sk>1?`${sk} days in a row`:'New city tomorrow'}</p>`;
   failHint=null;$('endrow').innerHTML=`<button class="pri" id="enew">${T.daily?'Try again':'New city'}</button>${T.daily?'<button id="eshare">Copy result</button>':''}<button id="emap">Jobs</button>`;
@@ -695,7 +695,7 @@ const shut=e=>(e.tidal&&tideShut)||e.bur||(e.old&&!e.lim&&mktShut);
 let mktShut=false,mktWarned=false;
 function mktStep(){const M=S.L.market;if(!M){mktShut=false;return}const u=t-M.first,was=mktShut;
   mktShut=u>=0&&u%M.every<M.len;
-  if(!mktWarned&&u>-6&&state==='run'){mktWarned=true;toast('Market\'s setting up. Main Street closes in a minute','#ffc457')}
+  if(!mktWarned&&u>-6&&state==='run'){mktWarned=true;toast('Market\'s setting up. The cobbled street closes soon','#ffc457')}
   if(was!==mktShut)dirty=1}
 // cars underground: only their headlights show, a soft pair moving along the shadow
 function drawTunnelCars(){for(const e of edges){if(e.f!==2)continue;for(const[ln,from,sd]of lanesOf(e))for(const c of ln){const[px,py,ux,uy]=pose(c,e,from,sd*sdW(e,c)),[fx,fy]=toF(px+ux*.22,py+uy*.22);
@@ -1541,12 +1541,7 @@ function ambPix(ph){const key='amb'+ph;let sp=spriteCache.get(key);if(sp)return 
     if((v===1||v===W-2)&&u>=2&&u<=8&&u!==4&&u!==5&&u!==6&&u!==7)cc='#ff4050';
     x.fillStyle=cc;x.fillRect(u,v,1,1)}
   spriteCache.set(key,sp=c);return sp}
-function failEmg(){
-  state='fail';paused=true;sfx.fail();cv.classList.remove('shake');void cv.offsetWidth;cv.classList.add('shake');
-  setHead('Gridlock','#ff3b30');$('endstars').innerHTML='';
-  $('endp').textContent=`Ambulance stuck in traffic. They go first at intersections, but they can't get past a backup. Give them a clear road, or lift it over the busy intersections.`;
-  failHint=null;$('endrow').innerHTML=S.L.endless?`<button class="pri" id="enew">${T.daily?'Try again':'New city'}</button><button id="emap">Jobs</button>`:'<button class="pri" id="ekeep">Fix my roads</button><button id="erestart">Start over</button><button id="emap">Jobs</button>';
-  endBtns();if(S.L.endless){keepBest();$('enew').onclick=()=>enter(T.id)}$('end').classList.add('on');$('end').classList.remove('strip','top');hud()}
+function failEmg(){const w='An ambulance got stuck in the backup.';if(S.L?.endless)endlessOver(null,w);else fail(null,w)}
 
 // a weave: traffic joins at one end of a short stretch and splits at the other, so everyone swaps lanes in a hurry
 const WEAVE=3.2;
@@ -1793,12 +1788,12 @@ let failSpot=null;
 function jamSpot(){const sc=new Map();
   for(const e of edges){if(e.stub)continue;for(const[ln,st]of lanesOf(e)){const c=ln[0];if(!c||(c.stop||0)<.35)continue;const to=e.ow?e.b:other(e,st);if(to.end>=0&&!to.gate)continue;sc.set(to,(sc.get(to)||0)+(c.wt||0)+ln.length*.2)}}
   let best=null,bs=0;for(const[n,v]of sc)if(v>bs){bs=v;best=n}return best?{x:best.x,y:best.y}:null}
-function fail(en){if(S.L?.endless){endlessOver(en);return}
+function fail(en,why0){if(S.L?.endless){endlessOver(en,why0);return}
   state='fail';paused=true;sfx.fail();cv.classList.remove('shake');void cv.offsetWidth;cv.classList.add('shake');
   setHead('Gridlock','#ff3b30');$('endstars').innerHTML='';
   const lit=nodes.some(isCross),dbj=bridges.length&&S.L.boats?.mode==='auto',rlj=xings.length>0;
   failSpot=jamSpot();
-  const why=S.L.market&&mktShut?'The market closed the only way through.':FERRY&&!lit&&FERRY.e.A.length+FERRY.e.B.length>=4?'The ferry couldn\'t keep up.':rlj&&!lit?'Trains kept the gates down.':dbj&&!lit?'The drawbridge kept going up.':failSpot?'This crossing is the problem.':'';
+  const why=why0||(S.L.market&&mktShut?'The market closed the only way through.':FERRY&&!lit&&FERRY.e.A.length+FERRY.e.B.length>=4?'The ferry couldn\'t keep up.':rlj&&!lit?'Trains kept the gates down.':dbj&&!lit?'The drawbridge kept going up.':failSpot?'This crossing is the problem.':'');
   $('endp').textContent=`${delivered} of ${S.goal} made it. ${why}`;
   /* the card moves out of the way of the jam: to the top if the jam is low on screen */
   {const E_=$('end');E_.classList.add('strip');let low=true;if(failSpot){const[,sy]=toS(failSpot.x,failSpot.y);low=sy>cv.clientHeight*.5}E_.classList.toggle('top',!!failSpot&&low);E_.style.paddingTop=E_.classList.contains('top')?Math.round(document.querySelector('header').getBoundingClientRect().bottom+6)+'px':''}
@@ -2689,7 +2684,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='98';
+const BUILD='100';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
