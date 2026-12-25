@@ -87,6 +87,7 @@ footer{display:flex;gap:16px;padding:10px 14px;justify-content:center;flex-wrap:
 .cost{color:var(--dim)}.lv{font-size:10px;line-height:10px;margin-left:-4px;align-self:flex-start;margin-top:4px}.lv:empty{display:none}
 button[aria-pressed=true] .cost{color:var(--ink)}
 #play{min-width:128px;justify-content:center}
+#play.ready{animation:ready 1.4s ease-in-out infinite}@keyframes ready{0%,100%{box-shadow:0 0 0 3px #07060c,0 0 0 5px rgba(255,236,190,0)}50%{box-shadow:0 0 0 3px #07060c,0 0 0 5px rgba(255,236,190,.85)}}
 @keyframes nudge{50%{background:var(--accent);color:var(--ink)}}
 footer button.nudge{animation:nudge .6s steps(1) 4}
 /* atlas */
@@ -2294,13 +2295,22 @@ function guides(d,now){
         const sd=out?-1:1,mx=g.bx+g.rx*LANEW*sd+g.ux*STUB*.5,my=g.by+g.ry*LANEW*sd+g.uy*STUB*.5,[ox,oy]=toO(mx,my),[tx,ty]=toO(mx+g.ux*(out?-1:1),my+g.uy*(out?-1:1)),l=Math.hypot(tx-ox,ty-oy)||1,ux=(tx-ox)/l,uy=(ty-oy)/l,k=Math.max(3,Math.round(OPU*.25));
         for(const[cc,o]of[[P.ink,1],[en.col,0]]){d.fillStyle=cc;for(let a=-k;a<=k;a++)for(let b=-k;b<=k;b++){const ac=Math.abs(b);if((a<=0&&ac<=k*.34)||(a>0&&ac<=(k-a)*1.05))d.fillRect(Math.round(ox+ux*a-uy*b)-o,Math.round(oy+uy*a+ux*b)-o,1+2*o,1+2*o)}}}
       d.globalAlpha=1}}
-  // first-play hint: a ghost finger traces one route
+  // first-play hint: a faint guide, and one dot that glides it start to end
   if(T.id===0&&!store.hinted&&state==='build'&&![...edges].some(e=>!e.stub)&&pairList[0]){
-    const A=ends[pairList[0].a],B=ends[pairList[0].b],f=dryBez(laneEnd(A,0),laneEnd(B,1)),ph=(now%3.2)/2.6;
-    if(ph<=1){d.fillStyle='rgba(240,236,255,.5)';for(let k=0;k<=40;k++){if(k/40>ph)break;const[x,y]=toO(...f(k/40));d.fillRect(Math.round(x)-2,Math.round(y)-2,4,4)}
-      const[x,y]=toO(...f(ph));d.fillStyle=P.ink;d.fillRect(Math.round(x)-5,Math.round(y)-5,10,12);d.fillStyle='#f0ecff';d.fillRect(Math.round(x)-4,Math.round(y)-4,8,10);d.fillStyle=A.col;d.fillRect(Math.round(x)-2,Math.round(y)-2,4,4);
-      const[sx,sy]=toO(...f(0)),[s2x,s2y]=toO(...f(.12));tagF(sx+(s2x-sx)*1.6,sy+(s2y-sy)*1.6+(s2y>sy?8:-20),'Draw a road',A.col)}}
+    const A=ends[pairList[0].a],B=ends[pairList[0].b],f=dryBez(laneEnd(A,0),laneEnd(B,1)),cyc=now%3.4;
+    // ease in and out, then hold at the exit and fade before the next pass
+    const u=Math.min(1,Math.max(0,(cyc-.4)/2)),ph=u*u*(3-2*u),fade=cyc<.4?cyc/.4:cyc>3?Math.max(0,(3.4-cyc)/.4):1;
+    if(!hintP||hintP.f!==f||hintP.k!==Ow+'x'+Oh){const pts=[];let px=null,py=null;for(let k=0;k<=400;k++){const[x,y]=toO(...f(k/400)),rx=Math.round(x),ry=Math.round(y);if(rx!==px||ry!==py){pts.push([rx,ry,k/400]);px=rx;py=ry}}hintP={f,pts,k:Ow+'x'+Oh}}
+    d.save();
+    hintP.pts.forEach(([x,y,t],n)=>{if(t<=ph){d.globalAlpha=.75*fade;d.fillStyle=A.col;d.fillRect(x-1,y-1,2,2)}else if(n%6<3){d.globalAlpha=.22;d.fillStyle='#f0ecff';d.fillRect(x,y,1,1)}});
+    const[x,y]=toO(...f(ph)),r=Math.round(4+Math.sin(now*6)*.6);
+    d.globalAlpha=fade;d.fillStyle=A.col;d.beginPath();d.arc(Math.round(x),Math.round(y),r,0,7);d.fill();d.fillStyle='#f0ecff';d.beginPath();d.arc(Math.round(x),Math.round(y),2,0,7);d.fill();
+    d.restore();
+    // the tag sits beside the start of the road, inside the bend where the map is open
+    const[sx,sy]=toO(...f(.1)),[mx,my]=toO(...f(.5)),[ax,ay]=toO(...f(0)),dl=Math.hypot(sx-ax,sy-ay)||1;let nx=-(sy-ay)/dl,ny=(sx-ax)/dl;if((mx-sx)*nx+(my-sy)*ny<0){nx=-nx;ny=-ny}
+    const tw=textW('Draw a road')+6;tagF(sx+nx*(tw/2+8),sy+ny*14-6,'Draw a road',A.col)}
 }
+let hintP=null;
 function tagF(x,y,s,col){const c=octx,w=textW(s)+6;x=Math.round(Math.max(1,Math.min(Ow-w-1,x-w/2)));y=Math.round(Math.max(1,Math.min(Oh-14,y)));c.fillStyle=col;c.fillRect(x-1,y-1,w+2,13);c.fillStyle=P.ink;c.fillRect(x,y,w,11);text(c,s,x+3,y+1,col)}
 let pvC=null,pvKey='';
 // the road you are drawing, at full road width, so it looks built as you touch
@@ -2454,6 +2464,7 @@ function hud(){for(const el of document.querySelectorAll('.m .k:not(#effk)'))pxT
   if(state==='build'){const ok=pairList.filter(routeOK).length;pxText($('effk'),'Routes');$('eff').textContent=`${ok}/${pairList.length}`;m3.className='m'+(ok===pairList.length?' ok':'');m3.title='Colors joined'}
   else{const cm=commute();pxText($('effk'),'Commute');$('eff').textContent=cm?cm.toFixed(1)+'×':'–';m3.className='m'+(cm?(Math.round(cm*10)/10<=tg.c?' ok':' bad'):'');m3.title=`Average trip time compared with driving straight there. Target ${tg.c.toFixed(1)}×`;}
   const pl=state!=='build'&&!paused;$('playv').textContent=state==='build'?'Start':paused?'Resume':'Pause';
+  $('play').classList.toggle('ready',state==='build'&&pairList.length>0&&pairList.every(routeOK));
   const pi=$('play').querySelector('[data-ico]');if(pi.dataset.ico!==(pl?'pause':'play')){pi.dataset.ico=pl?'pause':'play';pi.innerHTML=ico(pi.dataset.ico)}
   tape();
   $('undo').disabled=!hist.length;$('clear').disabled=![...edges].some(e=>!e.stub&&!e.old);
@@ -2516,6 +2527,11 @@ $('follow').onclick=()=>{following=!following;follow=null;$('follow').setAttribu
 $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
+// a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
+const BUILD='72';
+function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
+  fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!T)location.reload()}).catch(()=>{})}
+freshen();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')freshen()});
 $('levels').onclick=menu;
 $('back').onclick=()=>{$('menu').classList.remove('on')};
 // messages appear on a roadside sign at the foot of the map, never as web pop-ups
