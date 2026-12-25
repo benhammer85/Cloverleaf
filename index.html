@@ -187,7 +187,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
     <button data-tool="road" title="Road (1). Tap again for the other road types and their prices. Draw a closed loop for a roundabout"><i data-ico="road"></i><span class="lab">Road</span><span class="lv"></span></button>
     <button data-tool="fly" title="Overpass (2)"><i data-ico="fly"></i><span class="lab">Overpass</span><span class="cost"></span></button>
     <button data-tool="tun" title="Tunnel (3): under rock and water. Joins only at its two ends, and tunnels never cross"><i data-ico="tun"></i><span class="lab">Tunnel</span></button>
-    <button data-tool="erase" title="Erase (4)"><i data-ico="erase"></i><span class="lab">Erase</span></button>
+    <button data-tool="erase" title="Bulldozer: drag to scrape road away, tap to remove a piece (4)"><i data-ico="erase"></i><span class="lab">Bulldozer</span></button>
   </div>
   <div class="grp">
     <button id="undo" title="Undo (Z)"><i data-ico="undo"></i><span class="lab">Undo</span></button>
@@ -1106,6 +1106,22 @@ function eraseAt(x,y){
   if(hit)treesDirty=1;
   return hit;
 }
+// the bulldozer: dragging scrapes away only the road under the blade, not the whole stretch to the next junction
+function splitS(e,s_){const c=e.cum;let k=0;while(k<c.length-2&&c[k+1]<s_)k++;const l=c[k+1]-c[k]||1e-9;return splitAt(e,k,Math.max(0,Math.min(1,(s_-c[k])/l)))}
+function scrapeAt(x,y){
+  let hit=false;
+  for(const n of[...nodes])if(n.round&&Math.hypot(n.x-x,n.y-y)<Math.min(n.round,.9)){n.round=0;spent-=8;prune(n);dirty=1;hit=true}
+  const h=nearestOnEdges(x,y,.45,false);if(!h||h.e.stub)return hit;const e=h.e;
+  if(e.old){const n=performance.now();if(n-(eraseAt.w||0)>2500){eraseAt.w=n;toast(S.L?.mway?'The freeway stays':e.lim?'Historic bridge. It stays':'Historic street. It stays')}return hit}
+  if(!e.cum)return eraseAt(x,y)||hit;
+  const BL=.6,s_=e.cum[h.k]+(e.cum[h.k+1]-e.cum[h.k])*h.u;
+  if(e.ring||e.len<2*BL+.8){rmEdge(e);prune(e.a);prune(e.b);treesDirty=1;return true}
+  const A=e.a,B=e.b,n2=splitS(e,s_+BL);
+  const left=n2===B?e:n2.adj.find(f=>f.b===n2&&f.a===A);
+  const n1=left?splitS(left,s_-BL):A;
+  const mid=[...edges].find(f=>f.a===n1&&f.b===n2)||(n1===A&&n2===B?e:null);
+  if(mid){rmEdge(mid);prune(mid.a);prune(mid.b);hit=true}
+  if(hit)treesDirty=1;return hit}
 // back to a blank stop; one Undo brings every road back
 function clearRoads(){
   if(!T||![...edges].some(e=>!e.stub&&!e.old))return;
@@ -1195,7 +1211,7 @@ cv.addEventListener('pointerdown',e=>{
   audioInit();cv.setPointerCapture(e.pointerId);
   const p=ptr(e),tl=e.button===2?'erase':tool;
   drag={tool:tl,scr:[p],w:[toW(...p)],eff:null,erased:false,acc:0,cut:null,hit:new Set(),circ:null};drag.sn=tl==='erase'?null:findSnap(...drag.w[0])?.n||null;
-  if(tl==='erase'){pushHist();drag.erased=eraseAt(...drag.w[0]);hud()}
+  if(tl==='erase')pushHist();
 });
 cv.addEventListener('pointerleave',()=>hover=null);
 cv.addEventListener('pointermove',e=>{
@@ -1211,7 +1227,7 @@ cv.addEventListener('pointermove',e=>{
     if(drag.cut==null&&drag.acc>budgetLeft())drag.cut=drag.w.length-1;
     if(!mode&&drag.w.length%3===0){const L=loopOf(drag.w);drag.circ=L&&!L.tight?L:null}
   }
-  if(drag.tool==='erase'){if(eraseAt(...w))drag.erased=true;hud()}
+  if(drag.tool==='erase'){const q=drag.w[drag.w.length-2],st=Math.max(1,Math.ceil(Math.hypot(w[0]-q[0],w[1]-q[1])/.2));for(let i=1;i<=st;i++)if(scrapeAt(q[0]+(w[0]-q[0])*i/st,q[1]+(w[1]-q[1])*i/st))drag.erased=true;hud()}
   else if(drag.w.length>4&&drag.w.length%3===0){
     const P=smooth(resample(drag.w,SP));
     if(P.length>2){const f=[];P.forEach(q=>f.push(q[0],q[1]));const an=analyze(f,drag.tool==='fly'?1:drag.tool==='tun'?2:0);drag.eff=an.eff;drag.cost=drag.acc}
@@ -1219,7 +1235,7 @@ cv.addEventListener('pointermove',e=>{
 });
 const up=()=>{
   if(!drag)return;
-  if(drag.tool==='erase'){if(!drag.erased)hist.pop();else{saveTile();sfx.erase()}if(tool==='erase')setTool('road')}
+  if(drag.tool==='erase'){if(drag.w.length<3&&eraseAt(...drag.w[0]))drag.erased=true;if(!drag.erased)hist.pop();else{recompute();saveTile();sfx.erase();hud()}}
   else if(drag.scr.length<4&&Math.hypot(drag.scr.at(-1)[0]-drag.scr[0][0],drag.scr.at(-1)[1]-drag.scr[0][1])<10&&(bridgeTap(...drag.w[0])||ferryTap(...drag.w[0])||liftAt(...drag.w[0]))){}
   else{const mode=drag.tool==='fly'?1:drag.tool==='tun'?2:0,before=new Set(edges);gravNow=drag.tool==='grav';wideNow=drag.tool==='wide';try{commitRoad(drag.w,mode)}finally{gravNow=false;wideNow=false}
     const W_=drag.w,near=(x,y)=>W_.some(q=>Math.abs(q[0]-x)<.9&&Math.abs(q[1]-y)<.9);
@@ -2597,7 +2613,7 @@ $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='84';
+const BUILD='85';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
