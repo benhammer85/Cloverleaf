@@ -21,8 +21,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-/* a Home Screen copy reports a shorter page than the screen it fills, so size it to the whole screen */
-@media (display-mode:standalone){html,body{height:100vh}}
+/* the page is pinned to the screen and never scrolls: iOS blurs the top edge of anything that can scroll */
+html{overflow:hidden;overscroll-behavior:none}body{position:fixed;inset:0;height:auto!important}
+/* a Home Screen copy: keep the top bar clear of the status bar's soft edge */
+@media (display-mode:standalone){body>header{padding-top:calc(12px + env(safe-area-inset-top))}}
 body{margin:0;background:var(--ink);color:var(--bone);font:20px/30px 'Cloverleaf Sign',monospace;font-synthesis:none;-webkit-font-smoothing:none;overflow:hidden;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
 b{font-weight:700}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -2592,9 +2594,9 @@ $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='81';
+const BUILD='82';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
-if(navigator.standalone)for(const el of[document.documentElement,document.body])el.style.height='100vh';
+
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
   fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&(!T||state==='build'))location.reload()/* roads are saved as you draw, so a stop that hasn't started reloads safely */}).catch(()=>{})}
 freshen();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')freshen()});
