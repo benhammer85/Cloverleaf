@@ -433,7 +433,7 @@ function pickPair(L,R){const taken=(L.gates||[]).map(([s,a])=>[s,a]),C=[];
 function genEndless(seed){
   const R=rng(seed),j=v=>(R()-.5)*v;
   const L={name:'Endless',endless:true,mood:['night','neon','harbor','cold','sodium','dusk'][R()*6|0],deco:[],towns:[],gates:[],routes:[],
-    twist:'New exits about once a minute. Join them before the cars show up. Every trip pays a toll toward more road.',cap:'The city keeps growing.',
+    twist:'New exits about once a minute. Join them before the cars show up. Every trip earns budget for more road.',cap:'The city keeps growing.',
     fly:3,tun:true,budget:220,goal:Infinity,R:.85,load:5,target:{a:1e6,c:1e6}};
   const kind=R();
   // the later chapters' ground comes back too: mesas with sandstorms, a frozen lake, tidal sand
@@ -1210,7 +1210,7 @@ cv.addEventListener('pointerdown',e=>{
   if(!T||state==='win'||state==='fail')return;
   audioInit();cv.setPointerCapture(e.pointerId);
   const p=ptr(e),tl=e.button===2?'erase':tool;
-  drag={tool:tl,scr:[p],w:[toW(...p)],eff:null,erased:false,acc:0,cut:null,hit:new Set(),circ:null};drag.sn=tl==='erase'?null:findSnap(...drag.w[0])?.n||null;
+  drag={tool:tl,scr:[p],w:[toW(...p)],eff:null,erased:false,acc:0,cut:null,hit:new Set(),circ:null,sp0:spent};drag.sn=tl==='erase'?null:findSnap(...drag.w[0])?.n||null;
   if(tl==='erase')pushHist();
 });
 cv.addEventListener('pointerleave',()=>hover=null);
@@ -1242,6 +1242,8 @@ const up=()=>{
     const nw=[...edges].filter(e=>!before.has(e)&&!e.stub&&near(...at(e,e.a,e.len/2)));
     if(nw.length){sfx.lay(nw.some(e=>e.f===1)?1:mode===2?2:0);}
     else if(W_.length>4)sfx.deny()}
+  /* money spent shows red where you drew, money back from the bulldozer green */
+  {const dS=spent-drag.sp0,wE=drag.w.at(-1);if(Math.abs(dS)>=.5)pushTxt({txt:money(Math.abs(dS)),x:wE[0],y:wE[1]-.6,t:-.2,col:dS>0?'#ff5a4e':'#a6e36a',plain:1})}
   drag=null;hud();
 };
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
@@ -1688,7 +1690,7 @@ function update(dt){
           const to=other(e,from);
           if(WASH&&c.dest===WASH.i&&to===ends[c.dest].m){ln.splice(i,1);i--;WASH.cur=c;WASH.tm=WASH.svc*(c.truck?1.6:1);continue}
           if(to===ends[c.dest].m){ln.splice(i,1);i--;delivered+=c.truck||c.bus?2:1;trips.push((t-c.t0)/Math.max(.6,c.ideal||1));if(c===follow){if(state==='run')toast(`Your driver made ${exitName(ends[c.dest])} in ${Math.round(t-c.t0)} min, ${mphOf((t-c.t0)/Math.max(.6,c.ideal||1))} mph as the crow flies`);follow=null}
-            if(Math.floor(delivered/(S.L.endless?25:10))>bonusN){bonusN=Math.floor(delivered/(S.L.endless?25:10));bonus+=S.load;pushTxt({txt:'+'+money(S.load)+' toll',x:to.x,y:to.y-.6,t:-.2,col:'#ffb000'});const bs=$('budstat');bs.classList.remove('gain');void bs.offsetWidth;bs.classList.add('gain')}fx.push({ring:1,x:to.x,y:to.y,col:ends[c.dest].col,t:0});blip(c.dest);if(delivered>=S.goal&&state==='run'&&!keepGoing)win();continue}
+            if(Math.floor(delivered/(S.L.endless?25:10))>bonusN){bonusN=Math.floor(delivered/(S.L.endless?25:10));bonus+=S.load;pushTxt({txt:money(S.load),x:to.x,y:to.y-.6,t:-.2,col:'#a6e36a',plain:1});const bs=$('budstat');bs.classList.remove('gain');void bs.offsetWidth;bs.classList.add('gain')}fx.push({ring:1,x:to.x,y:to.y,col:ends[c.dest].col,t:0});blip(c.dest);if(delivered>=S.goal&&state==='run'&&!keepGoing)win();continue}
           const ne=pick(to,c.dest,e,c.tall?2:c.truck||c.bus);
           if(!ne){c.stuck+=dt;c.pos=Math.min(c.pos,e.len-stopAt);if(c.stuck>8){ln.splice(i,1);i--;lost++;if(state==='run'&&t-lostToast>12){lostToast=t;toast(`Got a car for ${CNAME[ends[c.dest].col]?.toLowerCase()||'one exit'} with no way through. Check the route`,'#ff3b30')}}}
           else{
@@ -1845,6 +1847,7 @@ function tiny(c,s,x,y,col,k=1,outline){
 }
 // Cloverleaf Sign: the 5x7 message-sign face used for every word in the game
 const SF={"A":"5011101000110001111111000110001100010000000000","B":"5111101000110001111101000110001111100000000000","C":"5011101000110000100001000010001011100000000000","D":"5111101000110001100011000110001111100000000000","E":"5111111000010000111101000010000111110000000000","F":"5111111000010000111101000010000100000000000000","G":"5011101000110000101111000110001011110000000000","H":"5100011000110001111111000110001100010000000000","I":"3111010010010010010111000000","J":"5001110001000010000101001010010011000000000000","K":"5100011001010100110001010010010100010000000000","L":"5100001000010000100001000010000111110000000000","M":"5100011101110101101011000110001100010000000000","N":"5100011000111001101011001110001100010000000000","O":"5011101000110001100011000110001011100000000000","P":"5111101000110001111101000010000100000000000000","Q":"5011101000110001100011010110010011010000000000","R":"5111101000110001111101010010010100010000000000","S":"5011111000010000011100000100001111100000000000","T":"5111110010000100001000010000100001000000000000","U":"5100011000110001100011000110001011100000000000","V":"5100011000110001100011000101010001000000000000","W":"5100011000110001101011010110101010100000000000","X":"5100011000101010001000101010001100010000000000","Y":"5100011000101010001000010000100001000000000000","Z":"5111110000100010001000100010000111110000000000","a":"5000000000001110000010111110001011110000000000","b":"5100001000011110100011000110001111100000000000","c":"4000000000111100010001000011100000000","d":"5000010000101111100011000110001011110000000000","e":"5000000000001110100011111110000011110000000000","f":"4001101001111010001000100010000000000","g":"5000000000001111100011000110001011110000101110","h":"5100001000011110100011000110001100010000000000","i":"1101111100","j":"3001000001001001001001001110","k":"4100010001001101011001010100100000000","l":"2101010101010010000","m":"5000000000011110101011010110101101010000000000","n":"5000000000011110100011000110001100010000000000","o":"5000000000001110100011000110001011100000000000","p":"5000000000011110100011000110001111101000010000","q":"5000000000001111100011000110001011110000100001","r":"4000000001011110010001000100000000000","s":"4000000000111100001100001111000000000","t":"4010001001111010001000100001100000000","u":"5000000000010001100011000110001011110000000000","v":"5000000000010001100011000101010001000000000000","w":"5000000000010001100011010110101010100000000000","x":"5000000000010001010100010001010100010000000000","y":"5000000000010001100011000110001011110000101110","z":"5000000000011111000100010001000111110000000000","0":"5011101000110011101011100110001011100000000000","1":"3010110010010010010111000000","2":"5011101000100001000100010001000111110000000000","3":"5111100000100001011100000100001111100000000000","4":"5000100011001010100101111100010000100000000000","5":"5111111000011110000010000110001011100000000000","6":"5011101000010000111101000110001011100000000000","7":"5111110000100010001000010000100001000000000000","8":"5011101000110001011101000110001011100000000000","9":"5011101000110001011110000100001011100000000000"," ":"3000000000000000000000000000",".":"1000000100",",":"2000000000001011000",":":"1001001000",";":"2000001000001011000","!":"1111110100","?":"5011101000100001000100010000000001000000000000","'":"1110000000","\"":"3101101000000000000000000000","-":"3000000000111000000000000000","+":"5000000010000100111110010000100000000000000000","×":"5000001000101010001000101010001000000000000000","/":"5000010001000010001000100001000100000000000000","(":"3001010100100100010001000000",")":"3100010001001001010100000000","%":"5110011101000010001000100001011100110000000000","&":"5011001001010100010001010110010011010000000000","≤":"5000110110010000011000001100000111110000000000","≥":"5110000011000001001101100000000111110000000000","=":"5000000000011111000001111100000000000000000000","★":"7000100000010001111111011111000111000110110110001100000000000000","☆":"7000100000101001110111100000101000100101010110001100000000000000","→":"6000000000100000010111111000010000100000000000000000000","←":"6000000001000010000111111010000001000000000000000000000","–":"5000000000000000111110000000000000000000000000","↑":"5001000111010101001000010000100000000000000000","↓":"5001000010000100101010111000100000000000000000","’":"1110000000","‘":"1110000000","“":"3101101000000000000000000000","”":"3101101000000000000000000000","—":"5000000000000000111110000000000000000000000000","·":"1000000100"};const SFB={"W":"7110001111000111100011110101111010111111111011011000000000000000","M":"7110001111101111111111110101111000111100011110001100000000000000","N":"7110001111100111111011110111111001111100011110001100000000000000","m":"8000000000000000011111110110110111101101111011011110110110000000000000000","w":"8000000000000000011000011110000111101101111011011011001100000000000000000"};
+SF['$']||(SF['$']='5'+'00100'+'01111'+'10100'+'01110'+'00101'+'11110'+'00100'+'00000'+'00000');
 const sfg=ch=>SF[ch]||SF[ch.toUpperCase()]||SF['?'];
 const textW=(s,k=1,bold)=>{let w=0;for(const ch of String(s)){const hb=bold&&SFB[ch];w+=(+(hb||sfg(ch))[0]+1+(bold&&!hb?1:0))*k}return Math.max(0,w-k)};
 function text(c,s,x,y,col,k=1,outline,bold){
@@ -2167,10 +2170,13 @@ function drawGate(c,en){
     // work in world space and map the corners, so the wash follows the road however the map is turned
     const box=(pts)=>{const P=pts.map(([x,y])=>toO(x,y)),xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.round(Math.min(...xs)),y0=Math.round(Math.min(...ys));return[x0,y0,Math.round(Math.max(...xs))-x0,Math.round(Math.max(...ys))-y0]};
     const side=(u,h)=>[[cx_+g.rx*h,cy_+g.ry*h],[cx_-g.rx*h,cy_-g.ry*h],[cx_+g.rx*h+g.ux*u,cy_+g.ry*h+g.uy*u],[cx_-g.rx*h+g.ux*u,cy_-g.ry*h+g.uy*u]];
-    const R=box(side(D,hw)),[ex,ey]=toO(cx_,cy_),[ix,iy]=toO(cx_+g.ux*D,cy_+g.uy*D);
-    const gr=c.createLinearGradient(ex,ey,ix,iy);gr.addColorStop(0,en.col+'48');gr.addColorStop(1,en.col+'00');
+    /* the colour sits on the map's own edge: slide the bar out along the lane to where the map ends, and keep the glow close to it */
+    let back=0;if(!g.door){const inMap=(x,y)=>{const[u,v]=toO(x,y);return u>=0&&v>=0&&u<=Ow&&v<=Oh};while(back<4&&inMap(cx_-g.ux*(back+.05),cy_-g.uy*(back+.05)))back+=.05}
+    const bx_=cx_-g.ux*back,by_=cy_-g.uy*back,GL=g.door?D:.9,sideB=(u,h)=>[[bx_+g.rx*h,by_+g.ry*h],[bx_-g.rx*h,by_-g.ry*h],[bx_+g.rx*h+g.ux*u,by_+g.ry*h+g.uy*u],[bx_-g.rx*h+g.ux*u,by_-g.ry*h+g.uy*u]];
+    const R=box(sideB(GL,hw)),[ex,ey]=toO(bx_,by_),[ix,iy]=toO(bx_+g.ux*GL,by_+g.uy*GL);
+    const gr=c.createLinearGradient(ex,ey,ix,iy);gr.addColorStop(0,en.col+'58');gr.addColorStop(1,en.col+'00');
     c.save();c.globalCompositeOperation='lighter';c.fillStyle=gr;c.fillRect(...R);c.restore();
-    const B=box(side(bwW,hw));c.save();c.globalAlpha=.75;c.fillStyle=en.col;c.fillRect(...B);c.restore();
+    const B=box(sideB(bwW,hw));c.save();c.globalAlpha=.75;c.fillStyle=en.col;c.fillRect(...B);c.restore();
     en.glow=[ex,ey,ix,iy];
     en.box=R;en.qy=iy<ey&&!g.door?R[1]-6:R[1]+R[3]+4;
     if(store.cb){const sk=OPU>=24?2:1,pw=9*sk,[sx,sy]=toO(g.bx+g.rx*(dsd+(g.door?-dsd/LANEW:1)*(g.door?RW/2+.45:LANEW+RW/2+.45))+g.ux*.8,g.by+g.ry*(dsd+(g.door?-dsd/LANEW:1)*(g.door?RW/2+.45:LANEW+RW/2+.45))+g.uy*.8),X=Math.round(sx-pw/2),Y=Math.round(sy-pw/2);
@@ -2481,6 +2487,7 @@ function draw(){
     const[x,y]=toO(f.x,f.y);
     if(f.burst){if(f.t<0)continue;const r=3+f.t*OPU*.9,n=Math.max(12,Math.round(r*1.4));d.globalAlpha=.5*(1-f.t);d.fillStyle=f.col;for(let k=0;k<n;k++){const a=k/n*Math.PI*2;d.fillRect(Math.round(x+Math.cos(a)*r)-1,Math.round(y+Math.sin(a)*r)-1,2,2)}d.globalAlpha=1;continue}
     if(f.ring){const yy=Math.round(y-12-f.t*10);d.fillStyle=P.ink;d.fillRect(Math.round(x)-2,yy-1,textW('+1')+4,10);text(d,'+1',x,yy,f.col)}
+    else if(f.plain){const w=textW(f.txt);text(d,f.txt,Math.round(Math.max(2,Math.min(Ow-w-2,x-w/2))),Math.round(y-12-f.t*10),f.col,1,P.ink)}
     else tagF(x,y-12-f.t*10,f.txt,f.col);
   }
   if(drag&&drag.tool!=='erase'&&drag.w.length>1){
@@ -2613,7 +2620,7 @@ $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='85';
+const BUILD='86';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
