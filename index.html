@@ -1716,7 +1716,7 @@ function update(dt){
           const to=other(e,from);
           if(WASH&&c.dest===WASH.i&&to===ends[c.dest].m){ln.splice(i,1);i--;WASH.cur=c;WASH.tm=WASH.svc*(c.truck?1.6:1);continue}
           if(to===ends[c.dest].m){ln.splice(i,1);i--;delivered+=c.truck||c.bus?2:1;trips.push((t-c.t0)/Math.max(.6,c.ideal||1));if(c===follow){if(state==='run')toast(`Your driver made ${exitName(ends[c.dest])} in ${Math.round(t-c.t0)} min, ${mphOf((t-c.t0)/Math.max(.6,c.ideal||1))} mph as the crow flies`);follow=null}
-            if(Math.floor(delivered/(S.L.endless?25:10))>bonusN){bonusN=Math.floor(delivered/(S.L.endless?25:10));bonus+=S.load;pushTxt({txt:money(S.load),x:to.x,y:to.y-.6,t:-.2,col:'#a6e36a',plain:1});const bs=$('budstat');bs.classList.remove('gain');void bs.offsetWidth;bs.classList.add('gain')}fx.push({ring:1,x:to.x,y:to.y,col:ends[c.dest].col,t:0});blip(c.dest);if(delivered>=S.goal&&state==='run'&&!keepGoing)win();continue}
+            if(S.L.endless&&Math.floor(delivered/25)>bonusN){bonusN=Math.floor(delivered/25);bonus+=S.load;pushTxt({txt:money(S.load),x:to.x,y:to.y-.6,t:-.2,col:'#a6e36a',plain:1});const bs=$('budstat');bs.classList.remove('gain');void bs.offsetWidth;bs.classList.add('gain')}fx.push({ring:1,x:to.x,y:to.y,col:ends[c.dest].col,t:0});blip(c.dest);if(delivered>=S.goal&&state==='run'&&!keepGoing)win();continue}
           const ne=pick(to,c.dest,e,c.tall?2:c.truck||c.bus);
           if(!ne){c.stuck+=dt;c.pos=Math.min(c.pos,e.len-stopAt);if(c.stuck>8){ln.splice(i,1);i--;lost++;if(state==='run'&&t-lostToast>12){lostToast=t;toast(`Got a car for ${CNAME[ends[c.dest].col]?.toLowerCase()||'one exit'} with no way through. Check the route`,'#ff3b30')}}}
           else{
@@ -2661,7 +2661,7 @@ $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='build')failSpot=null;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='93';
+const BUILD='94';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
