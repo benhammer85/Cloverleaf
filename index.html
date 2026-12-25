@@ -752,7 +752,7 @@ function rushStep(){const L=S.L;if(state!=='run')return;
     else if(ph<-.6&&rushS!==-1){rushS=-1;toast(L.surge?'Fans heading home':'Evening rush. Everyone\'s heading home','#b48cff')}}
   else if(L.endless&&t>150){const w=Math.sin(2*Math.PI*(t-150)/170);if(w>.55&&rushS!==1){rushS=1;toast('Rush hour. Getting busy everywhere','#ffc457')}else if(w<0)rushS=0}}
 const swell=()=>S.L.endless&&t>150?1+.45*Math.max(0,Math.sin(2*Math.PI*(t-150)/170)):1;
-function clearTraffic(){rushS=0;stormY=null;stormWarned=false;for(const e of edges){e.burT=0;e.bur=0}tideL=0;tideShut=false;tideWarned=false;mktShut=false;mktWarned=false;emgT=(S?.L?.emg?.first)??14;surgeT=(S?.L?.surge?.first)??14;for(const en of ends){en.burst=0;en.bt=0;/* the same cars every attempt, so a retry tests the roads, not the luck */en.rr=S?.L?.endless?null:seedR('cars'+(S?.L?.seed||'')+'|'+(S?.L?.name||'')+'|'+en.i);if(en.rr)en.tm=.3+en.rr()*2}if(FERRY)Object.assign(FERRY,{side:0,x:FERRY.s0+FD/2,v:0,st:'load',tl:0,bt:0,ride:[],go:0});boats=[];boatT=4;boatR=seedR('boats|'+(S?.L?.name||''));trains=[];trainT=3;for(const e of edges)if(e.db)for(const b of e.db){b.st=0;b.k=0;b.hold=0}
+function clearTraffic(){runTape=[];tapeT=0;tapeI=.25;replay=null;slowFail=null;rushS=0;stormY=null;stormWarned=false;for(const e of edges){e.burT=0;e.bur=0}tideL=0;tideShut=false;tideWarned=false;mktShut=false;mktWarned=false;emgT=(S?.L?.emg?.first)??14;surgeT=(S?.L?.surge?.first)??14;for(const en of ends){en.burst=0;en.bt=0;/* the same cars every attempt, so a retry tests the roads, not the luck */en.rr=S?.L?.endless?null:seedR('cars'+(S?.L?.seed||'')+'|'+(S?.L?.name||'')+'|'+en.i);if(en.rr)en.tm=.3+en.rr()*2}if(FERRY)Object.assign(FERRY,{side:0,x:FERRY.s0+FD/2,v:0,st:'load',tl:0,bt:0,ride:[],go:0});boats=[];boatT=4;boatR=seedR('boats|'+(S?.L?.name||''));trains=[];trainT=3;for(const e of edges)if(e.db)for(const b of e.db){b.st=0;b.k=0;b.hold=0}
 for(const e of edges){e.A.length=0;e.B.length=0}ends.forEach(en=>{en.q=[];en.pat=1});nodes.forEach(n=>n.busy=0)}
 function saveTile(){if(T?.endless)return;const r=tileRec(T.id);r.net=ser();store.cur=T.id;persist()}
 
@@ -1246,7 +1246,7 @@ let drag=null;
 const ptr=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cw/(r.width||cw),(e.clientY-r.top)*chh/(r.height||chh)]};
 const inTile=([x,y])=>x>=T.x0&&x<=T.x1&&y>=T.y0&&y<=T.y1;
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('pointerdown',()=>{if(intro&&!intro.out)intro.out=performance.now()/1000});
+cv.addEventListener('pointerdown',()=>{if(intro&&!intro.out)intro.out=performance.now()/1000;if(replay)skipReplay()});
 cv.addEventListener('pointerdown',e=>{
   if(!T||state==='win'||state==='fail')return;
   audioInit();cv.setPointerCapture(e.pointerId);
@@ -1408,6 +1408,22 @@ function drawTracks(){const G=g;G.setTransform(...FM);
     for(let d=0;d<=r.len;d+=.05){const[x,y,ux,uy]=riverAt(r,d),[fx,fy]=toF(x,y);G.fillStyle='#16131f';const k=Math.round(r.w*.5*PPU);G.fillRect(Math.round(fx-uy*0)-k/2,Math.round(fy)-k/2,k,k)}
     G.fillStyle='#3a2a22';for(let d=0;d<=r.len;d+=.22){const[x,y,ux,uy]=riverAt(r,d);for(let q=-.3;q<=.3;q+=.04){const[fx,fy]=toF(x-uy*q,y+ux*q);G.fillRect(Math.round(fx),Math.round(fy),1,1)}}
     G.fillStyle='#8a86a0';for(let d=0;d<=r.len;d+=.03){const[x,y,ux,uy]=riverAt(r,d);for(const q of[-.17,.17]){const[fx,fy]=toF(x-uy*q,y+ux*q);G.fillRect(Math.round(fx),Math.round(fy),1,1)}}}}
+// the win replay: the tape scrubs back to the start, then the whole run plays through in a few seconds
+const RW_BACK=.8,RW_PLAY=4.2;
+function replayFrame(now){const u=now-replay.t0;if(u<0)return null;const n=runTape.length;
+  if(u<RW_BACK)return{back:1,i:(n-1)*(1-u/RW_BACK),p:1-u/RW_BACK};
+  const p=Math.min(1,(u-RW_BACK)/RW_PLAY);return{back:0,i:(n-1)*p,p}}
+function drawReplay(now,z=0){const fr=replayFrame(now);const f=runTape[fr?Math.round(fr.i):runTape.length-1]||[];const G=g,[A,B,C,Dd,E,Fq]=FM;
+  for(const[px,py,ux,uy,col,k,zz]of f){if(zz!==z)continue;const[fx,fy]=toF(px,py),sp=k===3?ambPix(0):k===4?motoPix(col,false):k===2?busPix(col,false):carPix(col,k===1||k===5,false,k===5),
+    L=(k===1||k===5?.98:k===2?1.12:k===3?.62:k===4?.46:.56)*PPU,W=L*sp.height/sp.width,a=A*ux+C*uy,b=B*ux+Dd*uy,cc=-A*uy+C*ux,d=-B*uy+Dd*ux,ex=A*fx+C*fy+E,fy2=B*fx+Dd*fy+Fq;
+    G.setTransform(a,b,cc,d,ex,fy2);G.drawImage(sp,-L/2,-W/2,L,W)}
+  G.setTransform(...FM)}
+function replayOSD(d,now){if(!replay)return;const fr=replayFrame(now);if(!fr)return;
+  const lab=fr.back?'REWIND':'REPLAY';d.globalAlpha=.85;text(d,lab,6,Oh-14,fr.back?'#b8b2d0':'#f0ecff',1,P.ink);
+  d.fillStyle='#b8b2d0';d.globalAlpha=.5;d.fillRect(6,Oh-4,Math.round((Ow-12)*fr.p),1);
+  // a couple of tracking lines roll down the picture while it rewinds
+  if(fr.back){d.fillStyle='#f0ecff';for(let k=0;k<2;k++){const y=Math.round(((now*1.7+k*.5)%1)*Oh);d.globalAlpha=.07;d.fillRect(0,y,Ow,2);d.globalAlpha=.04;d.fillRect(0,y+3,Ow,1)}}
+  d.globalAlpha=1}
 // now and then a freight train rolls along a rail embankment, in and out of its portals. Scenery only
 let ebTrains=[],ebT=5,ebLast=0;
 function embTrack(r){const hz=r[2]-r[0]>=r[3]-r[1],wd=hz?r[3]-r[1]:r[2]-r[0],nt=wd>2.4?3:2,sp=Math.min(.62,wd*.24);
@@ -1569,7 +1585,7 @@ function ambPix(ph){const key='amb'+ph;let sp=spriteCache.get(key);if(sp)return 
     if((v===1||v===W-2)&&u>=2&&u<=8&&u!==4&&u!==5&&u!==6&&u!==7)cc='#ff4050';
     x.fillStyle=cc;x.fillRect(u,v,1,1)}
   spriteCache.set(key,sp=c);return sp}
-function failEmg(){const w='An ambulance got stuck in the backup.';if(S.L?.endless)endlessOver(null,w);else fail(null,w)}
+function failEmg(){fail(null,'An ambulance got stuck in the backup.')}
 
 // a weave: traffic joins at one end of a short stretch and splits at the other, so everyone swaps lanes in a hurry
 const WEAVE=3.2;
@@ -1686,8 +1702,13 @@ function clearAt(e,n){const k=n===e.a?'cA':'cB';if(e[k+'v']===netVer)return e[k]
   e[k]=d;e[k+'v']=netVer;return d}
 const holdT=(n,c)=>(n.slip?.12:n.cx?.95:n.rj?.12:n.round?.14:n.mg?.07:flowOf(n)[1]<2?.09:n.sig?.06+.03*n.adj.length:.2+.06*n.adj.length)*(c.truck?1.6:c.bus?1.4:1);
 function sfAt(e,from,pos){const d=from===e.a?pos:e.len-pos;const C=e.cum;let lo=0,hi=C.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(C[m]<=d)lo=m;else hi=m}return e.sf[Math.min(lo,e.sf.length-1)]}
+// the run is taped as it goes: a snapshot of every car a few times a game minute, for the replay when you win
+let runTape=[],tapeT=0,tapeI=.25,replay=null,slowFail=null;
+function snapTape(){const f=[];for(const e of edges){if(e.f===2||e.stub)continue;for(const[ln,from,sd]of lanesOf(e))for(const c of ln){const[px,py,ux,uy]=pose(c,e,from,sd*sdW(e,c));
+    f.push([px,py,ux,uy,ends[c.dest]?.col||'#888',c.emg?3:c.moto?4:c.bus?2:c.tall?5:c.truck?1:0,e.f===1?(e.z||1):0])}}
+  runTape.push(f);if(runTape.length>480){runTape=runTape.filter((_,i)=>i%2===0);tapeI*=2}}
 function update(dt){
-  t+=dt;recT+=dt;if(dirty||recT>.5)recompute();
+  t+=dt;recT+=dt;if(state==='run'){tapeT+=dt;if(tapeT>=tapeI){tapeT=0;snapTape()}}if(dirty||recT>.5)recompute();
   if(S.L?.boats){boatsStep(dt);if(state!=='run')return}
   if(S.L?.rail)trainsStep(dt);
   if(FERRY&&state==='run')ferryStep(dt);
@@ -1798,7 +1819,8 @@ function win(){
   const rec=tileRec(T.id),prevStars=rec.done?rec.stars:-1,b0=rec.best;rec.done=true;if(card&&st>=prevStars)rec.card=card;rec.stars=Math.max(rec.stars,st);rec.eff=Math.max(rec.eff,eff);
   if(tg){const b=rec.best||{};rec.best={a:Math.min(b.a??1e9,mA),r:Math.min(b.r??1e9,mC)}}saveTile();
   const opened=TILES.filter(o=>!store.tiles[o.id]?.done&&unlocked(o.id)).length;
-  clearTimeout(winT);winT=setTimeout(()=>{
+  const tapeOn=S.L&&!S.L.endless&&runTape.length>=8&&(!navigator.webdriver||window.__replayOn);if(tapeOn){snapTape();replay={t0:performance.now()/1000+.9}}
+  const showCard=()=>{replay=null;
     setHead('Job done','#ffb000');
     $('endstars').innerHTML=starHTML(0);
     const nb=(v,k)=>b0&&b0[k]!=null&&(k==='r'?mC:+v)<b0[k]?' <span class="nb">new best</span>':'';
@@ -1808,19 +1830,24 @@ function win(){
     $('endrow').innerHTML=(nx?'<button class="pri" id="enext">Next job</button>':'')+'<button id="ekeep2">Keep watching</button>'+`<button ${nx?'':'class="pri" '}id="emap">Jobs</button>`;
     setTimeout(()=>{const sp=[...$('endstars').children];sp.forEach((x,i)=>setTimeout(()=>{if(i<st){x.className='pop';tone(CH[i*2%CH.length]*2,{d:.35,v:.06,type:'triangle'})}},250+i*280))},50);
     endBtns();$('end').classList.add('on');$('end').classList.remove('strip','top');
-  },S.L?1700:700);hud();
+  };
+  clearTimeout(winT);winT=setTimeout(showCard,tapeOn?(.9+RW_BACK+RW_PLAY)*1000+500:S.L?1700:700);skipReplay=()=>{if(!replay)return;clearTimeout(winT);showCard()};hud();
 }
+let skipReplay=()=>{};
 let failHint=null;
 // the crossing that caused the jam: where the longest-waiting cars are stuck at the front of their lanes
 let failSpot=null;
 function jamSpot(){const sc=new Map();
   for(const e of edges){if(e.stub)continue;for(const[ln,st]of lanesOf(e)){const c=ln[0];if(!c||(c.stop||0)<.35)continue;const to=e.ow?e.b:other(e,st);if(to.end>=0&&!to.gate)continue;sc.set(to,(sc.get(to)||0)+(c.wt||0)+ln.length*.2)}}
   let best=null,bs=0;for(const[n,v]of sc)if(v>bs){bs=v;best=n}return best?{x:best.x,y:best.y}:null}
-function fail(en,why0){if(S.L?.endless){endlessOver(en,why0);return}
+// gridlock doesn't cut straight to the card: time slows for a beat while the city dims around the jam
+function fail(en,why0,now_){
+  if(!now_){if(slowFail)return;if(state==='run'){slowFail={t0:performance.now()/1000,en,why0,spot:jamSpot()};failSpot=slowFail.spot;return}}
+  if(S.L?.endless){endlessOver(en,why0);return}
   state='fail';paused=true;sfx.fail();cv.classList.remove('shake');void cv.offsetWidth;cv.classList.add('shake');
   setHead('Gridlock','#ff3b30');$('endstars').innerHTML='';
   const lit=nodes.some(isCross),dbj=bridges.length&&S.L.boats?.mode==='auto',rlj=xings.length>0;
-  failSpot=jamSpot();
+  failSpot=failSpot||jamSpot();
   const why=why0||(S.L.market&&mktShut?'Roadwork closed the only way through.':FERRY&&!lit&&FERRY.e.A.length+FERRY.e.B.length>=4?'The ferry couldn\'t keep up.':rlj&&!lit?'Trains kept the gates down.':dbj&&!lit?'The drawbridge kept going up.':failSpot?'This crossing is the problem.':'');
   $('endp').textContent=`${delivered} of ${S.goal} made it. ${why}`;
   /* the card moves out of the way of the jam: to the top if the jam is low on screen */
@@ -2549,7 +2576,7 @@ function draw(){
   TINTS.amberIx=tintIx.get(P.amber);
   const c=fctx,now=performance.now()/1000;
   const ground=[],fly=[];for(const e of edges)if(!e.f)ground.push(e);else if(e.f===1)fly.push(e);
-  carLights(ground);compose();c.putImageData(IMG,0,0);
+  carLights(replay?[]:ground);compose();c.putImageData(IMG,0,0);
   for(const[x,y,col,ph,L_]of waves){const s=Math.sin(now*.35+ph);if(s>.1){c.fillStyle=col;const l=Math.max(1,Math.round(L_*(s-.1)/.9)),dx=Math.round(Math.sin(now*.2+ph));c.fillRect(x+dx+Math.round((L_-l)/2),y,l,1)}}
   for(const e of edges)if(e.jam>.35&&Math.sin(now*6)>0){c.fillStyle='#ff3040';for(let d=.2;d<e.len;d+=.25){const[x0,y0]=at(e,e.a,d);const[fx,fy]=toF(x0,y0);c.fillRect(Math.round(fx),Math.round(fy),1,1)}}
   { const sz=Math.max(2,Math.round(PPU/7));
@@ -2561,10 +2588,10 @@ function draw(){
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
-  drawBusStops();drawQueues(ground);drawCars(ground);g.setTransform(...FM);drawTunnelCars();drawEmbTrains(now);drawMarket(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
+  if(replay)drawReplay(now);else{drawBusStops();drawQueues(ground);drawCars(ground);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
   if(S.L?.rail)drawTrains();
   g.restore();
-  for(let z=1;z<=3;z++)if(flyL&&flyL[z]){g.setTransform(...FM);g.drawImage(flyL[z],0,0);{const L_=fly.filter(e=>(e.z||1)===z);drawQueues(L_);drawCars(L_)}}
+  for(let z=1;z<=3;z++)if(flyL&&flyL[z]){g.setTransform(...FM);g.drawImage(flyL[z],0,0);if(replay)drawReplay(now,z);else{const L_=fly.filter(e=>(e.z||1)===z);drawQueues(L_);drawCars(L_)}}
   if(drag&&drag.tool!=='erase'&&drag.w.length>1){const pv=previewBand();if(pv){g.setTransform(...FM);g.drawImage(pv,0,0)}}
   // upright overlay
   const d=octx;d.setTransform(1,0,0,1,0,0);d.clearRect(0,0,Ow,Oh);
@@ -2591,7 +2618,7 @@ function draw(){
       for(let x=0;x<sg.w;x++){if(sg.off===(x/4|0))continue;const sh=Math.round(Math.sin(now*1.3+x*.7+sg.x)*.8);
         for(let q=0;q<L_;q+=2){const a=.22*wet*(1-q/L_);if(a<.01)break;d.globalAlpha=a;d.fillRect(sg.x+x+(q>4?sh:0),sg.y+9+q,1,1+(q>3))}}
       d.globalAlpha=1}}
-  d.drawImage(topL,0,0);
+  d.drawImage(topL,0,0);replayOSD(d,now);
   // now and then one sign's tube sputters: a letter drops out for a moment, then catches again
   signList.forEach((sg,k)=>{sg.off=-1;const per=17+k*6.3,c=Math.floor((now+k*5.1)/per),u=(now+k*5.1)-c*per;
     if(u<1.1&&h3(c,k+3)<.6){const pat=[1,0,1,1,0,1,0,0,1,0,1].map(Boolean)[Math.floor(u*10)];if(!pat)return;
@@ -2614,8 +2641,8 @@ function draw(){
   for(const s of sweeps){const e=s.e,dur=Math.min(.8,.18+e.len/30),p=(now-s.t0)/dur,col=e.f===1?P.cyan:e.f===2?'#b8b2d0':'#ffe2a8';d.fillStyle=col;
     for(let dd=0;dd<=e.len;dd+=.12){const u=dd/e.len,a=p<=1?(u<=p?Math.max(0,1-(p-u)*3):0):Math.max(0,1-(p-1)*3)*(.35);if(a<=.03)continue;const[x0,y0]=at(e,e.a,dd),[ox,oy]=toO(x0,y0);d.globalAlpha=a;d.fillRect(Math.round(ox)-1,Math.round(oy)-1,2,2)}d.globalAlpha=1}
   // gridlock: the rest of the city dims and a ring pulses on the crossing that caused it; the ring stays while you fix it
-  if(failSpot&&(state==='fail'||state==='build')){const[jx,jy]=toO(failSpot.x,failSpot.y),R=Math.max(16,OPU*1.7),ph=(now*1.6)%1;
-    if(state==='fail'){d.save();d.fillStyle='rgba(4,3,8,.62)';d.beginPath();d.rect(0,0,Ow,Oh);d.arc(jx,jy,R*1.25,0,Math.PI*2,true);d.fill('evenodd');d.restore()}
+  if(failSpot&&(state==='fail'||state==='build'||slowFail)){const[jx,jy]=toO(failSpot.x,failSpot.y),R=Math.max(16,OPU*1.7),ph=(now*1.6)%1;
+    if(state==='fail'||slowFail){d.save();d.fillStyle=`rgba(4,3,8,${slowFail?(.62*Math.min(1,(now-slowFail.t0)/1.1)).toFixed(3):.62})`;d.beginPath();d.rect(0,0,Ow,Oh);d.arc(jx,jy,R*1.25,0,Math.PI*2,true);d.fill('evenodd');d.restore()}
     for(const[r,al]of[[R,.9],[R*(1+.35*ph),.7*(1-ph)]]){const n=Math.max(20,Math.round(r*1.3));d.globalAlpha=al;d.fillStyle='#ff3b30';for(let k=0;k<n;k++){const a_=k/n*Math.PI*2;d.fillRect(Math.round(jx+Math.cos(a_)*r)-1,Math.round(jy+Math.sin(a_)*r)-1,2,2)}}d.globalAlpha=1}
   for(const f of fx){
     const[x,y]=toO(f.x,f.y);
@@ -2758,7 +2785,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='104';
+const BUILD='105';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -2973,7 +3000,8 @@ function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   // while your finger is drawing during a run, time eases down to a quarter, then eases back when you let go
   slo+=((drag&&state==='run'&&!paused?.25:1)-slo)*Math.min(1,dt*8);
-  if(T&&state==='run'&&!paused){if(slo<.98)update(dt*slo);else for(let i=0;i<speed;i++){update(dt);if(state!=='run')break}hud()}
+  if(slowFail&&state==='run'&&now/1000-slowFail.t0>1.3){const s_=slowFail;slowFail=null;fail(s_.en,s_.why0,1)}
+  if(T&&state==='run'&&!paused){if(slowFail)update(dt*.22);else if(slo<.98)update(dt*slo);else for(let i=0;i<speed;i++){update(dt);if(state!=='run')break}hud()}
   for(const f of fx)f.t+=dt*(f.ring||f.burst?1.5:.45);
   musicTick(dt);
   if(dawnOn&&dawn<1)dawn=Math.min(1,dawn+dt/2.5);
@@ -2986,7 +3014,7 @@ function start(){cbLabel();
   requestAnimationFrame(loop);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start();
-window.__game={setBz:z=>{bz=z},lifts:()=>({lifted:[...edges].filter(e=>e.f===1).length,flat:nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y])}),tuns:()=>[...edges].filter(e=>e.f===2).length,hist:()=>hist.length,setRing:(a,b)=>{TC=a;RINGR=b;ringSpeeds()},prs:()=>pairList.map(q=>[q.a,q.b,routeOK(q)]),veh:()=>{let b=0,h=0,st=0,tk=0;for(const e of edges){st+=e.bus?.length||0;for(const[ln]of lanesOf(e))for(const c of ln){if(c.bus)b++;if(c.tall)h++;if(c.truck)tk++}}return{b,h,tk,st,bus:S.bus,trucks:S.trucks,t:Math.round(t),state,delivered}},over:()=>endlessOver(ends[0]),lvl:()=>S.L,idl:()=>{let s=0,w=0;for(const en of ends)for(const d of en.out||[]){const D=ends[d]?.m;if(!D||!en.n)continue;s+=(en.w||1)*Math.hypot(D.x-en.n.x,D.y-en.n.y)/(2.4*.98);w+=en.w||1}return w?s/w:0},tg:()=>S.L.target,run:()=>{state='run';paused=false;hud()},adv:k=>{t+=k},eid:()=>ENDLESS.id,why:()=>{const r={};const L=S.L,taken=(L.gates||[]).map(([s,a])=>[s,a]);for(let k=0;k<400;k++){const sd=SIDES[k%4],len=sd==='W'||sd==='E'?TH:TW,at=2.2+Math.random()*(len-4.4);let why='ok';if(taken.some(([s,a])=>s===sd&&Math.abs(a-at)<3.4))why='taken';else{const g=levelGates({gates:[[sd,at,0]]})[0];outer:for(let a=0;a<=STUB+1.4;a+=.3)for(let b=-1.3;b<=1.3;b+=.43){const x=g.bx+g.ux*a+g.rx*b,y=g.by+g.uy*a+g.ry*b;if(waterDist(x,y)<.7){why='water';break outer}if(inRail(x,y,.7)){why='rail';break outer}if(edges.size&&nearestOnEdges(x,y,.5)){why='road';break outer}}}r[why]=(r[why]||0)+1}return JSON.stringify(r)+' gates '+JSON.stringify(L.gates)},pp:()=>{try{return[JSON.stringify(pickPair(S.L,Math.random)),nextPair,t]}catch(e){return e.message}},tm:()=>Math.round(t*10)/10,ferry:()=>{const F=FERRY;if(!F)return null;const[x,y]=at(F.e,F.e.a,F.x);return{x,y,st:F.st,side:F.side,ride:F.ride.length,qa:F.e.A.length,qb:F.e.B.length,a:[F.e.a.x,F.e.a.y],b:[F.e.b.x,F.e.b.y]}},br:()=>[...bridges,...xings].map(b=>({x:b.x,y:b.y,st:b.st,boatNear:boats.some(o=>o.ri===b.ri&&rel(o,b)>-3.5&&rel(o,b)<0)})),crosses:()=>nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y]),tune:(R,g,bu)=>{S.R=R;S.goal=g;if(bu)S.budget=bu},idOf:n=>LEVELS.findIndex(L=>L.name===n),aud:()=>[ac&&ac.state,pad.length,pairList.map(q=>q.wasOk),sfxOn,radioOn,sweeps.length,fx.filter(f=>f.burst).length],dbg:()=>({mat:(()=>{const[a,b]=toF(12,7);const i=Math.round(b)*Fw+Math.round(a);return[MAT[i],LVL[i]]})(),isl:islands().map(p=>p.length),outs:ends.map(e=>e.out),adj:ends.map(e=>e.ia?[e.ia.adj.length,e.oa.adj.length]:e.n.adj.length),E:[...edges].map(e=>[nodes.indexOf(e.a),nodes.indexOf(e.b),e.ow,e.f,Math.round(e.cost)])}),get state(){return{delivered,spent:Math.round(spent),state,t:Math.round(t),edges:edges.size,nodes:nodes.length,tile:T?.id,eff:netEff(),ends:ends.map(e=>e.ia?[e.kind,r2(e.ia.x),r2(e.ia.y),r2(e.oa.x),r2(e.oa.y)]:[e.kind,r2(e.x),r2(e.y)]),rot}},togglePlay,toS:(x,y)=>{const r=cv.getBoundingClientRect();const[a,b]=toS(x,y);return[a+r.left,b+r.top]},setTool,enter,win:()=>win(),menu,setOw:v=>{ow=v;hud()},get left(){return budgetLeft()}};
+window.__game={slow:()=>!!slowFail,setBz:z=>{bz=z},lifts:()=>({lifted:[...edges].filter(e=>e.f===1).length,flat:nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y])}),tuns:()=>[...edges].filter(e=>e.f===2).length,hist:()=>hist.length,setRing:(a,b)=>{TC=a;RINGR=b;ringSpeeds()},prs:()=>pairList.map(q=>[q.a,q.b,routeOK(q)]),veh:()=>{let b=0,h=0,st=0,tk=0;for(const e of edges){st+=e.bus?.length||0;for(const[ln]of lanesOf(e))for(const c of ln){if(c.bus)b++;if(c.tall)h++;if(c.truck)tk++}}return{b,h,tk,st,bus:S.bus,trucks:S.trucks,t:Math.round(t),state,delivered}},over:()=>endlessOver(ends[0]),lvl:()=>S.L,idl:()=>{let s=0,w=0;for(const en of ends)for(const d of en.out||[]){const D=ends[d]?.m;if(!D||!en.n)continue;s+=(en.w||1)*Math.hypot(D.x-en.n.x,D.y-en.n.y)/(2.4*.98);w+=en.w||1}return w?s/w:0},tg:()=>S.L.target,run:()=>{state='run';paused=false;hud()},adv:k=>{t+=k},eid:()=>ENDLESS.id,why:()=>{const r={};const L=S.L,taken=(L.gates||[]).map(([s,a])=>[s,a]);for(let k=0;k<400;k++){const sd=SIDES[k%4],len=sd==='W'||sd==='E'?TH:TW,at=2.2+Math.random()*(len-4.4);let why='ok';if(taken.some(([s,a])=>s===sd&&Math.abs(a-at)<3.4))why='taken';else{const g=levelGates({gates:[[sd,at,0]]})[0];outer:for(let a=0;a<=STUB+1.4;a+=.3)for(let b=-1.3;b<=1.3;b+=.43){const x=g.bx+g.ux*a+g.rx*b,y=g.by+g.uy*a+g.ry*b;if(waterDist(x,y)<.7){why='water';break outer}if(inRail(x,y,.7)){why='rail';break outer}if(edges.size&&nearestOnEdges(x,y,.5)){why='road';break outer}}}r[why]=(r[why]||0)+1}return JSON.stringify(r)+' gates '+JSON.stringify(L.gates)},pp:()=>{try{return[JSON.stringify(pickPair(S.L,Math.random)),nextPair,t]}catch(e){return e.message}},tm:()=>Math.round(t*10)/10,ferry:()=>{const F=FERRY;if(!F)return null;const[x,y]=at(F.e,F.e.a,F.x);return{x,y,st:F.st,side:F.side,ride:F.ride.length,qa:F.e.A.length,qb:F.e.B.length,a:[F.e.a.x,F.e.a.y],b:[F.e.b.x,F.e.b.y]}},br:()=>[...bridges,...xings].map(b=>({x:b.x,y:b.y,st:b.st,boatNear:boats.some(o=>o.ri===b.ri&&rel(o,b)>-3.5&&rel(o,b)<0)})),crosses:()=>nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y]),tune:(R,g,bu)=>{S.R=R;S.goal=g;if(bu)S.budget=bu},idOf:n=>LEVELS.findIndex(L=>L.name===n),aud:()=>[ac&&ac.state,pad.length,pairList.map(q=>q.wasOk),sfxOn,radioOn,sweeps.length,fx.filter(f=>f.burst).length],dbg:()=>({mat:(()=>{const[a,b]=toF(12,7);const i=Math.round(b)*Fw+Math.round(a);return[MAT[i],LVL[i]]})(),isl:islands().map(p=>p.length),outs:ends.map(e=>e.out),adj:ends.map(e=>e.ia?[e.ia.adj.length,e.oa.adj.length]:e.n.adj.length),E:[...edges].map(e=>[nodes.indexOf(e.a),nodes.indexOf(e.b),e.ow,e.f,Math.round(e.cost)])}),get state(){return{delivered,spent:Math.round(spent),state,t:Math.round(t),edges:edges.size,nodes:nodes.length,tile:T?.id,eff:netEff(),ends:ends.map(e=>e.ia?[e.kind,r2(e.ia.x),r2(e.ia.y),r2(e.oa.x),r2(e.oa.y)]:[e.kind,r2(e.x),r2(e.y)]),rot}},togglePlay,toS:(x,y)=>{const r=cv.getBoundingClientRect();const[a,b]=toS(x,y);return[a+r.left,b+r.top]},setTool,enter,win:()=>win(),menu,setOw:v=>{ow=v;hud()},get left(){return budgetLeft()}};
 }
 </script>
 </body>
