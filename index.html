@@ -2097,8 +2097,10 @@ function shield(c,x,y,col,sym,k=1,sc=col){
 let pending=null,ease=0;
 function drawEndlessLive(d,now){
   const k=OPU>=24?2:1;d.save();d.globalAlpha=1;d.setTransform(1,0,0,1,0,0);
-  for(const en of ends)if(en.grace&&en.box&&holding(en)){const[x,y,w,h]=en.box,f=Math.max(0,(en.grace-t)/en.gw),cx=x+w/2,cy=y+h/2,r=Math.max(w,h)*.9,n=32;
-    for(let q=0;q<n;q++){if(q/n>f)continue;const a=-Math.PI/2+q/n*Math.PI*2;d.fillStyle=f<.3?'#ff3040':en.col;d.fillRect(Math.round(cx+Math.cos(a)*r),Math.round(cy+Math.sin(a)*r),k,k)}}
+  // the grace timer is a half ring that opens into the map from the exit, so none of it hides past the edge
+  for(const en of ends)if(en.grace&&en.box&&holding(en)){const[x,y,w,h]=en.box,f=Math.max(0,(en.grace-t)/en.gw),gl=en.glow,n=24;
+    const cx=gl?gl[0]:x+w/2,cy=gl?gl[1]:y+h/2,r=Math.max(w,h)*.8,base=gl?Math.atan2(gl[3]-gl[1],gl[2]-gl[0]):0;
+    for(let q=0;q<=n;q++){if(q/n>f)continue;const a=base-Math.PI/2+q/n*Math.PI;d.fillStyle=f<.3?'#ff3040':en.col;d.fillRect(Math.round(cx+Math.cos(a)*r),Math.round(cy+Math.sin(a)*r),k,k)}}
   if(pending&&state==='run'){const left=Math.max(0,Math.ceil(nextPair-t)),on=true;
     for(const sp of pending){const g=levelGates({gates:[sp]})[0],Q=[[-.1,-(LANEW+RW/2)],[STUB,-(LANEW+RW/2)],[STUB,LANEW+RW/2],[-.1,LANEW+RW/2]].map(([a,b])=>toO(g.bx+g.ux*a+g.rx*b,g.by+g.uy*a+g.ry*b));
       const x0=Math.min(...Q.map(p=>p[0])),x1=Math.max(...Q.map(p=>p[0])),y0=Math.min(...Q.map(p=>p[1])),y1=Math.max(...Q.map(p=>p[1]));
@@ -2495,7 +2497,7 @@ function hud(){for(const el of document.querySelectorAll('.m .k:not(#effk)'))pxT
   $('budtick').hidden=!!EL;$('budtick').style.left=Math.max(0,Math.min(100,(tot-S.par)/tot*100))+'%';$('budstat').title=`Asphalt left. Use ${S.par} or less for the star`;
   const tg=S.L.target,m3=$('mthird');
   if(state==='build'){const ok=pairList.filter(routeOK).length;pxText($('effk'),'Routes');$('eff').textContent=`${ok}/${pairList.length}`;m3.className='m'+(ok===pairList.length?' ok':'');m3.title='Colors joined'}
-  else{const cm=commute();pxText($('effk'),'Speed');{const h=cm?`${mphOf(cm)}<small>mph</small>`:'–',el=$('eff');if(el.innerHTML!==h)el.innerHTML=h}m3.className='m'+(cm?(mphOf(cm)>=mphOf(tg.c)?' ok':' bad'):'');m3.title=`Average speed as the crow flies: straight-line distance over trip time. Target ${mphOf(tg.c)} mph or more`;}
+  else{const cm=commute();{const nar=matchMedia('(max-width:700px)').matches;pxText($('effk'),nar?'Speed, mph':'Speed');/* on a phone the unit moves up into the label so the number always fits */const h=cm?(nar?String(mphOf(cm)):`${mphOf(cm)}<small>mph</small>`):'–',el=$('eff');if(el.innerHTML!==h)el.innerHTML=h}m3.className='m'+(cm?(mphOf(cm)>=mphOf(tg.c)?' ok':' bad'):'');m3.title=`Average speed as the crow flies: straight-line distance over trip time. Target ${mphOf(tg.c)} mph or more`;}
   const pl=state!=='build'&&!paused;$('playv').textContent=state==='build'?'Start':paused?'Resume':'Pause';
   $('play').classList.toggle('ready',state==='build'&&pairList.length>0&&pairList.every(routeOK));
   const pi=$('play').querySelector('[data-ico]');if(pi.dataset.ico!==(pl?'pause':'play')){pi.dataset.ico=pl?'pause':'play';pi.innerHTML=ico(pi.dataset.ico)}
@@ -2513,7 +2515,7 @@ function forecast(){const L=S.L,ev=[],add=(w,s,c,now)=>ev.push({w,s,c,now});
       if(q>=on[0]&&q<off[0])add(MR,off[0]-q,'#ffc457',1);else if(q>=on[1]&&q<off[1])add(ER,off[1]-q,'#b48cff',1);
       else if(q<on[0])add(MR,on[0]-q,'#ffc457');else if(q<on[1])add(ER,on[1]-q,'#b48cff');else add(MR,P+on[0]-q,'#ffc457')}
     if(L.surge)add(L.rush?'Final buzzer':'Crowd',Math.max(0,surgeT),'#45e8ff');
-    if(L.endless&&nextPair>t)add('New color',nextPair-t,'#ff4fd8');}
+    if(L.endless&&nextPair>t&&!pending)add('New color',nextPair-t,'#ff4fd8');/* once the new exits show on the map, their own countdown takes over */}
   const el=$('fc');ev.sort((a,b)=>(b.now===1)-(a.now===1)||a.s-b.s);const e=ev.find(x=>x.now===1||x.s<=25);
   if(!e){if(!el.hidden)el.hidden=true;return}
   const h=e.now===1?`${e.w} <b>now</b>`:`${e.w} in <b>${Math.ceil(e.s)}s</b>`;if(el.hidden)el.hidden=false;if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;el.style.color=e.c}}
@@ -2561,7 +2563,7 @@ $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='75';
+const BUILD='76';
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
   fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!T)location.reload()}).catch(()=>{})}
 freshen();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')freshen()});
