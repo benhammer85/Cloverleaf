@@ -170,7 +170,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
   <div class="meters">
     <div class="m" title="Trips made"><span class="k">Trips</span><b id="del">0</b><div class="seg"><i id="delbar"></i></div></div>
     <div class="m" id="budstat"><span class="k">Budget</span><b id="bud">0</b><div class="seg amber"><i id="budbar"></i><u id="budtick"></u></div></div>
-    <div class="m" id="mthird"><span class="k" id="effk">Routes</span><b id="eff">0</b></div>
+    <div class="m" id="mthird" style="cursor:pointer"><span class="k" id="effk">Routes</span><b id="eff">0</b></div>
   </div>
   <div class="spacer"></div>
   <button id="sfx" class="ico" aria-pressed="true" title="Sounds (S)" aria-label="Sounds"><i data-ico="snd"></i></button>
@@ -2394,20 +2394,22 @@ function guides(d,now){
   // desire lines: who wants to reach whom; they fade once the route works
   pairList.forEach((q,i)=>{if(state!=='build')return;const ok=routeOK(q);if(q.wasOk===undefined){q.wasOk=ok;return}
     if(ok&&!q.wasOk){q.flash=now;sfx.join(i);for(const en of[ends[q.a],ends[q.b]])for(const o of[0,1]){const[x,y]=laneEnd(en,o);fx.push({burst:1,x,y,col:en.col,t:-o*.15})}}
-    else if(!ok&&q.wasOk)sfx.unjoin();q.wasOk=ok});
+    else if(!ok&&q.wasOk){sfx.unjoin();q.hl=now}q.wasOk=ok});
   // a newly joined route: a spark races along its desire line, then the line fades
   // desire lines stay hidden: a faint hint only when Start finds a pair still unjoined
   for(const q of pairList){const ok=state!=='build'||routeOK(q),want=!ok&&q.hl&&now-q.hl<2.6;q.fade+=((want?1:0)-q.fade)*.15;if(q.fade<.03)continue;
     const A=ends[q.a],B=ends[q.b],mouth=E=>E.gt?[E.gt.bx+E.gt.ux*STUB,E.gt.by+E.gt.uy*STUB]:[E.x,E.y],f=bez(mouth(A),mouth(B));
     let L=0,pr=f(0);for(let k=1;k<=40;k++){const p=f(k/40);L+=Math.hypot(p[0]-pr[0],p[1]-pr[1]);pr=p}
-    const n=Math.max(8,Math.round(L/.42)),off=(now*.6)%1,sz=2;d.globalAlpha=.18*q.fade;d.fillStyle=A.col;
+    const n=Math.max(8,Math.round(L/.42)),off=(now*.6)%1,sz=2;d.globalAlpha=.4*q.fade;d.fillStyle=A.col;
     for(let k=0;k<n;k++){const[x,y]=toO(...f((k+off)/n));d.fillRect(Math.round(x)-sz/2,Math.round(y)-sz/2,sz,sz)}
     d.globalAlpha=1}
   // an exit that still needs a road: its colour wash shines brighter until the route is joined
   {const lit=new Set();for(const q of pairList)if(!routeOK(q))for(const en of[ends[q.a],ends[q.b]])if(en?.box&&en.gt?.lane)lit.add(en);
     d.save();d.globalCompositeOperation='lighter';
+    const hid=new Set();if(state==='build')for(const q of pairList)if(!routeOK(q)){const E2=[ends[q.a],ends[q.b]];if(E2.every(en=>en?.ia&&en.ia.adj.length>=2&&en.oa.adj.length>=2))E2.forEach(en=>hid.add(en))}
+    const pul=Math.round(0x40+0x50*(.5+.5*Math.sin(now*4))).toString(16);
     for(const en of lit){if(!en.glow)continue;const[x,y,w,h]=en.box,[ex,ey,ix,iy]=en.glow,gr=d.createLinearGradient(ex,ey,ix,iy);
-      gr.addColorStop(0,en.col+'60');gr.addColorStop(1,en.col+'00');d.fillStyle=gr;d.fillRect(x,y,w,h)}
+      gr.addColorStop(0,en.col+(hid.has(en)?pul:'60'));gr.addColorStop(1,en.col+'00');d.fillStyle=gr;d.fillRect(x,y,w,h)}
     d.restore()}
   // an unjoined pair: a soft arrow on each open lane; the road's wash carries the color
   if(state==='build')for(const q of pairList){if(routeOK(q))continue;const pu=.5;
@@ -2617,7 +2619,7 @@ function hud(){for(const el of document.querySelectorAll('.m .k:not(#effk)'))pxT
   // the tick is the target: keep the bar to its right for the asphalt star
   $('budtick').hidden=!!EL;$('budtick').style.left=Math.max(0,Math.min(100,(tot-S.par)/tot*100))+'%';$('budstat').title=`Budget left. Spend ${money(S.par)} or less for the star`;
   const tg=S.L.target,m3=$('mthird');
-  if(state==='build'){const ok=pairList.filter(routeOK).length;pxText($('effk'),'Routes');$('eff').textContent=`${ok}/${pairList.length}`;m3.className='m'+(ok===pairList.length?' ok':'');m3.title='Colors joined'}
+  if(state==='build'){const ok=pairList.filter(routeOK).length;pxText($('effk'),'Routes');$('eff').textContent=`${ok}/${pairList.length}`;m3.className='m'+(ok===pairList.length?' ok':'');m3.title='Tap to see which routes are missing'}
   else{const cm=commute();{const nar=matchMedia('(max-width:700px)').matches;pxText($('effk'),nar?'Speed, mph':'Speed');/* on a phone the unit moves up into the label so the number always fits */const h=cm?(nar?String(mphOf(cm)):`${mphOf(cm)}<small>mph</small>`):'–',el=$('eff');if(el.innerHTML!==h)el.innerHTML=h}m3.className='m'+(cm?(mphOf(cm)>=mphOf(tg.c)?' ok':' bad'):'');m3.title=`Average speed as the crow flies: straight-line distance over trip time. Target ${mphOf(tg.c)} mph or more`;}
   const pl=state!=='build'&&!paused;$('playv').textContent=state==='build'?'Start':paused?'Resume':'Pause';
   $('play').classList.toggle('ready',state==='build'&&pairList.length>0&&pairList.every(routeOK));
@@ -2681,10 +2683,13 @@ $('undo').onclick=undo;
 $('clear').onclick=clearRoads;
 $('follow').onclick=()=>{following=!following;follow=null;$('follow').setAttribute('aria-pressed',following);if(following&&state==='build')toast('Press Start, then watch one commuter\'s trip')};
 $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
-function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='build')failSpot=null;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
+/* the routes not joined yet: show their hint lines and name them. Used by Start and by tapping Routes */
+function showOpen(){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return true}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return true}return false}
+function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='build')failSpot=null;audioInit();if(state==='build'&&S.L&&showOpen())return;if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
+$('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='97';
+const BUILD='98';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
