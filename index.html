@@ -737,7 +737,7 @@ function rushStep(){const L=S.L;if(state!=='run')return;
     else if(ph<-.6&&rushS!==-1){rushS=-1;toast(L.surge?'Fans heading home':'Evening rush. Everyone\'s heading home','#b48cff')}}
   else if(L.endless&&t>150){const w=Math.sin(2*Math.PI*(t-150)/170);if(w>.55&&rushS!==1){rushS=1;toast('Rush hour. Getting busy everywhere','#ffc457')}else if(w<0)rushS=0}}
 const swell=()=>S.L.endless&&t>150?1+.45*Math.max(0,Math.sin(2*Math.PI*(t-150)/170)):1;
-function clearTraffic(){rushS=0;stormY=null;stormWarned=false;for(const e of edges){e.burT=0;e.bur=0}tideL=0;tideShut=false;tideWarned=false;mktShut=false;mktWarned=false;emgT=(S?.L?.emg?.first)??14;surgeT=(S?.L?.surge?.first)??14;for(const en of ends){en.burst=0;en.bt=0}if(FERRY)Object.assign(FERRY,{side:0,x:FERRY.s0+FD/2,v:0,st:'load',tl:0,bt:0,ride:[],go:0});boats=[];boatT=4;trains=[];trainT=3;for(const e of edges)if(e.db)for(const b of e.db){b.st=0;b.k=0;b.hold=0}
+function clearTraffic(){rushS=0;stormY=null;stormWarned=false;for(const e of edges){e.burT=0;e.bur=0}tideL=0;tideShut=false;tideWarned=false;mktShut=false;mktWarned=false;emgT=(S?.L?.emg?.first)??14;surgeT=(S?.L?.surge?.first)??14;for(const en of ends){en.burst=0;en.bt=0}if(FERRY)Object.assign(FERRY,{side:0,x:FERRY.s0+FD/2,v:0,st:'load',tl:0,bt:0,ride:[],go:0});boats=[];boatT=4;boatR=seedR('boats|'+(S?.L?.name||''));trains=[];trainT=3;for(const e of edges)if(e.db)for(const b of e.db){b.st=0;b.k=0;b.hold=0}
 for(const e of edges){e.A.length=0;e.B.length=0}ends.forEach(en=>{en.q=[];en.pat=1});nodes.forEach(n=>n.busy=0)}
 function saveTile(){if(T?.endless)return;const r=tileRec(T.id);r.net=ser();store.cur=T.id;persist()}
 
@@ -1264,6 +1264,9 @@ function hpop(h){const top=h[0],last=h.pop();if(h.length){h[0]=last;let i=0;for(
 /* ================= rivers, boats and drawbridges ================= */
 // a ground road across a river with boats on it is a drawbridge: it lifts to let boats through, and cars wait
 let boats=[],boatT=4,bridges=[],xings=[],trains=[],trainT=3;
+// boats follow the same timetable on every attempt at a stop, so a good layout scores the same each time
+const seedR=k=>{let a=0;for(const ch of String(k))a=Math.imul(a^ch.charCodeAt(0),2654435761)>>>0;return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}};
+let boatR=Math.random;
 const BOATW=16;// how long a boat will wait at a closed bridge on a stop where you run the bridge
 function riverAt(r,d){const C=r.cum;let lo=0,hi=C.length-1;d=Math.max(0,Math.min(r.len,d));while(hi-lo>1){const m=(lo+hi)>>1;if(C[m]<=d)lo=m;else hi=m}
   const a=r.s[lo],b=r.s[hi],u=(d-C[lo])/((C[hi]-C[lo])||1);let ux=b[0]-a[0],uy=b[1]-a[1];const l=Math.hypot(ux,uy)||1;return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,ux/l,uy/l]}
@@ -1288,7 +1291,8 @@ const dpos=o=>o.dir>0?o.u:WORLD.rivers[o.ri].len-o.u,rel=(o,b)=>o.u-(o.dir>0?b.r
 const deckShut=(e,from)=>e.db?.some(b=>b.st&&(from===e.a?b.s0:e.len-b.s1)<.9);
 function boatsStep(dt){
   const B=S.L.boats;if(!B||!WORLD.rivers.length)return;const man=B.mode==='manual';
-  boatT-=dt;if(boatT<=0){boatT=B.every*(.9+Math.random()*.2);const ri=Math.random()*WORLD.rivers.length|0,dir=B.both&&Math.random()<.5?-1:1;if(!boats.some(o=>o.ri===ri&&o.dir===dir&&o.u<1.6))boats.push({ri,dir,u:0,v:0,wait:0,col:['#e9e1cf','#ffb000','#45e8ff'][Math.random()*3|0]})}
+  // the timetable starts when you press Start, not while you plan
+  if(state==='run')boatT-=dt;if(boatT<=0){boatT=B.every*(.9+boatR()*.2);const ri=boatR()*WORLD.rivers.length|0,dir=B.both&&boatR()<.5?-1:1;if(!boats.some(o=>o.ri===ri&&o.dir===dir&&o.u<1.6))boats.push({ri,dir,u:0,v:0,wait:0,col:['#e9e1cf','#ffb000','#45e8ff'][boatR()*3|0]})}
   for(const b of bridges){
     const near=boats.some(o=>o.ri===b.ri&&rel(o,b)>-(man?6:3.2)&&rel(o,b)<1.1),under=boats.some(o=>o.ri===b.ri&&rel(o,b)>-1.4&&rel(o,b)<1.1);
     if(b.st===0&&!man&&near)b.st=1;
@@ -2557,7 +2561,7 @@ $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='74';
+const BUILD='75';
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
   fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!T)location.reload()}).catch(()=>{})}
 freshen();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')freshen()});
