@@ -1500,6 +1500,11 @@ const boxRoom=(ln,c,e,n)=>{const l=tail(ln);return!l||l.pos>clearAt(e,n)+l.ln/2+
 const clearBox=(ln,c)=>{const l=tail(ln);return!l||l.pos>RW/2+l.ln/2+c.ln/2+(c.gap||GAP)};
 const ringBusy=n=>n.adj.some(e=>e.ring&&e.b===n&&[...e.A,...e.B].some(c=>c.pos>e.len-.7));
 const STOPW=.5;
+// heavy trucks labour up an overpass ramp and out of a tunnel, and keep it slow underground
+const onLevel=(n,e)=>n.adj.some(f=>f!==e&&f.f===e.f);
+function grade(e,from,pos){const to=other(e,from),R=1.1;
+  if(e.f===1)return pos<R&&!onLevel(from,e)?.45+.2*pos/R:1;
+  if(e.f===2)return pos>e.len-R&&!onLevel(to,e)?.45:.7;return 1}
 // a left turn at a plain crossing cuts across the oncoming lane, so it waits for a gap
 function leftTurn(e,from,ne,to){const u=at(e,from,e.len),v=at(ne,to,Math.min(.6,ne.len));return u[2]*v[2]+u[3]*v[3]<.8&&u[2]*v[3]-u[3]*v[2]<-.3}
 function oncoming(to,e,c){const u=at(e,to,.3);
@@ -1554,7 +1559,7 @@ function update(dt){
       for(let i=0;i<ln.length;i++){
         const c=ln[i];if(c.f===frame)continue;c.f=frame;
         if(c.vis>0)c.vis=Math.max(0,c.vis-Math.max(c.sp,.5)*dt*.7);
-        const v=c.v*(c.vk||1)*(e.f===1?1.2:1)*(e.wv||1)*sfAt(e,from,c.pos);
+        const v=c.v*(c.vk||1)*(e.f===1?1.2:1)*(e.wv||1)*sfAt(e,from,c.pos)*(c.truck&&e.f?grade(e,from,c.pos):1);
         const lim=Math.min(leadLim(e,ln,i,c,e.icy?ICEGAP:c.gap||GAP),deckStop(e,from,c),ferryStop(e,from,c));
         const before=c.pos;
         // drivers ease off as the gap closes, and pull away a beat late: stop-and-go waves
