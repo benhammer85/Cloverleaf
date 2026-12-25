@@ -395,7 +395,9 @@ LEVELS.forEach((L,i)=>{const m=.35,b=L.box||L.frame;TILES.push({id:i,c:i,r:0,x0:
 /* ================= endless: one city that keeps growing until it jams ================= */
 const ENDLESS={id:TILES.length,c:TILES.length,r:0,x0:0,y0:0,x1:TW,y1:TH,name:'Endless',k:TILES.length,d:TILES.length,L:null,endless:true};TILES.push(ENDLESS);
 const DAILY={id:TILES.length,c:TILES.length,r:0,x0:0,y0:0,x1:TW,y1:TH,name:'Daily',k:TILES.length,d:TILES.length,L:null,endless:true,daily:true};TILES.push(DAILY);
-const ENDLESS_OPEN=()=>!!store.tiles[4]?.done;// after the last lesson
+// testing build: every stop and Endless open from the start (set to false for release)
+const OPEN_ALL=true;
+const ENDLESS_OPEN=()=>OPEN_ALL||!!store.tiles[4]?.done;// after the last lesson
 // the daily city: the same streets for everyone on the same date
 const today=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const dayCode=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
@@ -529,7 +531,7 @@ const RENAMED={'All to All':'Four Corners','One Big Flow':'Main Drag','Level Cro
   store.order=NAMES;try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
 const tileRec=id=>store.tiles[id]||(store.tiles[id]={net:null,stars:0,eff:0,done:false});
-const unlocked=id=>!!TILES[id]&&(id===0||!!store.tiles[id-1]?.done||!!store.tiles[id]?.done);
+const unlocked=id=>!!TILES[id]&&(OPEN_ALL||id===0||!!store.tiles[id-1]?.done||!!store.tiles[id]?.done);
 
 let distsT=[],hasLim=false,distsH=[],hasTun=false;
 // tall trucks: too high for a tunnel
@@ -952,8 +954,26 @@ function islands(){
 function demoCount(fl){let n=0;const m=RW/2+.05;for(const b of blockVis){if(b.deco)continue;const x0=b.x-m,y0=b.y-m,x1=b.x+b.w+m,y1=b.y+b.h+m;for(let k=0;k<fl.length;k+=2)if(fl[k]>x0&&fl[k]<x1&&fl[k+1]>y0&&fl[k+1]<y1){n++;break}}return n}
 const roadCost=(fl,mode)=>analyze(fl,mode,bz).cost+(mode?0:demoCount(fl)*DEMO);
 let forceSnap=null;
+// on no-intersection stops a shaky finger shouldn't be refused: when a road starts or ends on a
+// road at a steep angle, slide the join along that road until the angle is gentle
+function easeJoins(raw){
+  const near=(x,y)=>{let best=null;for(const e of edges){if(e.f||e.stub||e.ring)continue;const P=e.pts;
+      for(let k=0;k<P.length-2;k+=2){const ax=P[k],ay=P[k+1],dx=P[k+2]-ax,dy=P[k+3]-ay,L=dx*dx+dy*dy||1,u=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L)),d=Math.hypot(x-ax-u*dx,y-ay-u*dy);
+        if(d<RW*.6&&(!best||d<best.d)){const l=Math.sqrt(L);best={d,e,x:ax+u*dx,y:ay+u*dy,tx:dx/l,ty:dy/l}}}}return best};
+  const along=(P,dist)=>{let acc=0;for(let i=1;i<P.length;i++){const l=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(acc+l>=dist)return i;acc+=l}return P.length-1};
+  const fix=(P,sgn)=>{let h=near(...P[0]);if(!h)return P;const atExit=!!exitAt(...P[0]);
+    // a stroke that runs along the road before peeling off joins where it peels off, not twice
+    const ang=(px,py,Q)=>{const vx=Q[0]-px,vy=Q[1]-py,m=Math.hypot(vx,vy)||1;return Math.acos(Math.max(-1,Math.min(1,(vx*h.tx+vy*h.ty)*sgn/m)))};
+    const i0=along(P,.9);if(ang(h.x,h.y,P[i0])<.5)return P;
+    // first try straightening the start: aim further down the stroke
+    for(const dist of[1.2,1.5,1.8,2.2,2.6,3.0]){const i=along(P,dist);if(i>=P.length-1)break;if(ang(P[0][0],P[0][1],P[i])<.5)return[P[0]].concat(P.slice(i))}
+    // then slide the join back along the road it leaves (not at an exit, which can't move)
+    if(!atExit)for(let d=.3;d<=1.8;d+=.15){const px=h.x-h.tx*d*sgn,py=h.y-h.ty*d*sgn,g=near(px,py);if(!g||g.e!==h.e&&Math.hypot(g.tx-h.tx,g.ty-h.ty)>.3)break;if(ang(px,py,P[i0])<.5)return[[px,py]].concat(P.slice(i0))}
+    return P};
+  let P=raw.map(p=>[p[0],p[1]]);P=fix(P,1);P=fix(P.slice().reverse(),-1).reverse();return P}
 function commitRoad(raw,mode){
   if(raw.length<2)return;
+  if(S.rules?.noJ&&!mode&&!loopOf(raw))raw=easeJoins(raw);
   if(!mode&&loopOf(raw))return commitRoad0(raw,mode);
   const p0=raw[0],p1=raw[raw.length-1],eA=exitAt(...p0),eB=exitAt(...p1);
   if(!eA&&!eB)return commitRoad0(raw,mode);
@@ -2093,13 +2113,16 @@ function drawGate(c,en){
   if(window.__mark!=='badge'){
     // the exit's colour as a faint wash on its own road, fading in from the map edge (or the building's wall);
     // symbols only in colour-blind mode
-    const dsd=g.door?(g.door==='in'?-1:1)*LANEW:0,[ex,ey]=toO(g.bx+g.rx*dsd,g.by+g.ry*dsd),hw=(g.door?RW/2+.04:LANEW+RW/2)*OPU,D=(g.door?STUB*.8:1.6)*OPU,[ix,iy]=[ex+g.ux*D,ey+g.uy*D];
+    const dsd=g.door?(g.door==='in'?-1:1)*LANEW:0,cx_=g.bx+g.rx*dsd,cy_=g.by+g.ry*dsd,hw=g.door?RW/2+.04:LANEW+RW/2,D=g.door?STUB*.8:1.6,bwW=Math.max(2,Math.round(OPU*.07))/OPU;
+    // work in world space and map the corners, so the wash follows the road however the map is turned
+    const box=(pts)=>{const P=pts.map(([x,y])=>toO(x,y)),xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.round(Math.min(...xs)),y0=Math.round(Math.min(...ys));return[x0,y0,Math.round(Math.max(...xs))-x0,Math.round(Math.max(...ys))-y0]};
+    const side=(u,h)=>[[cx_+g.rx*h,cy_+g.ry*h],[cx_-g.rx*h,cy_-g.ry*h],[cx_+g.rx*h+g.ux*u,cy_+g.ry*h+g.uy*u],[cx_-g.rx*h+g.ux*u,cy_-g.ry*h+g.uy*u]];
+    const R=box(side(D,hw)),[ex,ey]=toO(cx_,cy_),[ix,iy]=toO(cx_+g.ux*D,cy_+g.uy*D);
     const gr=c.createLinearGradient(ex,ey,ix,iy);gr.addColorStop(0,en.col+'48');gr.addColorStop(1,en.col+'00');
-    const R=g.ux?[Math.round(Math.min(ex,ix)),Math.round(ey-hw),Math.round(D),Math.round(hw*2)]:[Math.round(ex-hw),Math.round(Math.min(ey,iy)),Math.round(hw*2),Math.round(D)];
     c.save();c.globalCompositeOperation='lighter';c.fillStyle=gr;c.fillRect(...R);c.restore();
-    const bw=Math.max(2,Math.round(OPU*.07));c.save();c.globalAlpha=.75;c.fillStyle=en.col;
-    if(g.ux)c.fillRect(Math.round(ex-(g.ux>0?0:bw)),R[1],bw,R[3]);else c.fillRect(R[0],Math.round(ey-(g.uy>0?0:bw)),R[2],bw);c.restore();
-    en.box=R;en.qy=g.uy<0&&!g.door?R[1]-6:R[1]+R[3]+4;
+    const B=box(side(bwW,hw));c.save();c.globalAlpha=.75;c.fillStyle=en.col;c.fillRect(...B);c.restore();
+    en.glow=[ex,ey,ix,iy];
+    en.box=R;en.qy=iy<ey&&!g.door?R[1]-6:R[1]+R[3]+4;
     if(store.cb){const sk=OPU>=24?2:1,pw=9*sk,[sx,sy]=toO(g.bx+g.rx*(dsd+(g.door?-dsd/LANEW:1)*(g.door?RW/2+.45:LANEW+RW/2+.45))+g.ux*.8,g.by+g.ry*(dsd+(g.door?-dsd/LANEW:1)*(g.door?RW/2+.45:LANEW+RW/2+.45))+g.uy*.8),X=Math.round(sx-pw/2),Y=Math.round(sy-pw/2);
       c.fillStyle='#120e22';c.fillRect(X,Y,pw,pw);c.fillStyle='#f0ecff';
       (SYMS[(en.sym??0)%SYMS.length]||SYMS[0]).forEach((row,j)=>{for(let i=0;i<5;i++)if(row[i]==='#')c.fillRect(X+(2+i)*sk,Y+(2+j)*sk,sk,sk)});
@@ -2251,8 +2274,7 @@ function guides(d,now){
   // an exit that still needs a road: its colour wash shines brighter until the route is joined
   {const lit=new Set();for(const q of pairList)if(!routeOK(q))for(const en of[ends[q.a],ends[q.b]])if(en?.box&&en.gt?.lane)lit.add(en);
     d.save();d.globalCompositeOperation='lighter';
-    for(const en of lit){const g=en.gt,[x,y,w,h]=en.box,ex=g.ux>0?x:g.ux<0?x+w:0,ey=g.uy>0?y:g.uy<0?y+h:0,
-      gr=g.ux?d.createLinearGradient(ex,0,ex+g.ux*w,0):d.createLinearGradient(0,ey,0,ey+g.uy*h);
+    for(const en of lit){if(!en.glow)continue;const[x,y,w,h]=en.box,[ex,ey,ix,iy]=en.glow,gr=d.createLinearGradient(ex,ey,ix,iy);
       gr.addColorStop(0,en.col+'60');gr.addColorStop(1,en.col+'00');d.fillStyle=gr;d.fillRect(x,y,w,h)}
     d.restore()}
   // an unjoined pair: a soft arrow on each open lane; the road's wash carries the color
