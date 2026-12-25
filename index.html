@@ -185,7 +185,6 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
     <button data-tool="erase" title="Erase (4)"><i data-ico="erase"></i><span class="lab">Erase</span></button>
   </div>
   <div class="grp">
-    <button id="ow" aria-pressed="false" title="One-way (O): traffic follows the direction you draw"><i data-ico="ow"></i><span class="lab">One-way</span></button>
     <button id="undo" title="Undo (Z)"><i data-ico="undo"></i><span class="lab">Undo</span></button>
     <button id="clear" title="Clear all roads (Undo brings them back)"><i data-ico="clear"></i><span class="lab">Clear</span></button>
     <button id="follow" aria-pressed="false" title="Follow one driver (F)"><i data-ico="follow"></i><span class="lab">Follow</span></button>
@@ -1528,8 +1527,8 @@ const DWELL=2.2;
 function busStop(c,e,from){
   if(c.be!==e){c.be=e;c.bsAt=null;
     if(e.len>=2&&!e.f&&!e.stub&&!e.ring&&!e.old){const S_=(e.bus||=[]),have=S_.find(q=>q.from===from);
-      const s0=ends[c.src]?.n,d0=ends[c.dest]?.m,far=s0&&d0?Math.hypot(from.x-s0.x,from.y-s0.y)/(Math.hypot(d0.x-s0.x,d0.y-s0.y)||1):0;
-      if(have)c.bsAt=have.d;else if(far>=.3&&c.pos<.5){const q={from,d:Math.max(1,e.len*.5)};S_.push(q);c.bsAt=q.d}}}
+      const s0=ends[c.src]?.n,d0=ends[c.dest]?.m,far=s0&&d0?(Math.hypot(from.x-s0.x,from.y-s0.y)+e.len*.5)/(Math.hypot(d0.x-s0.x,d0.y-s0.y)||1):0;
+      if(have)c.bsAt=have.d;else if(far>=.3&&far<=.85&&c.pos<.5){const q={from,d:Math.max(1,e.len*.5)};S_.push(q);c.bsAt=q.d}}}
   return c.bsAt}
 // heavy trucks labour up an overpass ramp and out of a tunnel, and keep it slow underground
 const onLevel=(n,e)=>n.adj.some(f=>f!==e&&f.f===e.f);
@@ -1640,7 +1639,7 @@ function enter(id){
   document.querySelector('[data-tool=fly]').hidden=true;trayClose();if(!S.fly&&tool==='fly')setTool('road');bz=Math.min(bz,Math.max(1,S.fly||1));bridgeLabel();
   document.querySelector('[data-tool=tun]').hidden=true;if(!S.tun&&tool==='tun')setTool('road');if((!S.L.gravel&&tool==='grav')||(!wideOK()&&tool==='wide'))setTool('road');else setTool(tool);
   intro={t0:performance.now()/1000};
-  $('ow').hidden=$('follow').hidden=!!S.L.teach;
+  $('follow').hidden=!!S.L.teach;
   const cv_=$('cv');cv_.style.animation='none';void cv_.offsetWidth;cv_.style.animation='';
   $('lvl').textContent=T.daily?'Daily · '+dayName():T.name;
   $('menu').classList.remove('on');$('end').classList.remove('on');
@@ -2015,12 +2014,12 @@ function chips(c,en,cx,y){
 }
 const overlap=r=>taken.reduce((a,q)=>a+Math.max(0,Math.min(r[0]+r[2],q[0]+q[2])-Math.max(r[0],q[0]))*Math.max(0,Math.min(r[1]+r[3],q[1]+q[3])-Math.max(r[1],q[1])),0);
 // road signs on the map say the rules where they apply, so the stop text can stay short
-function signPlate(tc,txt,x,y,ux,uy,bg,fg){const w=textW(txt)+6,h=13;
+function signPlate(tc,txt,x,y,ux,uy,bg,fg){const w=tinyW(txt)+6,h=11;
   for(const[m,qx,qy]of!ux&&!uy?[[0,0,0],[.7,0,1],[.7,0,-1],[1.4,0,1],[1.4,0,-1]]:[[1,ux,uy],[1.6,ux,uy],[1,-uy,ux],[1,uy,-ux],[2.3,ux,uy],[1.7,-uy,ux],[1.7,uy,-ux]]){const[cx,cy]=toO(x+qx*m,y+qy*m),r=[Math.round(cx-w/2),Math.round(cy-h/2),w,h];
     if(r[0]<1||r[1]<1||r[0]+w>Ow-1||r[1]+h>Oh-1||clash(r))continue;taken.push([r[0]-1,r[1]-1,w+2,h+2]);
     // a reflective plate: dark edge, a thin border line inside, the words in the sign face
     tc.fillStyle='#05040a';tc.fillRect(r[0]-1,r[1]-1,w+2,h+2);tc.fillStyle=fg;tc.fillRect(r[0],r[1],w,h);tc.fillStyle=bg;tc.fillRect(r[0]+1,r[1]+1,w-2,h-2);
-    text(tc,txt,r[0]+3,r[1]+3,fg,1);return}}
+    tiny(tc,txt,r[0]+3,r[1]+3,fg,1);return}}
 // the no-left-turn sign: a white square, a black arrow turning left, a red ring and slash over it
 function noLeftSign(tc,x,y){const N=13,[cx,cy]=toO(x,y),X=Math.round(cx-N/2),Y=Math.round(cy-N/2),r=[X-1,Y-1,N+2,N+2];if(clash(r))return;taken.push(r);
   tc.fillStyle='#05040a';tc.fillRect(X-1,Y-1,N+2,N+2);tc.fillStyle='#f0ecff';tc.fillRect(X,Y,N,N);
@@ -2378,7 +2377,6 @@ function hud(){for(const el of document.querySelectorAll('.m .k:not(#effk)'))pxT
   $('bud').textContent=al;$('budbar').style.width=Math.min(100,al/tot*100)+'%';
   // the tick is the target: keep the bar to its right for the asphalt star
   $('budtick').hidden=!!EL;$('budtick').style.left=Math.max(0,Math.min(100,(tot-S.par)/tot*100))+'%';$('budstat').title=`Asphalt left. Use ${S.par} or less for the star`;
-  $('ow').setAttribute('aria-pressed',ow);
   const tg=S.L.target,m3=$('mthird');
   if(state==='build'){const ok=pairList.filter(routeOK).length;pxText($('effk'),'Routes');$('eff').textContent=`${ok}/${pairList.length}`;m3.className='m'+(ok===pairList.length?' ok':'');m3.title='Colors joined'}
   else{const cm=commute();pxText($('effk'),'Commute');$('eff').textContent=cm?cm.toFixed(1)+'×':'–';m3.className='m'+(cm?(Math.round(cm*10)/10<=tg.c?' ok':' bad'):'');m3.title=`Average trip time compared with driving straight there. Target ${tg.c.toFixed(1)}×`;}
@@ -2441,7 +2439,6 @@ function bridgeLabel(){const b=document.querySelector('[data-tool=fly]');b.query
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const x=b.dataset.tool;if(x==='road')roadTap();else{if(x==='fly')bz=Math.max(1,bz);setTool(x)}});
 $('undo').onclick=undo;
 $('clear').onclick=clearRoads;
-$('ow').onclick=()=>{ow=!ow;hud();toast(ow?'One-way: traffic follows the direction you draw':'Two-way roads')};
 $('follow').onclick=()=>{following=!following;follow=null;$('follow').setAttribute('aria-pressed',following);if(following&&state==='build')toast('Press Start, then watch one commuter\'s trip')};
 $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 function togglePlay(){if(!T||state==='win'||state==='fail')return;audioInit();if(state==='build'&&S.L){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':'Trucks can\'t use the red-sign roads. Find them another way');return}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return}}if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
@@ -2484,6 +2481,9 @@ function thumb(cv_,L,rec){
   for(const r of L.rails||[]){const P_=catmull(r.p,12);c.strokeStyle='#8a86a0';c.lineWidth=.25;c.setLineDash([.25,.18]);c.beginPath();P_.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();c.setLineDash([])}
   for(const r of L.rivers||[]){const P_=catmull(r.p,12);c.strokeStyle='#1d3a78';c.lineWidth=r.w;c.lineCap='round';c.lineJoin='round';c.beginPath();P_.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()}
   c.fillStyle='#24574c';for(const[cx,cy,r]of L.islands||[]){blobPath(c,cx,cy,r,r,0);c.fill()}
+  c.fillStyle='#3c6296';for(const[cx,cy,rx,ry]of L.ice||[]){blobPath(c,cx,cy,rx,ry,0);c.fill()}
+  // a prebuilt freeway between its two gates
+  if(L.mway){const G=levelGates(L),seen=new Set();for(const[i,j]of L.mway){const k=Math.min(i,j)+'-'+Math.max(i,j);if(seen.has(k)||!G[i]||!G[j])continue;seen.add(k);c.strokeStyle='#8a80b0';c.lineWidth=.9;c.beginPath();c.moveTo(G[i].bx,G[i].by);c.lineTo(G[j].bx,G[j].by);c.stroke()}}
   c.fillStyle='#625a8a';for(const r of L.rocks||[]){rockPath(c,r);c.fill()}
   c.fillStyle='#3a2f52';for(const[a,b,cc,d]of L.city||[])c.fillRect(a+.08,b+.08,cc-a-.16,d-b-.16)
   if(L.box){c.strokeStyle='#45e8ff';c.lineWidth=.15;c.setLineDash([.4,.4]);c.strokeRect(L.box[0],L.box[1],L.box[2]-L.box[0],L.box[3]-L.box[1]);c.setLineDash([])}
@@ -2541,7 +2541,6 @@ addEventListener('keydown',e=>{
   if(e.key===' '){e.preventDefault();togglePlay()}
   else if(e.key==='z'||e.key==='Z')undo();
   else if('1234'.includes(e.key)){const x=['road','fly','tun','erase'][+e.key-1];if((x!=='fly'||S?.fly)&&(x!=='tun'||S?.tun))document.querySelector(`[data-tool=${x}]`).click()}
-  else if(e.key==='o'||e.key==='O')$('ow').click();
   else if(e.key==='s'||e.key==='S')$('sfx').click();
   else if(e.key==='m'||e.key==='M')$('radio').click();
   else if(e.key==='Escape'){if(!$('tray').hidden)trayClose();else menu()}
