@@ -1450,8 +1450,10 @@ function liftGroup(x,y,stage,avoid){let axis=null,done=0;
       const rs=roadsAt(m,g),par=r=>{const v=roadAxis(m,r);return Math.abs(v[0]*axis[0]+v[1]*axis[1])>.7},
         pick=axis?rs.find(par):avoid?rs.find(r=>{const v=roadAxis(m,r);return Math.abs(v[0]*avoid[0]+v[1]*avoid[1])<.7}):rs[0];
       if(pick){best={m,pick};bd=d}}
-    if(!best)break;if(!axis)axis=roadAxis(best.m,best.pick);
-    const r=liftRoad(best.m,best.pick,stage);if(r!=='ok')return r;done++}
+    if(!best)break;const m=best.m;let ax0=roadAxis(m,best.pick),r=liftRoad(m,best.pick,stage);
+    // the first road through the crossing can't rise as one piece (its arrows don't run straight through): try the other one
+    if(r==='dir'&&!done&&!avoid)for(const alt of roadsAt(m,liftable(m))){if(alt===best.pick)continue;const a2=roadAxis(m,alt);r=liftRoad(m,alt,stage);if(r!=='dir'){ax0=a2;break}}
+    if(!axis)axis=ax0;if(r!=='ok')return r;done++}
   return done?'ok':'bad'}
 function liftAt(x,y){
   const near=(R,st)=>[...edges].find(e=>e.lift&&(!st||e.lift[2]===st)&&(e.lift[3]||[e.lift]).some(c=>Math.hypot(c[0]-x,c[1]-y)<R));
@@ -1465,7 +1467,7 @@ function liftAt(x,y){
     if(r==='flat'&&st===1){const r2=liftGroup(x,y,2,[ax[0]/al,ax[1]/al]);r=r2==='bad'?'flat':r2}}
   else r=liftGroup(x,y,1,null);
   if(r!=='ok'&&r!=='flat'){while(hist.length>=h)undo();
-    toast(r==='cost'?'Not enough budget':r==='high'?`Max ${S.fly} level${S.fly>1?'s':''} here`:'Too tight. Draw an overpass across');return true}
+    toast(r==='cost'?'Not enough budget':r==='high'?`Max ${S.fly} level${S.fly>1?'s':''} here`:r==='dir'?"Arrows don't run straight through":'Too tight. Draw an overpass across');return true}
   computeMerges();treesDirty=1;saveTile();hud();sfx.lay(r==='ok'?1:0);if(r==='ok'&&!(store.seen||{}).lift){store.seen={...store.seen,lift:1};persist()}
   return true}
 
@@ -3699,7 +3701,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='170';
+const BUILD='171';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
