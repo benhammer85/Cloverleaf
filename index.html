@@ -279,7 +279,8 @@ const PIERH=r=>.9*r;
 // natural islands: a wobbling blob plus two scales of value noise, in map units, so the coast is the same on every screen
 const vnW=(x,y,sd)=>{const xi=Math.floor(x),yi=Math.floor(y),fx_=x-xi,fy_=y-yi,sx=fx_*fx_*(3-2*fx_),sy=fy_*fy_*(3-2*fy_),h_=(a,b)=>hsh(a+sd,b);return(h_(xi,yi)*(1-sx)+h_(xi+1,yi)*sx)*(1-sy)+(h_(xi,yi+1)*(1-sx)+h_(xi+1,yi+1)*sx)*sy};
 const islD=(x,y,cx,cy,r)=>{const sd=Math.round(cx*31+cy*17);return(blobQ(x,y,cx,cy,r,r)-1)*r+(vnW(x/.7,y/.7,sd)-.5)*.95+(vnW(x/.2,y/.2,sd+5)-.5)*.14};
-function inWater(x,y){for(const[cx,cy,r,k]of WORLD.islands)if(k==='pier'?Math.abs(x-cx)<PIERH(r)&&Math.abs(y-cy)<PIERH(r):islD(x,y,cx,cy,r)<0)return false;return waterDist(x,y)<0}
+const inDeck=(x,y,m=0)=>(WORLD.decks||[]).some(d=>d.r.some(([a,b,c,e])=>x>a-m&&x<c+m&&y>b-m&&y<e+m));
+function inWater(x,y){if(inDeck(x,y))return false;for(const[cx,cy,r,k]of WORLD.islands)if(k==='pier'?Math.abs(x-cx)<PIERH(r)&&Math.abs(y-cy)<PIERH(r):islD(x,y,cx,cy,r)<0)return false;return waterDist(x,y)<0}
 const inPark=(x,y,m=0)=>WORLD.parks.some(([a,b,c,d])=>x>a-m&&x<c+m&&y>b-m&&y<d+m);
 
 const TILES=[];
@@ -348,11 +349,12 @@ const LEVELS=[
   towns:[],gates:[['N',8,2],['S',8,2],['N',16,4],['S',16,4],['W',4.5,6],['E',10.5,6]],frame:[2,3,22,12],rails:[{w:.9,p:[[-1,11.8],[2.5,10.6],[8,8.4],[13,6.6],[17,5.2],[21.5,3.4],[25,2]]}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:290,goal:80,R:3.0,rail:{every:6},tunMax:1,
   target:{a:155,c:1.67}},
- {name:'The Piers',mood:'harbor',deco:[['lot',.9,.9,2.2,1.2],['tower',22.9,12.9]],twist:'Roads over water cost triple.',
+ {name:'The Piers',mood:'harbor',deco:[['lot',.9,.9,2.2,1.2],['tower',22.9,12.9]],twist:'Water costs triple. Piers don\'t.',
   towns:[[7.4,4.1,'Pier 2'],[16.9,4.3,'Pier 4'],[16.9,10.5,'Pier 3'],[7.3,10.4,'Pier 1']],gates:[['W',7.3,6],['E',7.3,6]],
-  lakes:[[12,7.2,9.6,6.2]],islands:[[7.4,4.2,1.6],[16.9,4.35,1.6],[16.9,10.4,1.6],[7.3,10.3,1.6],[12,7.4,1.9,'pier']],
+  lakes:[[12,7.2,9.6,6.2]],islands:[[12,7.4,1.9,'pier']],
+  decks:[{r:[[2.6,3.9,6.5,4.5],[6.5,3.4,8.3,5.0]]},{r:[[16.6,1.0,17.2,3.7],[15.5,3.7,18.3,4.9]]},{r:[[17.3,10.95,20.6,11.5],[16.3,9.8,17.4,11.5]],},{r:[[6.3,9.7,8.3,13.4]],shed:[7.75,11.9,8.2,12.7]}],
   routes:[[4,5],[5,4],[0,2],[2,0],[1,3],[3,1]],fly:1,tun:false,budget:330,goal:90,R:2.4,
-  target:{a:300,c:1.7}},
+  target:{a:300,c:1.85}},
  {name:'Zipper',mood:'cold',deco:[['roof',4.6,1.6,2.2,1.2,'BAIT','cyan'],['lot',16.4,11.2,2.6,1.3]],twist:'One bridge. Merge like a zipper.',
   towns:[],gates:[['N',8,2],['S',16,2],['N',16,3],['S',8,3],['W',4.5,4],['E',9.5,4]],frame:[2,1,22,13],rivers:[{w:2,p:[[1,7.4],[8,7],[16,7.3],[23,6.9]]}],
   old:[{p:[[12,4.6],[12.1,7.1],[12,9.6]]}],waterX:12,
@@ -453,7 +455,7 @@ const LEVELS=[
 ];
 
 // gold: our own best plan, cost and speed together in one run. Shown once a stop has all three stars
-const GOLD={'First Road':[42,37],'Crossroads':[65,38],'Ring Road':[49,27],'Four Corners':[70,28],'Main Drag':[123,31],'Swap Sides':[255,41],'Under the Tracks':[224,38],'Night Shift':[112,37],'Through Traffic':[58,33],'Railroad Crossing':[142,27],'The Piers':[276,28],'The Crossing':[144,23],'Freight':[167,39],'Siren':[105,40],'Game Night':[196,23],'Grid':[162,30],'No Left Turn':[101,21],'Parking Garage':[87,16],'Car Wash':[241,24],'Rush Downtown':[163,27],'Flood Zone':[177,32],'Black Ice':[230,39],'Demolition':[172,36],'Snow Day':[143,39],'Terminus':[319,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'School Run':[92,22],'Wider Road':[138,30],'Shortcut':[168,31]};
+const GOLD={'First Road':[42,37],'Crossroads':[65,38],'Ring Road':[49,27],'Four Corners':[70,28],'Main Drag':[123,31],'Swap Sides':[255,41],'Under the Tracks':[224,38],'Night Shift':[112,37],'Through Traffic':[58,33],'Railroad Crossing':[142,27],'The Piers':[273,24],'The Crossing':[144,23],'Freight':[167,39],'Siren':[105,40],'Game Night':[196,23],'Grid':[162,30],'No Left Turn':[101,21],'Parking Garage':[87,16],'Car Wash':[241,24],'Rush Downtown':[163,27],'Flood Zone':[177,32],'Black Ice':[230,39],'Demolition':[172,36],'Snow Day':[143,39],'Terminus':[319,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'School Run':[92,22],'Wider Road':[138,30],'Shortcut':[168,31]};
 // speed wobbles a mile an hour run to run, so gold asks one under our best
 LEVELS.forEach(L=>{const g=GOLD[L.name];if(g)L.gold={a:g[0],s:g[1]-1}});
 // every level is played upright on a phone, so a frame that is too thin or too square for the screen grows until
@@ -564,7 +566,7 @@ function endlessOver(en,why0){
 function setTerrain(L){
   WORLD.rivers=(L.rivers||[]).map((r0,ri)=>{const r=meander(L,r0,ri),s_=catmull(r.p,12),cum=[0];for(let i=1;i<s_.length;i++)cum.push(cum[i-1]+Math.hypot(s_[i][0]-s_[i-1][0],s_[i][1]-s_[i-1][1]));return{w:r.w,p:r.p,s:s_,cum,len:cum[cum.length-1]}});
   WORLD.rails=(L.rails||[]).map(r=>{const s_=catmull(r.p,12),cum=[0];for(let i=1;i<s_.length;i++)cum.push(cum[i-1]+Math.hypot(s_[i][0]-s_[i-1][0],s_[i][1]-s_[i-1][1]));return{w:r.w||.9,p:r.p,s:s_,cum,len:cum[cum.length-1]}});
-  WORLD.lakes=L.lakes||[];WORLD.islands=L.islands||[];WORLD.parks=L.parks||[];WORLD.rocks=L.rocks||[];WORLD.flats=L.flats||[];WORLD.ice=L.ice||[];WORLD.city=(L.city||[]).concat((L.lots||[]).map(r=>r.slice(0,4)));
+  WORLD.lakes=L.lakes||[];WORLD.islands=L.islands||[];WORLD.decks=L.decks||[];WORLD.parks=L.parks||[];WORLD.rocks=L.rocks||[];WORLD.flats=L.flats||[];WORLD.ice=L.ice||[];WORLD.city=(L.city||[]).concat((L.lots||[]).map(r=>r.slice(0,4)));
 }
 const inIce=(x,y)=>WORLD.ice.some(([cx,cy,rx,ry])=>blobQ(x,y,cx,cy,rx,ry)<1);
 const inFlat=(x,y)=>WORLD.flats.some(([cx,cy,rx,ry])=>blobQ(x,y,cx,cy,rx,ry)<1);
@@ -656,6 +658,7 @@ const RENAMED={'All to All':'Four Corners','One Big Flow':'Main Drag','Level Cro
     store.tiles=n;const cn=was[store.cur]??'';store.cur=Math.max(0,NAMES.indexOf(NAMES.includes(cn)&&!(merging&&MERGED[cn])?cn:MERGED[cn]||''))}
   if(!store.gn2){const j=NAMES.indexOf('Game Night');if(store.tiles[j])store.tiles[j].net=null;store.gn2=1}
   // build 169 widened some maps, so their exits moved: stars stay, the old roads go
+  if(!store.pier186){const j=NAMES.indexOf('The Piers');if(store.tiles[j])store.tiles[j].net=null;store.pier186=1}
   if(!store.rw183){['Four Corners','Main Drag','Swap Sides','Through Traffic','Grid','Parking Garage','Under the Tracks','Night Shift','The Crossing','No Left Turn'].forEach(nm=>{const j=NAMES.indexOf(nm);if(store.tiles[j])store.tiles[j].net=null});store.rw183=1}
   if(!store.fit169){LEVELS.forEach((L,j)=>{if(L.grown&&store.tiles[j])store.tiles[j].net=null});store.fit169=1}
   store.order=NAMES;try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
@@ -924,6 +927,7 @@ function drawBusStops(){let any=0;for(const e of edges)if(e.bus?.length){any=1;b
 let LIFE=[],lifeKey='',lifeLast=0;
 const LIFE_OK=m=>m===M_GROUND||m===M_PARK||m===M_TREE;
 function matAt(x,y){if(!MAT)return -1;for(const en of ends)if(en.kind==='gate'){for(const q of[en,en.ia,en.oa])if(q&&Math.abs(q.x-x)<1.3&&Math.abs(q.y-y)<1.3)return M_ASPH}const[fx,fy]=toF(x,y);if(fx<0||fy<0||fx>=Fw||fy>=Fh)return -1;return MAT[Math.floor(fy)*Fw+Math.floor(fx)]}
+function clearOfSigns(x,y){try{const[ox,oy]=toO(x,y);return!taken.some(q=>ox>q[0]-4&&ox<q[0]+q[2]+4&&oy>q[1]-8&&oy<q[1]+q[3]+4)}catch(e){return true}}
 function lifeInit(){LIFE=[];if(!MAT||!S?.L||!T)return;const d=LOOK.d||'down',gr=LOOK.g,W=Fw/PPU,H=Fh/PPU,night=(LOOK.hour||0)<.3;
   let park=0;for(let i=0;i<MAT.length;i+=97)if(MAT[i]===M_PARK||MAT[i]===M_TREE)park++;
   const kinds=[['ped',6],['walker',2],['bike',1.2]];
@@ -934,12 +938,39 @@ function lifeInit(){LIFE=[];if(!MAT||!S?.L||!T)return;const d=LOOK.d||'down',gr=
   const n=Math.max(8,Math.min(26,Math.round(W*H/13))),CL=['#9aa8ff','#ff8ad0','#ffaa60','#70e0b8','#ffe080','#ff7a90','#70c0ff'],SK=['#f0c8a8','#b07a58','#ffd8b8','#c89070'];
   for(let q=0;q<n;q++){let k=pick();const air=k==='gull'||k==='weed';let x,y,ok=false;
     for(let t_=0;t_<60&&!ok;t_++){x=T.x0+Math.random()*W;y=T.y0+Math.random()*H;ok=air||LIFE_OK(matAt(x,y))}if(!ok)continue;
-    const A={k,x,y,a:Math.random()*6.28,tm:Math.random()*3,st:0,ph:Math.random()*6,c:k==='worker'?'#ff8a3d':CL[q%CL.length],sk:SK[(q*3)%SK.length]};
+    const A={k,x,y,a:['ped','worker','walker','bike'].includes(k)?(Math.random()*4|0)*Math.PI/2:Math.random()*6.28,tm:Math.random()*3,st:0,ph:Math.random()*6,c:k==='worker'?'#ff8a3d':CL[q%CL.length],sk:SK[(q*3)%SK.length]};
     if(k==='pigeons')A.fl=[0,1,2,3].map(i=>[Math.random()*.5-.25,Math.random()*.4-.2]);
-    if(k==='weed'){A.a=.3;A.st=1}LIFE.push(A)}}
+    if(k==='weed'){A.a=.3;A.st=1}LIFE.push(A)}
+  // groups hanging out in front of buildings (signs first), and late-night stragglers outside the bars
+  {const BL=(blockVis||[]).filter(b=>b.w>.5&&b.h>.4).sort((p,q)=>(q.sign?1:0)-(p.sign?1:0)),spot=(b,t)=>{for(const[x,y,fx,fy]of[[b.x+b.w*t,b.y+b.h+.28,1,0],[b.x+b.w*t,b.y-.28,1,0],[b.x-.28,b.y+b.h*t,0,1],[b.x+b.w+.28,b.y+b.h*t,0,1]])
+      if([-.25,0,.25].every(o=>LIFE_OK(matAt(x+fx*o,y+fy*o))&&clearOfSigns(x+fx*o,y+fy*o)))return[x,y,fx,fy];return null};
+    const ng=Math.min(4,Math.max(1,Math.round(BL.length/3))),late=(LOOK.hour||0)<.35&&['down','old','yard','port'].includes(d);let made=0;
+    for(const b of BL){if(made>=ng+(late?2:0))break;const sp_=spot(b,.25+Math.random()*.5);if(!sp_)continue;const[x,y,fx,fy]=sp_;
+      if(LIFE.some(A=>(A.k==='hang'||A.k==='owl')&&Math.hypot(A.x-x,A.y-y)<1.2))continue;
+      if(made>=ng){LIFE.push({k:'owl',x,y,a:0,tm:3+Math.random()*6,st:0,ph:Math.random()*6,c:CL[made%CL.length],sk:SK[made%SK.length]});made++;continue}
+      const m=2+(Math.random()<.5?1:0);for(let q=0;q<m;q++){const o=(q-(m-1)/2)*.2;LIFE.push({k:'hang',x:x+fx*o,y:y+fy*o,a:0,face:q<(m-1)/2?1:q>(m-1)/2?-1:(Math.random()<.5?1:-1),tm:2+Math.random()*6,st:0,ph:Math.random()*6,g:0,c:d==='mill'?'#ff8a3d':CL[(made*3+q)%CL.length],sk:SK[(made+q)%SK.length]})}made++}}
+  // people fishing off the pier edges, facing the water
+  for(const[k,D]of(WORLD.decks||[]).entries())for(const[a,b,c,e]of D.r){const per=Math.max(1,Math.round(((c-a)+(e-b))/2.2));
+    for(let q=0;q<per*3&&LIFE.filter(A=>A.k==='fisher'&&A.dk===k).length<per+1;q++){const sd=(q*7+k)%4,tt=.15+((q*37+k*11)%70)/100;let x,y,ox=0,oy=0;
+      if(sd===0){x=a+(c-a)*tt;y=b+.12;oy=-1}else if(sd===1){x=a+(c-a)*tt;y=e-.12;oy=1}else if(sd===2){x=a+.12;y=b+(e-b)*tt;ox=-1}else{x=c-.12;y=b+(e-b)*tt;ox=1}
+      if(!inWater(x+ox*.5,y+oy*.5)||S.towns?.some(o=>Math.hypot(o.x-x,o.y-y)<.9)||D.shed&&x>D.shed[0]-.2&&x<D.shed[2]+.2&&y>D.shed[1]-.2&&y<D.shed[3]+.2)continue;
+      if(LIFE.some(A=>A.k==='fisher'&&Math.hypot(A.x-x,A.y-y)<.7))continue;
+      LIFE.push({k:'fisher',dk:k,x,y,ox,oy,ph:Math.random()*6,tm:4+Math.random()*12,st:0,c:['#70c0ff','#ffaa60','#70e0b8','#ff8ad0','#ffe080'][(q+k)%5],sk:['#f0c8a8','#b07a58','#ffd8b8','#c89070'][(q*3+k)%4]})}}}
 function lifeStep(dt){const wx=T.x0,wy=T.y0,W=Fw/PPU,H=Fh/PPU;
   for(const A of LIFE){A.ph+=dt*6;A.tm-=dt;const k=A.k;
     if(k==='snowman')continue;
+    if(k==='hang'){A.g=Math.max(0,A.g-dt);if(A.tm<0){A.tm=2+Math.random()*6;const r=Math.random();if(r<.35)A.g=.8+Math.random()*1.2;else if(r<.5)A.face=-A.face;else if(r<.54){A.k='ped';A.a=(Math.random()*4|0)*Math.PI/2;A.st=0;A.tm=6+Math.random()*8}}continue}
+    if(k==='owl'){if(A.st===0){if(A.tm<0){A.st=1;A.tm=2.5+Math.random()*3;A.a=(Math.random()*4|0)*Math.PI/2}continue}
+      const wob=A.a+Math.sin(A.ph*.9)*.9,nx=A.x+Math.cos(wob)*.12*dt,ny=A.y+Math.sin(wob)*.12*dt;if(LIFE_OK(matAt(nx,ny)))A.x=nx,A.y=ny;else A.a+=Math.PI;if(A.tm<0){A.st=0;A.tm=5+Math.random()*9}continue}
+    if(k==='ped'||k==='worker'||k==='walker'||k==='bike'){const sp=k==='bike'?.65:.24;
+      if(A.st===1){if(A.tm<0){A.st=0;A.tm=4+Math.random()*9}continue}
+      if(A.tm<0&&k!=='bike'){A.st=1;A.tm=.8+Math.random()*2.2;continue}
+      const ok=(x_,y_)=>LIFE_OK(matAt(x_,y_)),c_=Math.cos(A.a),s_=Math.sin(A.a),nx=A.x+c_*sp*dt,ny=A.y+s_*sp*dt;
+      if(!ok(A.x,A.y)){A.x=nx;A.y=ny;continue}
+      const turn=()=>{const o=Math.random()<.5?[1,-1]:[-1,1];for(const sg of o){const b=A.a+sg*Math.PI/2;if(ok(A.x+Math.cos(b)*.3,A.y+Math.sin(b)*.3)&&ok(A.x+Math.cos(b)*.6,A.y+Math.sin(b)*.6)){A.a=b;return true}}return false};
+      if(ok(nx,ny)&&ok(nx+c_*.2,ny+s_*.2)){A.x=nx;A.y=ny;if(Math.random()<dt*.06)turn()}else if(!turn()){A.a+=Math.PI;A.st=1;A.tm=.5+Math.random()}
+      continue}
+    if(k==='fisher'){if(A.tm<0){A.st=A.st?0:1;A.tm=A.st?1.4:6+Math.random()*14}continue}
     if(k==='gull'){A.a+=Math.sin(A.ph*.07)*dt*.6;A.x+=Math.cos(A.a)*.9*dt;A.y+=Math.sin(A.a)*.9*dt;
       if(A.x<wx-1||A.x>wx+W+1||A.y<wy-1||A.y>wy+H+1)A.a+=Math.PI*.8;continue}
     if(k==='weed'){A.x+=1.1*dt*(1+.4*Math.sin(A.ph*.5));A.y+=Math.sin(A.ph*.9)*.25*dt;if(A.x>wx+W+.5){A.x=wx-.5;A.y=wy+Math.random()*H}continue}
@@ -955,7 +986,7 @@ function lifeStep(dt){const wx=T.x0,wy=T.y0,W=Fw/PPU,H=Fh/PPU;
     // a road was just built under them: keep walking till they're off it
     if(!LIFE_OK(matAt(A.x,A.y))){A.x=nx;A.y=ny;A.st=0;A.tm=1;continue}
     if(LIFE_OK(matAt(nx,ny))&&LIFE_OK(matAt(nx+Math.cos(A.a)*.12,ny+Math.sin(A.a)*.12))){A.x=nx;A.y=ny}else{A.a+=Math.PI+(Math.random()-.5)*1.2;A.st=1;A.tm=.4+Math.random()}}}
-function drawLife(now){if(!S?.L||!MAT||PPU<9)return;const key=[T.id,Fw,Fh,PPU,LOOK.d,LOOK.g].join('|');if(key!==lifeKey){lifeKey=key;lifeInit()}
+function drawLife(now){if(!S?.L||!MAT||PPU<9)return;const key=[T.id,Fw,Fh,PPU,LOOK.d,LOOK.g,(typeof taken!=='undefined'&&taken.length)?1:0].join('|');if(key!==lifeKey){lifeKey=key;lifeInit()}
   const dt=Math.min(.1,Math.max(0,now-(lifeLast||now)));lifeLast=now;lifeStep(dt);
   g.save();g.setTransform(...FM);g.globalAlpha=.9;g.globalCompositeOperation='source-over';
   const u=PPU>=26?2:1,thin=speed===3;g.globalAlpha=1;
@@ -964,7 +995,10 @@ function drawLife(now){if(!S?.L||!MAT||PPU<9)return;const key=[T.id,Fw,Fh,PPU,LO
   const RT0=RT[0],RT1=RT[1];LIFE.forEach((A,i)=>{if(thin&&i%2)return;const[f0,f1]=toF(A.x,A.y),X=Math.round(f0),Y=Math.round(f1),k=A.k,step=(A.ph|0)%2,mv=A.st===0,lf=(Math.cos(A.a)*RT0+Math.sin(A.a)*RT1)<0;
     let pass=0;const M=(a,b)=>[X+(a*RT[0]+b*DN[0])*u,Y+(a*RT[1]+b*DN[1])*u],P=(dx,dy,c,w=1,h=1)=>{const[p0,p1]=M(dx,dy),[q0,q1]=M(dx+w,dy+h),x0=Math.min(p0,q0),y0=Math.min(p1,q1),W_=Math.abs(q0-p0),H_=Math.abs(q1-p1);if(pass===0){if(c[0]==='r')return;g.fillStyle='#05040a';g.fillRect(x0-1,y0-1,W_+2,H_+2)}else{g.fillStyle=c;g.fillRect(x0,y0,W_,H_)}},sh=(dx,w)=>P(dx,2,'rgba(5,4,10,.45)',w,1);
     for(pass=0;pass<2;pass++){
-    if(k==='ped'||k==='worker'||k==='walker'){sh(0,2);P(0,-2,A.c,2,2);P(mv&&step?1:0,0,'#2a2438');P(0,-3,A.sk,2,1);if(k==='worker')P(0,-4,'#ffc457',2,1);
+    if(k==='hang'||k==='owl'){const sw=k==='owl'&&A.st===0?Math.round(Math.sin(now*1.3+A.ph)*1.2):0,fl=k==='hang'?A.face<0:Math.sin(now*.4+A.ph)<0;
+      sh(sw,2);P(sw,-2,A.c,2,2);P(sw+(k==='owl'&&A.st===1&&step?1:0),0,'#2a2438');P(sw+(fl?0:0),-3,A.sk,2,1);P(sw+(fl?0:1),-3,'#2a2438',1,1);
+      if(k==='hang'&&A.g>0)P(fl?-1:2,-2-((now*4|0)%2),A.sk);}
+    else if(k==='ped'||k==='worker'||k==='walker'){sh(0,2);P(0,-2,A.c,2,2);P(mv&&step?1:0,0,'#2a2438');P(0,-3,A.sk,2,1);if(k==='worker')P(0,-4,'#ffc457',2,1);
       if(k==='walker'){const dx=lf?3:-4,dy=0;sh(dx,3);P(dx,dy-1,'#d0a070',3,1);P(dx+(lf?0:2),dy-2,'#d0a070',1,1)}}
     else if(k==='bike'){sh(-1,5);P(-1,0,'#c8c0e0');P(2,0,'#c8c0e0');P(0,0,'#8a80a8',2,1);P(0,-2,A.c,2,2);P(0,-3,A.sk,2,1)}
     else if(k==='dog'){sh(0,3);P(0,0,'#d0a070',3,1);P(lf?0:2,-1,'#d0a070');if(mv&&step)P(1,1,'#5a4a3a')}
@@ -972,6 +1006,10 @@ function drawLife(now){if(!S?.L||!MAT||PPU<9)return;const key=[T.id,Fw,Fh,PPU,LO
     else if(k==='squirrel'){P(0,0,'#d08a50',2,1);P(lf?2:-1,-2,'#e8a870',1,2)}
     else if(k==='raccoon'){sh(0,3);P(0,0,'#a0a0b4',3,1);P(lf?0:1,-1,'#2a2430',2,1);if(Math.sin(now*.9+A.ph)>.5){P(lf?0:1,-1,'#f0ecff');P(lf?1:2,-1,'#f0ecff')}P(lf?3:-1,0,'#4a4a5a')}
     else if(k==='sled'){P(-1,1,'#d05040',4,1);P(0,-1,'#ff5a5a',2,2);P(0,-2,A.sk,2,1)}
+    else if(k==='fisher'){const rx=Math.round(A.ox*RT0+A.oy*RT1),ry=Math.round(A.ox*DN[0]+A.oy*DN[1]);sh(0,2);P(0,-2,A.c,2,2);P(0,-3,A.sk,2,1);P(0,-4,'#3a3050',2,1);
+      for(let q=1;q<=4;q++)P(rx*q+(rx<0?0:1),ry*q-2-Math.round(q*.4),'#d8c8a0');
+      const bob=Math.sin(now*2.2+A.ph)>.3?1:0,fx_=rx*6+(rx<0?0:1),fy_=ry*6-1+bob;if(pass===1){g.fillStyle='rgba(240,236,255,.5)';const[l0,l1]=M(rx*4+(rx<0?0:1),ry*4-4),[m0,m1]=M(fx_,fy_);g.fillRect(Math.min(l0,m0),Math.min(l1,m1),Math.max(1,Math.abs(m0-l0)),Math.max(1,Math.abs(m1-l1)))}
+      if(A.st===1){P(fx_,fy_-((now*8|0)%2),'#d8e0f0',2,1)}else{P(fx_,fy_,'#ff3040');P(fx_,fy_+1,'#f4efe6')}}
     else if(k==='snowman'){P(-1,-1,'#f4f6fc',4,3);P(0,-3,'#f4f6fc',2,2);P(2,-2,'#ff8a3d');P(0,-4,'#2a2438',2,1)}
     else if(k==='weed'){const r=(A.ph*.6|0)%2;sh(-2,5);P(-2,-1+r,'#d0a860',2,2);P(1,-1-r,'#c09050',2,2);P(-1,0,'#a07a40',3,2);P(-1+r*2,1,'#c09050',2,1);P(0,-2,'#e0b870',2,1)}
     else if(k==='gull'){P(5,6,'rgba(5,4,10,.45)',5,1);const fl=Math.sin(now*5+A.ph)>0;P(-3,fl?-1:0,'#f4efe6',3,1);P(0,0,'#ffffff',1,2);P(1,fl?-1:0,'#f4efe6',3,1)}
@@ -2680,7 +2718,7 @@ function buildLayers(){
   const set=(m,mat,l,f)=>{for(let i=0;i<N;i++)if(m[i]){MAT[i]=mat;LVL[i]=f?f(i):l}};
   const vn=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),fx_=x-xi,fy_=y-yi,sx=fx_*fx_*(3-2*fx_),sy=fy_*fy_*(3-2*fy_),h_=(a,b)=>hsh(a+T.id*77,b);return(h_(xi,yi)*(1-sx)+h_(xi+1,yi)*sx)*(1-sy)+(h_(xi,yi+1)*(1-sx)+h_(xi+1,yi+1)*sx)*sy};
   // the ground under the roads never changes while you build, so it is drawn once per city and screen size and reused
-  let iceM=null;const tKey=[T.id,W,H,PPU,JSON.stringify([WORLD.rivers.length,WORLD.lakes,WORLD.islands,WORLD.rocks,WORLD.flats,WORLD.ice,WORLD.parks,S.props,(S.towns||[]).length,WORLD.rivers.map(r=>r.s?.[0])])].join('|');
+  let iceM=null;const tKey=[T.id,W,H,PPU,JSON.stringify([WORLD.rivers.length,WORLD.lakes,WORLD.islands,WORLD.decks,WORLD.rocks,WORLD.flats,WORLD.ice,WORLD.parks,S.props,(S.towns||[]).length,WORLD.rivers.map(r=>r.s?.[0])])].join('|');
   LOGL=[];if(terrainC&&terrainC.key===tKey){MAT.set(terrainC.MAT);LVL.set(terrainC.LVL);tideQ=terrainC.tideQ;tideK=-1;iceM=terrainC.iceM;foam=terrainC.foam}
   else{
   // vacant lots: old concrete slabs with seams and cracks, loose gravel between them, a few weeds
@@ -2741,6 +2779,14 @@ function buildLayers(){
       for(let q=0;q<n;q++){const a=h3(k*7+q,11)*6.28,dd=r*(.25+h3(q,k*3+1)*.3),wx=cx+Math.cos(a)*dd,wy=cy+Math.sin(a)*dd;if(S.towns?.some(o=>Math.hypot(o.x-wx,o.y-wy)<1.05))continue;
         const[fx,fy]=toF(wx,wy),hz=h3(q,k)<.5,cw=Math.round(PPU*(hz?.62:.26)),ch=Math.round(PPU*(hz?.26:.62)),mt=h3(q+3,k)<.5?M_ROOF:M_RAIL;
         for(let yy=0;yy<ch;yy++)for(let xx=0;xx<cw;xx++){const edge=xx===0||yy===0||xx===cw-1||yy===ch-1,rib=hz?xx%3===1:yy%3===1;setPx(fx-(cw>>1)+xx,fy-(ch>>1)+yy,mt,edge?1:rib?2:3)}}})}
+  // wooden piers: planks across the deck, a lit edge, pilings and their shadows on the water, and a shed on some
+  for(const[k,D]of(WORLD.decks||[]).entries()){const shd=Math.max(2,Math.round(PPU*.12)),pl=Math.max(2,Math.round(PPU*.09));
+    for(const[a,b,c,e]of D.r){const[ax,ay]=toF(a,b),[bx,by]=toF(c,e),X0=Math.round(Math.min(ax,bx)),Y0=Math.round(Math.min(ay,by)),X1=Math.round(Math.max(ax,bx)),Y1=Math.round(Math.max(ay,by)),along=(c-a)>(e-b);
+      for(let y=Y0+shd;y<Y1+shd;y++)for(let x=X0+shd;x<X1+shd;x++){if(x<X1&&y<Y1)continue;if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(MAT[i]!==M_WATER)continue;LVL[i]=0;
+        const q=along?(x-X0):(y-Y0);if(q%Math.max(5,Math.round(PPU*.55))<2)MAT[i]=M_RAIL,LVL[i]=0}
+      for(let y=Y0;y<Y1;y++)for(let x=X0;x<X1;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x,u=x-X0,v=y-Y0,U=X1-1-x,V=Y1-1-y,q=along?u:v,r_=along?v:u;
+        MAT[i]=M_YEL;LVL[i]=(u===0||v===0)?2:(U===0||V===0)?0:q%pl===0?0:h3(Math.floor(q/pl)+k*9,Math.floor(r_/(pl*4))+T.id)<.22?2:1}}
+    if(D.shed){const[a,b,c,e]=D.shed,[ax,ay]=toF(a,b),[bx,by]=toF(c,e);for(let y=Math.round(Math.min(ay,by));y<Math.round(Math.max(ay,by));y++)for(let x=Math.round(Math.min(ax,bx));x<Math.round(Math.max(ax,bx));x++)setPx(x,y,M_ROOF,(x+y)%3===0?2:3)}}
   set(M(c=>{for(const[a,b,cc,d]of WORLD.parks){c.beginPath();c.roundRect(a,b,cc-a,d-b,.5);c.fill()}}),M_PARK,1);
   if(WORLD.rocks?.length){const rm=M(c=>{for(const r of WORLD.rocks){rockPath(c,r);c.fill()}});
     // a raised rail embankment: concrete retaining walls, a gravel bed, and tracks along its length
@@ -3892,7 +3938,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='185';
+const BUILD='186';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -3937,6 +3983,7 @@ function thumb(cv_,L,rec){
   for(const r of L.rails||[]){const P_=catmull(r.p,12);c.strokeStyle='#8a86a0';c.lineWidth=.25;c.setLineDash([.25,.18]);c.beginPath();P_.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();c.setLineDash([])}
   for(const[ri,r0]of(L.rivers||[]).entries()){const r=meander(L,r0,ri),P_=catmull(r.p,12);c.strokeStyle='#1d3a78';c.lineWidth=r.w;c.lineCap='round';c.lineJoin='round';c.beginPath();P_.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()}
   c.fillStyle='#24574c';for(const[cx,cy,r,kd]of L.islands||[]){if(kd==='pier'){const h=.9*r;c.fillRect(cx-h,cy-h,2*h,2*h)}else{blobPath(c,cx,cy,r,r,0);c.fill()}}
+  c.fillStyle='#8a6a3a';for(const D of L.decks||[])for(const[a,b,cc,e]of D.r)c.fillRect(a,b,cc-a,e-b);
   c.fillStyle='#3c6296';for(const[cx,cy,rx,ry]of L.ice||[]){blobPath(c,cx,cy,rx,ry,0);c.fill()}
   // a prebuilt freeway between its two gates
   if(L.mway){const G=levelGates(L),seen=new Set();for(const[i,j]of L.mway){const k=Math.min(i,j)+'-'+Math.max(i,j);if(seen.has(k)||!G[i]||!G[j])continue;seen.add(k);c.strokeStyle='#8a80b0';c.lineWidth=.9;c.beginPath();c.moveTo(G[i].bx,G[i].by);c.lineTo(G[j].bx,G[j].by);c.stroke()}}
@@ -4079,7 +4126,7 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
     for(const m of L.D)inD(m,L_=>{for(const[cx,cy,rx,ry]of L_.lakes||[]){blobPath(c,cx,cy,rx,ry,0);c.fill()}
       for(const[ri,r0]of(L_.rivers||[]).entries()){const r=meander(L_,r0,ri);line(catmull(r.p,12),r.w)}
       if(L_.sea){c.fillRect(-50,-50,200,200)}})});
-  M.island=mask(()=>{for(const m of L.D)inD(m,L_=>{for(const[cx,cy,r,kd]of L_.islands||[]){if(kd==='pier'){const h=.9*r;c.fillRect(cx-h,cy-h,2*h,2*h)}else{blobPath(c,cx,cy,r,r,0);c.fill()}}})});
+  M.island=mask(()=>{for(const m of L.D)inD(m,L_=>{for(const[cx,cy,r,kd]of L_.islands||[]){if(kd==='pier'){const h=.9*r;c.fillRect(cx-h,cy-h,2*h,2*h)}else{blobPath(c,cx,cy,r,r,0);c.fill()}}for(const D of L_.decks||[])for(const[a,b,cc,e]of D.r)c.fillRect(a,b,cc-a,e-b)})});
   M.ice=mask(()=>{for(const m of L.D)inD(m,L_=>{for(const[cx,cy,rx,ry]of L_.ice||[]){blobPath(c,cx,cy,rx,ry,0);c.fill()}})});
   M.rock=mask(()=>{for(const m of L.D)inD(m,L_=>{for(const r of L_.rocks||[]){rockPath(c,r);c.fill()}})});
   M.park=mask(()=>{for(const m of L.D)inD(m,L_=>{for(const[a,b,cc,d]of L_.parks||[])c.fillRect(a,b,cc-a,d-b)})});
