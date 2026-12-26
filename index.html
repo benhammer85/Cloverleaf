@@ -2244,7 +2244,8 @@ function endBtns(){
 // (street lamps, neon signs, towns, headlights) push pixels up their material's colour
 // ramp in dithered steps, so light stays crisp pixel art with no blur.
 const exitName=(en,art='the')=>{if(en.kind==='town')return en.name;if(en.gt?.door)return en.gt.wash?'the car wash':en.gt.stad?'the stadium':'the garage';const c=(CNAME[en.col]||'').toLowerCase();if(art==='a'&&/^[aeiou]/.test(c))art='an';return`${art} ${c} exit`.replace('  ',' ')};
-const CNAME={'#45e8ff':'Cyan','#ff4f9a':'Pink','#ffc457':'Amber','#7dff6a':'Green','#b48cff':'Violet','#ff8a3d':'Orange','#5af0c0':'Mint','#ff5a5a':'Red','#f0ecff':'White','#5a8cff':'Blue'};
+// everyday names: nobody should have to know what cyan is
+const CNAME={'#45e8ff':'Blue','#ff4f9a':'Pink','#ffc457':'Yellow','#7dff6a':'Green','#b48cff':'Purple','#ff8a3d':'Orange','#5af0c0':'Mint','#ff5a5a':'Red','#f0ecff':'White','#5a8cff':'Navy'};
 const P={ink:'#05040a',frame:'#05040a',pink:'#ff4f9a',cyan:'#45e8ff',amber:'#ffc457',white:'#f0ecff'};
 const NEONS={pink:P.pink,cyan:P.cyan,amber:P.amber};
 const hexI=h=>{const n=parseInt(h.slice(1),16);return((255<<24)|((n&255)<<16)|(n&0xff00)|((n>>16)&255))>>>0};
@@ -3304,6 +3305,9 @@ function drawProbe(d,now){if(!probe)return;if(state!=='build'||probe.ver!==netVe
       for(let u=(.42-(s%.42))%.42;u<l;u+=.42){const ss=s+u;if(ss>head)break;const k=Math.max(.25,1-(head-ss)/6);d.globalAlpha=.85*k*fade;
         const[x,y]=toO(ax+dx*u/l,ay+dy*u/l);d.fillRect(Math.round(x)-2,Math.round(y)-2,4,4)}
       s+=l;if(s>head)break}}
+  // the two exits of the route that failed: a white ring around each, so no one has to match colour names
+  for(const E of probe.marks||[]){const g=E.gt;if(!g)continue;const[x,y]=toO(g.bx+g.ux*STUB*.55,g.by+g.uy*STUB*.55),r=16+3*Math.sin(now*6);
+    d.globalAlpha=.9*fade;d.strokeStyle='#f0ecff';d.lineWidth=2;d.beginPath();d.arc(x,y,r,0,7);d.stroke();d.strokeStyle=E.col;d.beginPath();d.arc(x,y,r-3,0,7);d.stroke()}
   // where traffic can go no further: a ring that pulses once the wave gets there
   d.strokeStyle=probe.col;d.lineWidth=2;
   for(const p of probe.stops){if(p.s0>head)continue;const a=Math.min(1,(head-p.s0)/2),[x,y]=toO(p.x,p.y),r=7+4*Math.sin(now*8);
@@ -3698,14 +3702,14 @@ $('clear').onclick=clearRoads;
 $('follow').onclick=()=>{following=!following;follow=null;$('follow').setAttribute('aria-pressed',following);if(following&&state==='build')toast('Press Start first')};
 $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 /* the routes not joined yet: show their hint lines and name them. Used by Start and by tapping Routes */
-function showOpen(){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'Trucks too tall for the tunnel':(S.L.ice?'No trucks on ice':'Trucks need another way'));return true}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=[...new Set(open.map(nm))].map((c,i)=>i?c.toLowerCase():c);const q0=open[0],A0=ends[q0.a],B0=ends[q0.b],aOK=dists[q0.b]?.[A0.n.i]<Infinity,cn=en=>CNAME[en.col]||'One exit',src=aOK?B0:A0,dst=aOK?A0:B0;probeFrom(src,performance.now()/1000);
+function showOpen(){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'Trucks too tall for the tunnel':(S.L.ice?'No trucks on ice':'Trucks need another way'));return true}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=[...new Set(open.map(nm))].map((c,i)=>i?c.toLowerCase():c);const q0=open[0],A0=ends[q0.a],B0=ends[q0.b],aOK=dists[q0.b]?.[A0.n.i]<Infinity,cn=en=>CNAME[en.col]||'One exit',src=aOK?B0:A0,dst=aOK?A0:B0;probeFrom(src,performance.now()/1000);if(probe)probe.marks=[src,dst];
     const more=open.length>1?`, ${open.length-1} more`:'';
-    toast(S.L.uniq&&A0.col!==B0.col?`${cn(src)} can't reach ${cn(dst).toLowerCase()}${more}`:open.length===1?(half(open[0])?`${L_[0]} runs one way only`:`${L_[0]} isn't joined`):L_.length===1?`${L_[0]} isn't joined`:L_.length<=3?`${L_.slice(0,-1).join(', ')} and ${L_.at(-1)} aren't joined`:`${open.length} routes aren't joined`);return true}return false}
+    toast(S.L.uniq&&A0.col!==B0.col?`${cn(src)} can't reach ${cn(dst).toLowerCase()}${more}`:open.length===1?(half(open[0])?`${L_[0]} only runs one way`:`${L_[0]} isn't joined`):L_.length===1?`${L_[0]} isn't joined`:L_.length<=3?`${L_.slice(0,-1).join(', ')} and ${L_.at(-1)} aren't joined`:`${open.length} routes aren't joined`);return true}return false}
 function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='build')failSpot=null;audioInit();if(state==='build'&&S.L&&showOpen())return;if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='172';
+const BUILD='173';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
