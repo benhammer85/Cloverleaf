@@ -285,9 +285,9 @@ const LEVELS=[
   routes:[[0,1],[1,0]],fly:0,tun:false,budget:120,goal:30,R:0.8,
   target:{a:55,c:1.3}},
  {name:'Crossroads',mood:'sodium',deco:[['roof',4.6,2,2,1.3,'PAWN','amber'],['lot',16.6,10.6,2.6,1.3],['tower',18.9,2.7]],twist:'Two roads cross. They\'ll take turns.',cap:'One intersection and a long line.',teach:2,
-  towns:[],gates:[['W',7,2],['E',7,2],['N',12,4],['S',12,4]],frame:[4,1.5,20,12.5],
+  towns:[],gates:[['W',7,2],['E',7,2],['N',12,4],['S',12,4]],frame:[7,2.5,17,11.5],
   routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:false,budget:200,goal:80,R:2.8,
-  target:{a:95,c:1.7}},
+  target:{a:75,c:1.7}},
  {name:'Ring Road',mood:'night',deco:[['roof',17.2,2,2,1.3,'RAMEN','pink'],['roof',4.6,10.8,1.8,1.2,'24H','cyan'],['lot',4.6,2.1,2.6,1.3]],twist:'No bridges. Loop a road around the crossing.',cap:'Turning traffic, and no bridges allowed.',teach:3,
   towns:[],gates:[['W',7,1],['E',7,2],['N',12,3],['S',12,4]],frame:[4,1.5,20,12.5],uniq:1,
   routes:[[0,1],[1,0],[2,3],[3,2],[0,2],[2,0],[1,3],[3,1]],fly:0,tun:false,budget:160,goal:80,R:2.8,
@@ -311,7 +311,7 @@ const LEVELS=[
   routes:[[0,3],[3,0],[1,2],[2,1],[4,5],[5,4]],fly:1,tun:true,budget:320,goal:90,R:3.4,
   target:{a:260,c:1.3},},
  {name:'Night Shift',mood:'sodium',deco:[['roof',11.3,10.9,2.5,1.2,'DEPOT','amber'],['lot',16.6,1.9,2.6,1.3],['tower',5.4,11.2]],market:{first:24,every:62,len:24},twist:'Crews close this street on and off. Build a way around it.',cap:'A worn-out street the crews keep digging up.',
-  towns:[],gates:[['W',7.6,3],['E',7.6,3],['N',9.2,4],['S',9.2,4],['N',15,4],['S',15,4]],frame:[4,1.5,20,12.5],
+  towns:[],gates:[['W',7.6,3],['E',7.6,3],['N',9.2,4],['S',9.2,4],['N',15,4],['S',15,4]],frame:[1,3,23,12],
   old:[{p:[[6.9,7.7],[9.4,7.2],[12,7.8],[14.8,7.1],[17.1,7.6]]}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:220,goal:80,R:2.6,
   target:{a:95,c:1.5}},
@@ -327,7 +327,7 @@ const LEVELS=[
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:0,tun:false,budget:220,goal:80,R:2.6,boats:{every:10,mode:'manual'},
   target:{a:125,c:2.1}},
  {name:'Railroad Crossing',mood:'sodium',deco:[['roof',4.6,2,2.1,1.2,'DEPOT','amber'],['lot',10.6,10.9,2.6,1.3],['tower',18.9,2.6]],twist:'Trains never stop. Go over or under.',cap:'A railroad cuts across town.',
-  towns:[],gates:[['N',8,2],['S',8,2],['N',16,4],['S',16,4],['W',4.5,6],['E',10.5,6]],frame:[4,1.5,20,12.5],rails:[{w:.9,p:[[2.5,10.6],[8,8.4],[13,6.6],[17,5.2],[21.5,3.4]]}],
+  towns:[],gates:[['N',8,2],['S',8,2],['N',16,4],['S',16,4],['W',4.5,6],['E',10.5,6]],frame:[2,3,22,12],rails:[{w:.9,p:[[-1,11.8],[2.5,10.6],[8,8.4],[13,6.6],[17,5.2],[21.5,3.4],[25,2]]}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:260,goal:80,R:3.0,rail:{every:6},
   target:{a:150,c:1.5}},
  {name:'The Piers',mood:'harbor',deco:[['lot',.9,.9,2.2,1.2],['tower',22.9,12.9]],twist:'Connect matching colors. Roads over water cost triple, so go through the middle pier.',cap:'Five piers and one budget.',
@@ -342,10 +342,10 @@ const LEVELS=[
   target:{a:150,c:2.2}},
  // heavy traffic
  {name:'Freight',mood:'cold',deco:[['roof',4.6,1.9,2.4,1.2,'QUARRY','amber'],['lot',16.4,10.8,2.6,1.3]],twist:'The old bridge can\'t take trucks.',cap:'Trucks, and a bridge with a weight limit.',
-  towns:[],gates:[['W',4.8,3],['E',4.8,3],['W',9.6,4],['E',9.6,4],['N',16.2,3],['S',16.2,3]],frame:[4,1.5,20,12.5],rivers:[{w:1.8,p:[[12.3,-.5],[11.8,4],[12.4,9],[11.9,14.5]]}],
+  towns:[],gates:[['W',4.4,3],['E',4.4,3],['W',9.6,4],['E',9.6,4],['N',15.8,3],['S',15.8,3]],frame:[6.5,0,17.5,14],rivers:[{w:1.8,p:[[12.3,-.5],[11.8,4],[12.4,9],[11.9,14.5]]}],
   old:[{p:[[9.6,7.1],[11,7],[12.2,7.1],[13.5,7],[14.9,7.1]],lim:1}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],freight:[2,3],fly:1,tun:true,budget:260,goal:90,R:2.8,
-  target:{a:140,c:1.3}},
+  target:{a:140,c:1.36}},
  {name:'Low Clearance',mood:'dust',deco:[['roof',.8,.6,2.4,1.2,'QUARRY','amber'],['lot',17,12.4,2.4,1.2]],twist:'Tall trucks can\'t use tunnels.',cap:'Tall trucks and a rail line.',
   towns:[],gates:[['W',3.5,1],['E',10.5,1],['W',10.5,2],['E',3.5,2],['N',6,3],['S',18,3]],
   rocks:[[10.4,-1,13.6,5.9],[10.4,8.1,13.6,15]],
@@ -3584,7 +3584,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='150';
+const BUILD='151';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
