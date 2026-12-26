@@ -1537,16 +1537,14 @@ function drawEmbTrains(now){if(WORLD.rocks?.length)drawEmbBridges();const RK=WOR
     G.save();G.setTransform(...FM);G.transform(PPU,0,0,PPU,-T.x0*PPU,-T.y0*PPU);G.beginPath();tk.hz?G.rect(tk.a0,tk.mid-tk.hw,span,tk.hw*2):G.rect(tk.mid-tk.hw,tk.a0,tk.hw*2,span);G.clip();
     const pos=u=>{const a=o.dir>0?tk.a0+u:tk.a1-u,c=tk.mid+tk.offs[o.k];return tk.hz?[a,c]:[c,a]},ux=tk.hz?o.dir:0,uy=tk.hz?0:o.dir;
     for(let k=0;k<o.cars;k++){const u=o.u-.2-k*1.3;if(u<-1||u>span+1)continue;const[fx,fy]=toF(...pos(u));
-      const sp=trainPix(k===0),L=1.22*PPU,Wd=L*sp.height/sp.width,a=A*ux+C*uy,b=B*ux+Dd*uy,cc=-A*uy+C*ux,d=-B*uy+Dd*ux,ex=A*fx+C*fy+E,fy2=B*fx+Dd*fy+Fq;
-      G.setTransform(a,b,cc,d,ex,fy2);G.drawImage(sp,-L/2,-Wd/2,L,Wd)}
+      const sp=sprFrom(trainPix(k===0),'emb'+(k===0),1.22*PPU,dir16(ux,uy));G.setTransform(...FM);G.drawImage(sp,Math.round(fx)-sp.R,Math.round(fy)-sp.R)}
     const[hx,hy]=toF(...pos(o.u+.5));G.setTransform(...FM);G.fillStyle='#fff1c8';for(let q=1;q<=6;q++){G.globalAlpha=.2*(1-q/7);const s_=q*.12*PPU;G.fillRect(Math.round(hx+ux*s_)-1,Math.round(hy+uy*s_)-1,2,2)}G.globalAlpha=1;
     G.restore();o.done=o.u-o.cars*1.3>span+1}
   ebTrains=ebTrains.filter(o=>!o.done)}
 function drawTrains(){const G=g,[A,B,C,Dd,E,Fq]=FM;
   for(const o of trains){const r=WORLD.rails[o.ri];
     for(let k=0;k<(o.n||TRAIN.cars);k++){const u=o.u-k*TRAIN.gap;if(u<-1||u>r.len+1)continue;const[x0,y0,ux,uy]=railAt(r,Math.max(0,Math.min(r.len,u)),o.dir),[fx,fy]=toF(x0-uy*TOFF,y0+ux*TOFF);
-      const sp=carSprite(o,k),L=1.22*PPU,W=L*sp.height/sp.width,a=A*ux+C*uy,b=B*ux+Dd*uy,cc=-A*uy+C*ux,d=-B*uy+Dd*ux,ex=A*fx+C*fy+E,fy2=B*fx+Dd*fy+Fq,sh=Math.max(1,.06*PPU)*Sc*dpr;
-      G.setTransform(a,b,cc,d,ex+sh,fy2+sh);G.fillStyle='rgba(3,2,8,.6)';G.fillRect(-L/2,-W/2,L,W);G.setTransform(a,b,cc,d,ex,fy2);G.drawImage(sp,-L/2,-W/2,L,W)}
+      const src=carSprite(o,k),sp=sprFrom(src,'tr'+(o.kind||'p')+k+(o.cols?.[k]||0)+(k===0),1.22*PPU,dir16(ux,uy));G.setTransform(...FM);G.drawImage(sp,Math.round(fx)-sp.R,Math.round(fy)-sp.R)}
     // headlamp beam on the track ahead
     const[hx,hy,ux,uy]=railAt(r,Math.min(r.len,Math.max(0,o.u+.7)),o.dir),[fx,fy]=toF(hx-uy*TOFF,hy+ux*TOFF);G.setTransform(...FM);G.fillStyle='#fff1c8';for(let q=1;q<=8;q++){G.globalAlpha=.22*(1-q/9);const s_=q*.12*PPU;G.fillRect(Math.round(fx+ux*s_)-1,Math.round(fy+uy*s_)-1,2+q/3|0,2+q/3|0)}G.globalAlpha=1}}
 // level crossings: lamps, and striped barrier arms across the road while a train is due
@@ -1572,8 +1570,7 @@ function drawBoats(){const G=g,[A,B,C,Dd,E,Fq]=FM,B_=S.L.boats;
     const lo=B_?.both?r.w*.2:0;x0-=uy*lo;y0+=ux*lo;const[fx,fy]=toF(x0,y0);
     // a short wake fanning out behind
     G.setTransform(...FM);G.fillStyle='#cfe4ff';for(let k=1;k<=6;k++){const[wx0,wy0]=riverAt(r,dd-o.dir*(.35+k*.16)),wx=wx0-uy*lo,wy=wy0+ux*lo;const[qx,qy]=toF(wx,wy),sp=k*.05*PPU*(o.v+.1);G.globalAlpha=.32*(1-k/7)*Math.min(1,o.v*2+.2);G.fillRect(Math.round(qx-uy*sp),Math.round(qy+ux*sp),1,1);G.fillRect(Math.round(qx+uy*sp),Math.round(qy-ux*sp),1,1)}G.globalAlpha=1;
-    const sp=boatPix(o.col),L=1.05*PPU,W=L*sp.height/sp.width,a=A*ux+C*uy,b=B*ux+Dd*uy,cc=-A*uy+C*ux,d=-B*uy+Dd*ux,ex=A*fx+C*fy+E,fy2=B*fx+Dd*fy+Fq;
-    G.setTransform(a,b,cc,d,ex,fy2);G.drawImage(sp,-L/2,-W/2,L,W)}}
+    const sp=sprFrom(boatPix(o.col),'boat'+o.col,1.05*PPU,dir16(ux,uy));G.setTransform(...FM);G.drawImage(sp,Math.round(fx)-sp.R,Math.round(fy)-sp.R)}}
 // the deck splits and both leaves tip up; red lamps at each end while it's shut to cars
 function drawBridges(now){const G=g;G.setTransform(...FM);
   for(const b of bridges){const e=b.e;
@@ -1653,8 +1650,8 @@ function ferryTap(x,y){const F=FERRY;if(!F)return false;const[fx,fy]=at(F.e,F.e.
   if(state!=='run'){toast('Start the traffic, then tap the ferry to send it');return true}
   if(F.st==='load'){F.go=1;sfx.snap()}return true}
 function drawFerry(now){const F=FERRY;if(!F)return;const G=g,e=F.e;G.setTransform(...FM);
-  const[cx,cy,ux,uy]=at(e,e.a,F.x),box=(al0,al1,w,col)=>{G.fillStyle=col;G.beginPath();[[al0,-w],[al1,-w],[al1,w],[al0,w]].forEach(([a,b],i)=>{const[fx,fy]=toF(cx+ux*a-uy*b,cy+uy*a+ux*b);i?G.lineTo(fx,fy):G.moveTo(fx,fy)});G.closePath();G.fill()};
-  const h=FD/2,cab=(a0,a1,l0,l1,col)=>{G.fillStyle=col;G.beginPath();[[a0,l0],[a1,l0],[a1,l1],[a0,l1]].forEach(([a,b],i)=>{const[fx,fy]=toF(cx+ux*a-uy*b,cy+uy*a+ux*b);i?G.lineTo(fx,fy):G.moveTo(fx,fy)});G.closePath();G.fill()};
+  const[cx,cy,ux,uy]=at(e,e.a,F.x),box=(al0,al1,w,col)=>{G.fillStyle=col;G.beginPath();[[al0,-w],[al1,-w],[al1,w],[al0,w]].forEach(([a,b],i)=>{const[fx,fy]=toF(cx+ux*a-uy*b,cy+uy*a+ux*b);i?G.lineTo(Math.round(fx),Math.round(fy)):G.moveTo(Math.round(fx),Math.round(fy))});G.closePath();G.fill()};
+  const h=FD/2,cab=(a0,a1,l0,l1,col)=>{G.fillStyle=col;G.beginPath();[[a0,l0],[a1,l0],[a1,l1],[a0,l1]].forEach(([a,b],i)=>{const[fx,fy]=toF(cx+ux*a-uy*b,cy+uy*a+ux*b);i?G.lineTo(Math.round(fx),Math.round(fy)):G.moveTo(Math.round(fx),Math.round(fy))});G.closePath();G.fill()};
   // a gentle bob while it waits, a wake while it sails
   if(F.st==='go'){G.fillStyle='#cfe4ff';const bk=F.side?-1:1;for(let k=1;k<=8;k++){const s=h+.1+k*.14,sp=(.25+k*.06);G.globalAlpha=.3*(1-k/9);for(const sd of[1,-1]){const[fx,fy]=toF(cx-ux*s*bk-uy*sp*sd,cy-uy*s*bk+ux*sp*sd);G.fillRect(Math.round(fx),Math.round(fy),1,1)}}G.globalAlpha=1}
   box(-h-.12,h+.12,.62,'#1c1830');box(-h,h,.55,'#5a4f7c');box(-h+.06,h-.06,.47,'#3c3658');
@@ -1665,9 +1662,8 @@ function drawFerry(now){const F=FERRY;if(!F)return;const G=g,e=F.e;G.setTransfor
   // riders
   const[A,B,C,Dd,E,Fq]=FM,sh=Math.max(1,.05*PPU)*Sc*dpr;
   for(const r of F.ride){let[x,y,vx,vy]=fSeat(F,r.k);if(r.b<1){r.b=Math.min(1,r.b+.06);const u=r.b*r.b*(3-2*r.b);x=r.sx+(x-r.sx)*u;y=r.sy+(y-r.sy)*u}
-    const c=r.c,sp=c.bus?busPix(ends[c.dest]?.col||'#888',false):carPix(ends[c.dest]?.col||'#888',c.truck,false,c.tall),L=(c.truck?.98:c.bus?1.12:.56)*PPU*.9,W=L*sp.height/sp.width,[fx,fy]=toF(x,y),
-      a=A*vx+C*vy,b=B*vx+Dd*vy,cc=-A*vy+C*vx,d=-B*vy+Dd*vx,ex=A*fx+C*fy+E,fy2=B*fx+Dd*fy+Fq;
-    G.setTransform(a,b,cc,d,ex+sh,fy2+sh);G.fillStyle='rgba(3,2,8,.6)';G.fillRect(-L/2,-W/2,L,W);G.setTransform(a,b,cc,d,ex,fy2);G.drawImage(sp,-L/2,-W/2,L,W)}
+    const c=r.c,col=ends[c.dest]?.col||'#888',dk=dir16(vx,vy),sp=c.bus?vehSpr('bus',col,false,dk):c.truck?vehSpr(c.tall?'tall':'truck',col,false,dk):carSpr(carType(c),col,false,dk),[fx,fy]=toF(x,y);
+    G.setTransform(...FM);G.drawImage(sp,Math.round(fx)-sp.R,Math.round(fy)-sp.R)}
   G.setTransform(...FM)}
 
 /* ---- trucks, sirens and stadium crowds ---- */
@@ -2209,14 +2205,15 @@ function parkCar(cx,cy,w,h,hz,seed){const ch=h3(seed,9),cm=ch<.5?M_ROOF:M_WHT,cl
 let lotSt=[],lotK=-1,curbCars=[];
 // parked cars are in quiet colors, so they never read as traffic bound for an exit
 const PARKC=['#6a6478','#4a5468','#7a5a50','#3e4a44','#8a8478','#5a4a6a','#6a5040'];
-function drawParked(){g.setTransform(...FM);for(const c of curbCars){const sp=carSpr(c.ty,c.col,false,c.dir);g.drawImage(sp,c.X-sp.R,c.Y-sp.R)}}
-function findStalls(){lotSt=[];lotK=-1;for(const[k,a,b,w,h]of S.props||[]){if(k!=='lot')continue;const[fx,fy]=toF(a,b),fw=Math.round(w*PPU),fh=Math.round(h*PPU),st=Math.max(5,Math.round(PPU*.42)),ch=Math.round(fh*.26);
-    for(let x=st;x<fw-st;x+=st)for(const top of[1,0]){const cx=Math.round(fx+x-st+2),cy=Math.round(top?fy+2:fy+fh-2-Math.round(fh*.28)),w_=st-3,i=(cy+(ch>>1))*Fw+cx+(w_>>1);
-      if(cx<0||cy<0||cx+w_>=Fw||cy+ch>=Fh||MAT[i]!==M_ASPH||LVL[i]!==1)continue;const save=[];for(let yy=0;yy<ch;yy++)for(let xx=0;xx<w_;xx++){const j=(cy+yy)*Fw+cx+xx;save.push(MAT[j],LVL[j])}
-      lotSt.push({cx,cy,w:w_,h:ch,save,r:h3(x*7+a*13,top+b*5)})}}
+function drawParked(){g.setTransform(...FM);const f=S?.goal?Math.min(1,delivered/S.goal):0,k=Math.round(lotSt.length*(.2+.75*f));for(let n=0;n<k;n++){const c=lotSt[n],sp=carSpr(c.ty,c.col,false,c.dir);g.drawImage(sp,c.X-sp.R,c.Y-sp.R)}for(const c of curbCars){const sp=carSpr(c.ty,c.col,false,c.dir);g.drawImage(sp,c.X-sp.R,c.Y-sp.R)}}
+// a lot's layout: one or two rows of stalls sized to the parked cars, nose in toward the curb
+function lotGeom(a,b,w,h){const[fx_,fy_]=toF(a,b),fx=Math.round(fx_),fy=Math.round(fy_),fw=Math.round(w*PPU),fh=Math.round(h*PPU),t=carSpr(0,'#808080',false,4),sw=t.wid*t.s+3,sd=t.len*t.s+3,n=Math.max(1,Math.floor((fw-4)/sw)),x0=fx+Math.round((fw-n*sw)/2);
+  return{fx,fy,fw,fh,sw,sd,n,x0,rows:fh>=2*sd+7?[[fy+1,12],[fy+fh-1-sd,4]]:[[fy+1,12]]}}
+function findStalls(){lotSt=[];for(const[k,a,b,w,h]of S.props||[]){if(k!=='lot')continue;const G=lotGeom(a,b,w,h);
+    for(const[y0,dir]of G.rows)for(let i=0;i<G.n;i++){const X=G.x0+i*G.sw+(G.sw>>1),Y=y0+(G.sd>>1),j=Y*Fw+X;if(X<0||Y<0||X>=Fw||Y>=Fh||MAT[j]!==M_ASPH||LVL[j]!==1)continue;
+      const r=h3(i*7+Math.round(a*13),y0+Math.round(b*5));lotSt.push({X,Y,dir:r<.8?dir:(dir+8)%16,ty:CARMIX[Math.floor(h3(i,y0)*CARMIX.length)],col:PARKC[Math.floor(r*997)%PARKC.length],r})}}
   lotSt.sort((p,q)=>p.r-q.r)}
-function fillLots(){if(!lotSt.length||!S)return;const f=S.goal?Math.min(1,delivered/S.goal):0,k=Math.round(lotSt.length*(.2+.75*f));if(k===lotK)return;lotK=k;
-  lotSt.forEach((s_,n)=>{if(n<k)parkCar(s_.cx,s_.cy,s_.w,s_.h,false,Math.round(s_.r*1e4));else{let q=0;for(let yy=0;yy<s_.h;yy++)for(let xx=0;xx<s_.w;xx++){const j=(s_.cy+yy)*Fw+s_.cx+xx;MAT[j]=s_.save[q++];LVL[j]=s_.save[q++]}}})}
+function fillLots(){}
 function light(cx,cy,r,k,tint){
   const x0=Math.max(0,Math.floor(cx-r)),x1=Math.min(Fw-1,Math.ceil(cx+r)),y0=Math.max(0,Math.floor(cy-r)),y1=Math.min(Fh-1,Math.ceil(cy+r));
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const d=Math.hypot(x-cx,y-cy);if(d>r)continue;const a=(1-d/r)*k,i=y*Fw+x;SL[i]+=a;if(tint&&a>SS[i]){SS[i]=a;ST[i]=tint}}
@@ -2307,9 +2304,12 @@ function buildLayers(){
         if(Math.abs(t-g/2)<.5/PPU){MAT[i]=M_CURB;LVL[i]=4}
         else if(t<g/2+.07&&al%4===0){MAT[i]=M_RAIL;LVL[i]=3}}}}
   for(const[k,a,b,w,h]of S.props||[]){
-    if(k==='lot'){const[fx,fy]=toF(a,b),fw=Math.round(w*PPU),fh=Math.round(h*PPU),st=Math.max(5,Math.round(PPU*.42)),R_=rng(a*97+b);
+    if(k==='lot'){const G=lotGeom(a,b,w,h),{fx,fy,fw,fh}=G;
       for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){const edge=x===0||y===0||x===fw-1||y===fh-1;setPx(fx+x,fy+y,edge?M_CURB:M_ASPH,edge?2:1)}
-      for(let x=st;x<fw-2;x+=st){for(let y=1;y<fh*.38;y++)setPx(fx+x,fy+y,M_WHT,0);for(let y=Math.round(fh*.62);y<fh-1;y++)setPx(fx+x,fy+y,M_WHT,0)}
+      // stalls as deep as a car, a wheel stop at the head of each, and a lane arrow down the aisle
+      for(const[y0,dir]of G.rows){for(let i=0;i<=G.n;i++)for(let y=0;y<G.sd;y++)setPx(G.x0+i*G.sw,y0+y,M_WHT,0);
+        const ws=dir===12?y0+1:y0+G.sd-2;for(let i=0;i<G.n;i++)for(let x=2;x<G.sw-2;x++)setPx(G.x0+i*G.sw+x,ws,M_CURB,3)}
+      {const ay=G.rows.length>1?Math.round((G.rows[0][0]+G.sd+G.rows[1][0])/2):Math.min(fy+fh-3,G.rows[0][0]+G.sd+Math.round((fh-G.sd)/2)),ax=fx+Math.round(fw/2);if(ay<fy+fh-2&&ay>G.rows[0][0]+G.sd)arrowAt(ax,ay,1,0,M_WHT,1)}
 }
     else if(k==='tower'){const[fx,fy]=toF(a,b),r=Math.max(3,Math.round(PPU*.38));
       for(let y=-r-2;y<=r+2;y++)for(let x=-r-2;x<=r+2;x++){const d=Math.hypot(x+1.5,y+1.5);if(d<=r)setPx(fx+x+2,fy+y+2,M_ROOF,0)}
@@ -2731,6 +2731,10 @@ function vehSpr(kind,col,brake,dir,ph=0){const[sz,s]=vTier(),key='v'+kind+sz+s+c
   const pal={b,l:shade(b,white?.5:.4),d:shade(b,white?-.32:-.38),n:shade(b,-.68),k:'#7a7098',q:kind==='moto'?'#f0ecff':shade(b,.25),g:'#10152c',h:'#3a4f86',t:brake?'#ff4050':'#9a1c2c',w:'#fff6d0',
     x:'#3e3560',xl:'#6a5c8a',xd:'#211a34',y:'#30284c',u:'#8e84ac',ul:'#c8c0dc',ud:'#4a4064',v:'#766c94',m:'#ffc457',z:'#05040a',s:'#ff4050',a:ph?'#4a7cff':'#ff3040',c:ph?'#ff3040':'#4a7cff'};
   sp=turnSpr(vehGrid(kind,sz),pal,s,dir);spriteCache.set(key,sp);return sp}
+// an older pixel design on a canvas, read back as a grid so it can be turned and set on the pixel grid like the cars
+function sprFrom(src,key,len,dir){const s=+(len/src.width).toFixed(2),k='sf'+key+s+dir;let sp=spriteCache.get(k);if(sp)return sp;
+  const W=src.width,H=src.height,d=src.getContext('2d').getImageData(0,0,W,H).data,G=[];for(let i=0;i<W*H;i++)G.push(d[i*4+3]<128?'.':'#'+((1<<24)|(d[i*4]<<16)|(d[i*4+1]<<8)|d[i*4+2]).toString(16).slice(1));
+  sp=turnSpr({L:W,H,at:(x,y)=>x<0||y<0||x>=W||y>=H?'.':G[y*W+x]},{},s,dir);spriteCache.set(k,sp);return sp}
 // turn a pixel design to one of 16 headings: smooth it 8x, turn, sample back down, then light it from the top left and give it a shadow
 function turnSpr(g0,pal,s,dir){const e1=epx(g0.at,g0.L,g0.H),e2=epx(e1.get,e1.w,e1.h),e3=epx(e2.get,e2.w,e2.h);
   const a=dir/16*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a),R=Math.ceil(Math.hypot(g0.L,g0.H)*s/2)+2,N=R*2+1,c=mkC(N,N),x=c.getContext('2d'),im=x.createImageData(N,N),hit=new Uint8Array(N*N);
@@ -2740,7 +2744,7 @@ function turnSpr(g0,pal,s,dir){const e1=epx(g0.at,g0.L,g0.H),e2=epx(e1.get,e1.w,
   const em=(x_,y_)=>x_<0||y_<0||x_>=N||y_>=N||CH[y_*N+x_]==='.',SHD={b:['l','d'],r:['l','d'],q:['l','d'],x:['xl','xd'],u:['ul','ud']};
   const C2=CH.slice();for(let y=0;y<N;y++)for(let xx=0;xx<N;xx++){const sh=SHD[CH[y*N+xx]];if(!sh)continue;
     if(em(xx,y-1)||em(xx-1,y))C2[y*N+xx]=sh[0];else if(em(xx,y+1)||em(xx+1,y))C2[y*N+xx]=sh[1]}
-  for(let i=0;i<N*N;i++)if(C2[i]!=='.'){hit[i]=1;put(i,pal[C2[i]]||'#ff00ff',255)}
+  for(let i=0;i<N*N;i++)if(C2[i]!=='.'){hit[i]=1;put(i,pal[C2[i]]||(C2[i][0]==='#'?C2[i]:'#ff00ff'),255)}
   const so=Math.max(1,Math.round(PPU*.04));
   for(let y=so;y<N;y++)for(let xx=so;xx<N;xx++)if(!hit[y*N+xx]&&hit[(y-so)*N+xx-so])put(y*N+xx,'#030208',150);
   x.putImageData(im,0,0);c.R=R;c.s=s;c.len=g0.L;c.wid=g0.H;return c}
@@ -3181,7 +3185,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='129';
+const BUILD='131';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
