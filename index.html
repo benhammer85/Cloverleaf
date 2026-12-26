@@ -1493,7 +1493,7 @@ function replayFrame(now){const u=now-replay.t0;if(u<0)return null;const n=runTa
   if(u<RW_BACK)return{back:1,i:(n-1)*(1-u/RW_BACK),p:1-u/RW_BACK};
   const p=Math.min(1,(u-RW_BACK)/RW_PLAY);return{back:0,i:(n-1)*p,p}}
 function drawReplay(now,z=0){const fr=replayFrame(now);const f=runTape[fr?Math.round(fr.i):runTape.length-1]||[];const G=g,[A,B,C,Dd,E,Fq]=FM;
-  for(const[px,py,ux,uy,col,k,zz]of f){if(zz!==z)continue;if(!k){const[fx,fy]=toF(px,py),sp=carSpr(0,col,false,dir16(ux,uy));G.setTransform(...FM);G.drawImage(sp,Math.round(fx)-sp.R,Math.round(fy)-sp.R);continue}const[fx,fy]=toF(px,py),sp=k===3?ambPix(0):k===4?motoPix(col,false):k===2?busPix(col,false):carPix(col,k===1||k===5,false,k===5),
+  for(const[px,py,ux,uy,col,k,zz]of f){if(zz!==z)continue;if(k!==undefined){const[fx,fy]=toF(px,py),dk=dir16(ux,uy),sp=k===3?vehSpr('amb',col,false,dk,0):k===4?vehSpr('moto',col,false,dk):k===2?vehSpr('bus',col,false,dk):k===1?vehSpr('truck',col,false,dk):k===5?vehSpr('tall',col,false,dk):carSpr(0,col,false,dk);G.setTransform(...FM);G.drawImage(sp,Math.round(fx)-sp.R,Math.round(fy)-sp.R);continue}const[fx,fy]=toF(px,py),sp=k===3?ambPix(0):k===4?motoPix(col,false):k===2?busPix(col,false):carPix(col,k===1||k===5,false,k===5),
     L=(k===1||k===5?.98:k===2?1.12:k===3?.62:k===4?.46:.56)*PPU,W=L*sp.height/sp.width,a=A*ux+C*uy,b=B*ux+Dd*uy,cc=-A*uy+C*ux,d=-B*uy+Dd*ux,ex=A*fx+C*fy+E,fy2=B*fx+Dd*fy+Fq;
     G.setTransform(a,b,cc,d,ex,fy2);G.drawImage(sp,-L/2,-W/2,L,W)}
   G.setTransform(...FM)}
@@ -2496,7 +2496,12 @@ function buildLayers(){
   else if(b.lot){const[cx,cy]=toO(b.x+b.w/2,b.y+b.h/2),k=Math.max(1,Math.min(OPU>=24?3:2,Math.floor((b.w*OPU-8)/7))),B=7*k+4,x=Math.round(cx-B/2),y=Math.round(cy-B/2);
     tc.fillStyle=P.ink;tc.fillRect(x-1,y-1,B+2,B+2);tc.fillStyle='#2a5cff';tc.fillRect(x,y,B,B);tc.fillStyle='#f0ecff';
     const PM=['1110','1001','1001','1110','1000','1000','1000'];PM.forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='1')tc.fillRect(x+2+(i+1)*k,y+2+j*k,k,k)}));taken.push([x-2,y-2,B+4,B+4])}
-  for(const b of blockVis)if(b.sign){const[dx,dy]=toO(b.x+b.w/2,b.y+b.h),w=tinyW(b.sign.word),r=[Math.round(dx-w/2)-2,Math.round(dy)-2,w+4,9];if(w>b.w*OPU+4||r[0]<1||r[1]<1||r[0]+r[2]>Ow-1||r[1]+r[3]>Oh-1||clash(r))continue;taken.push(r);tc.globalAlpha=.7;tc.fillStyle=P.ink;tc.fillRect(r[0]+1,r[1]+1,w+2,7);tiny(tc,b.sign.word,dx-w/2,dy,NEONS[b.sign.col]);tc.globalAlpha=1;signList.push({x:Math.round(dx-w/2),y:Math.round(dy),w,word:b.sign.word,col:NEONS[b.sign.col],dead:b.sign.dead});if(b.fill){const[fx,fy]=toF(b.x+b.w/2,b.y+b.h);light(fx,fy+2,(b.sign.word.length*2+5)*Math.max(1,PPU/13),1,tintOf(NEONS[b.sign.col]))}}
+  for(const b of blockVis)if(b.sign){const[dx,dy]=toO(b.x+b.w/2,b.y+b.h),w=tinyW(b.sign.word),r=[Math.round(dx-w/2)-2,Math.round(dy)-2,w+4,9];if(w>b.w*OPU+4||r[0]<1||r[1]<1||r[0]+r[2]>Ow-1||r[1]+r[3]>Oh-1||clash(r))continue;taken.push(r);const X=Math.round(dx-w/2),Y=Math.round(dy),col=NEONS[b.sign.col],core=shade(col,.45),dim=shade(col,-.62);
+    // a neon sign: two brackets up to the roof, a dark box with a thin frame, and bright tubes with a darker edge beneath
+    tc.fillStyle='#3a3450';tc.fillRect(X,Y-4,1,2);tc.fillRect(X+w-1,Y-4,1,2);
+    tc.fillStyle=P.ink;tc.fillRect(X-2,Y-2,w+4,9);tc.fillStyle=shade(col,-.72);tc.fillRect(X-2,Y-2,w+4,1);tc.fillRect(X-2,Y+6,w+4,1);tc.fillRect(X-2,Y-2,1,9);tc.fillRect(X+w+1,Y-2,1,9);
+    tiny(tc,b.sign.word,X,Y+1,shade(col,-.35));tiny(tc,b.sign.word,X,Y,core);
+    signList.push({x:X,y:Y,w,word:b.sign.word,col,dim,dead:b.sign.dead});if(b.fill){const[fx,fy]=toF(b.x+b.w/2,b.y+b.h);light(fx,fy+2,(b.sign.word.length*2+5)*Math.max(1,PPU/13),1,tintOf(NEONS[b.sign.col]))}}
   roadSigns(tc);
   treesDirty=0;
 }
@@ -2686,22 +2691,49 @@ function carGrid(sz,ty){const D=CARS[sz],H=D.h,seg=D.types[ty],cols=[];
 function epx(get,w,h){const W=w*2,H=h*2,o=new Array(W*H);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const P=get(x,y),A=get(x,y-1),B=get(x+1,y),C=get(x-1,y),D_=get(x,y+1);
   o[(2*y)*W+2*x]=C===A&&C!==D_&&A!==B?A:P;o[(2*y)*W+2*x+1]=A===B&&A!==C&&B!==D_?B:P;o[(2*y+1)*W+2*x]=D_===C&&D_!==B&&C!==A?C:P;o[(2*y+1)*W+2*x+1]=B===D_&&B!==A&&D_!==C?D_:P}
   return{w:W,h:H,get:(x,y)=>x<0||y<0||x>=W||y>=H?'.':o[y*W+x]}}
-function carSpr(ty,col,brake,dir,emg){const L_=.56*PPU,sz=L_<14.5?'S':L_<21?'M':'S',s=L_>=21?2:1,key='cs'+sz+s+ty+col+brake+dir+rot;let sp=spriteCache.get(key);if(sp)return sp;
-  const g0=carGrid(sz,ty),e1=epx(g0.at,g0.L,g0.H),e2=epx(e1.get,e1.w,e1.h);
-  const pal={l:shade(col,.4),b:col,q:shade(col,.3),r:shade(col,.16),d:shade(col,-.38),n:shade(col,-.68),k:shade(col,-.55),g:'#10152c',h:'#3a4f86',t:brake?'#ff4050':'#9a1c2c',w:'#fff6d0'};
+// size tier for every vehicle: a small set for small screens, a larger set with more detail, and the small set doubled on big screens
+const vTier=()=>PPU<25.9?['S',1]:PPU<37.5?['M',1]:['S',2];
+function carSpr(ty,col,brake,dir){const[sz,s]=vTier(),key='cs'+sz+s+ty+col+brake+dir;let sp=spriteCache.get(key);if(sp)return sp;
+  const pal={b:col,q:shade(col,.3),r:shade(col,.16),l:shade(col,.4),d:shade(col,-.38),n:shade(col,-.68),k:shade(col,-.55),g:'#10152c',h:'#3a4f86',t:brake?'#ff4050':'#9a1c2c',w:'#fff6d0'};
+  sp=turnSpr(carGrid(sz,ty),pal,s,dir);spriteCache.set(key,sp);return sp}
+// the other vehicles, column by column from the back: R rear, X trailer, U tall trailer, Z hitch, C cab, W windscreen, H hood, F front, B bus body, A ambulance box, M motorbike
+const VEH={truck:{S:[7,['R1','X14','Z1','C1','W2','H2','F1']],M:[9,['R1','X20','Z1','C2','W3','H3','F1']]},
+  tall:{S:[7,['R1','U14','Z1','C1','W2','H2','F1']],M:[9,['R1','U20','Z1','C2','W3','H3','F1']]},
+  bus:{S:[7,['R1','B21','W1','F1']],M:[9,['R1','B31','W2','F1']]},
+  amb:{S:[6,['R1','A9','W1','H1','F1']],M:[8,['R1','A13','W2','H2','F1']]},
+  moto:{S:[4,['R1','M8','F1']],M:[5,['R1','M12','F1']]}};
+const MOTO={S:['....bb....','...bqqb...','tkkbqqbkkw','...bqqb...','....bb....'],M:['.....bbb......','....bbqqb.....','tkkkbbqqbkkkkw','tkkkbbqqbkkkkw','....bbqqb.....','.....bbb......']};
+function vehGrid(kind,sz){if(kind==='moto'){const r=MOTO[sz];return{L:r[0].length,H:r.length,at:(x,y)=>r[y]?.[x]??'.'}}
+  const[H,seg]=VEH[kind][sz],cols=[];
+  for(const sg of seg){const k=sg[0],n=+sg.slice(1);for(let j=0;j<n;j++){const col=[];for(let i=0;i<H;i++){const edge=i===0||i===H-1,inner=!edge,lamp=i===1||i===H-2;let c='b';
+    if(k==='R')c=edge?'.':lamp?'t':'n';else if(k==='F')c=edge?'.':lamp?'w':'n';
+    else if(k==='X')c=inner&&j%3===1?'y':'x';
+    else if(k==='U')c=(j===0||j===n-1)&&lamp?'m':inner&&j%2===1?'v':'u';
+    else if(k==='Z')c=edge?'.':'z';
+    else if(k==='W')c=edge?'b':j+i<=n?'h':'g';
+    else if(k==='B'){const win=j>=1&&j<=n-2&&j%4!==3,deep=H>=9&&(i===1||i===H-2);c=edge||deep?(win?(i<=1?'h':'g'):'b'):(i>=2&&i<=H-3&&(Math.abs(j-Math.round(n*.3))<=1||Math.abs(j-Math.round(n*.68))<=1)?'q':'b')}
+    else if(k==='A'){c=j>=n-2&&inner?(i<H/2?'a':'c'):lamp&&j<n-2?'s':'b'}
+    else if(k==='M'){const mid=Math.abs(j-n/2)<=n*.2;c=edge?(mid?'b':'.'):j<2||j>n-3?'k':Math.abs(j-n/2)<1?'q':'b'}
+    col.push(c)}cols.push(col)}}
+  return{L:cols.length,H,at:(x,y)=>cols[x]?.[y]??'.'}}
+function vehSpr(kind,col,brake,dir,ph=0){const[sz,s]=vTier(),key='v'+kind+sz+s+col+brake+dir+ph;let sp=spriteCache.get(key);if(sp)return sp;
+  const white=kind==='amb',b=white?'#e4e4f0':col;
+  const pal={b,l:shade(b,white?.5:.4),d:shade(b,white?-.32:-.38),n:shade(b,-.68),k:'#7a7098',q:kind==='moto'?'#f0ecff':shade(b,.25),g:'#10152c',h:'#3a4f86',t:brake?'#ff4050':'#9a1c2c',w:'#fff6d0',
+    x:'#3e3560',xl:'#6a5c8a',xd:'#211a34',y:'#30284c',u:'#8e84ac',ul:'#c8c0dc',ud:'#4a4064',v:'#766c94',m:'#ffc457',z:'#05040a',s:'#ff4050',a:ph?'#4a7cff':'#ff3040',c:ph?'#ff3040':'#4a7cff'};
+  sp=turnSpr(vehGrid(kind,sz),pal,s,dir);spriteCache.set(key,sp);return sp}
+// turn a pixel design to one of 16 headings: smooth it 8x, turn, sample back down, then light it from the top left and give it a shadow
+function turnSpr(g0,pal,s,dir){const e1=epx(g0.at,g0.L,g0.H),e2=epx(e1.get,e1.w,e1.h),e3=epx(e2.get,e2.w,e2.h);
   const a=dir/16*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a),R=Math.ceil(Math.hypot(g0.L,g0.H)*s/2)+2,N=R*2+1,c=mkC(N,N),x=c.getContext('2d'),im=x.createImageData(N,N),hit=new Uint8Array(N*N);
   const put=(i,hex,al)=>{const v=parseInt(hex.slice(1),16);im.data[i*4]=v>>16;im.data[i*4+1]=(v>>8)&255;im.data[i*4+2]=v&255;im.data[i*4+3]=al};
-  const e3=epx(e2.get,e2.w,e2.h),CH=new Array(N*N).fill('.');
-  for(let y=0;y<N;y++)for(let xx=0;xx<N;xx++){const dx=(xx-R)/s,dy=(y-R)/s,u=dx*ca+dy*sa,v=-dx*sa+dy*ca,sx=Math.floor((u+g0.L/2)*8),sy=Math.floor((v+g0.H/2)*8);CH[y*N+xx]=e3.get(sx,sy)}
-  // light always comes from the top left of the screen, whichever way the car faces: the body's edge toward it is lit, the far edge is in shade
-  const up=[0,-1],lf=[-1,0],em=(x_,y_)=>x_<0||y_<0||x_>=N||y_>=N||CH[y_*N+x_]==='.',BODY={b:1,r:1,q:1};
-  const C2=CH.slice();for(let y=0;y<N;y++)for(let xx=0;xx<N;xx++){const ch=CH[y*N+xx];if(!BODY[ch])continue;
-    if(em(xx+up[0],y+up[1])||em(xx+lf[0],y+lf[1]))C2[y*N+xx]='l';else if(em(xx-up[0],y-up[1])||em(xx-lf[0],y-lf[1]))C2[y*N+xx]='d'}
-  for(let i=0;i<N*N;i++)if(C2[i]!=='.'){hit[i]=1;put(i,pal[C2[i]],255)}
-  // a small shadow down and to the right on screen, whichever way the map is turned
-  const so=Math.max(1,Math.round(PPU*.04)),ox_=so,oy_=so;
-  for(let y=0;y<N;y++)for(let xx=0;xx<N;xx++){const j=(y-oy_)*N+(xx-ox_);if(!hit[y*N+xx]&&y-oy_>=0&&xx-ox_>=0&&y-oy_<N&&xx-ox_<N&&hit[j])put(y*N+xx,'#030208',150)}
-  x.putImageData(im,0,0);c.R=R;c.s=s;c.len=g0.L;c.wid=g0.H;spriteCache.set(key,c);return c}
+  const CH=new Array(N*N).fill('.');
+  for(let y=0;y<N;y++)for(let xx=0;xx<N;xx++){const dx=(xx-R)/s,dy=(y-R)/s,u=dx*ca+dy*sa,v=-dx*sa+dy*ca;CH[y*N+xx]=e3.get(Math.floor((u+g0.L/2)*8),Math.floor((v+g0.H/2)*8))}
+  const em=(x_,y_)=>x_<0||y_<0||x_>=N||y_>=N||CH[y_*N+x_]==='.',SHD={b:['l','d'],r:['l','d'],q:['l','d'],x:['xl','xd'],u:['ul','ud']};
+  const C2=CH.slice();for(let y=0;y<N;y++)for(let xx=0;xx<N;xx++){const sh=SHD[CH[y*N+xx]];if(!sh)continue;
+    if(em(xx,y-1)||em(xx-1,y))C2[y*N+xx]=sh[0];else if(em(xx,y+1)||em(xx+1,y))C2[y*N+xx]=sh[1]}
+  for(let i=0;i<N*N;i++)if(C2[i]!=='.'){hit[i]=1;put(i,pal[C2[i]]||'#ff00ff',255)}
+  const so=Math.max(1,Math.round(PPU*.04));
+  for(let y=so;y<N;y++)for(let xx=so;xx<N;xx++)if(!hit[y*N+xx]&&hit[(y-so)*N+xx-so])put(y*N+xx,'#030208',150);
+  x.putImageData(im,0,0);c.R=R;c.s=s;c.len=g0.L;c.wid=g0.H;return c}
 const carType=c=>CARMIX[Math.floor(h3(c.id||0,77)*CARMIX.length)];
 const dir16=(ux,uy)=>((Math.round(Math.atan2(uy,ux)/(Math.PI*2)*16)%16)+16)%16;
 function carLights(list){
@@ -2742,14 +2774,14 @@ function drawCars(list){
     const[fx,fy]=toF(px-uy*lo,py+ux*lo);
     if(window.__rec)__rec(c,px-uy*lo,py+ux*lo,ux,uy,e);
     if(c.yaw){const ag=c.yaw*(.25+(c.stop||0)),ca=Math.cos(ag),sa=Math.sin(ag);[ux,uy]=[ux*ca-uy*sa,ux*sa+uy*ca]}
-    if(!c.emg&&!c.moto&&!c.bus&&!c.truck){const col=ends[c.dest]?.col||'#888',sp=carSpr(carType(c),col,c.stop>.5,dir16(ux,uy)),X=Math.round(fx),Y=Math.round(fy);
-      if(following&&!follow&&c.pos<1)follow=c;if(c===follow)followXY=[px,py,c];
+    {const col=ends[c.dest]?.col||'#888',dk=dir16(ux,uy),sp=c.emg?vehSpr('amb',col,false,dk,(performance.now()/140|0)%2):c.moto?vehSpr('moto',col,c.stop>.5,dk):c.bus?vehSpr('bus',col,c.stop>.5||c.dw>0&&!c.bsd,dk):c.truck?vehSpr(c.tall?'tall':'truck',col,c.stop>.5,dk):carSpr(carType(c),col,c.stop>.5,dk),X=Math.round(fx),Y=Math.round(fy);
+      if(following&&!follow&&c.pos<1&&!c.truck&&!c.bus)follow=c;if(c===follow)followXY=[px,py,c];
       G.setTransform(...FM);G.drawImage(sp,X-sp.R,Y-sp.R);
       if(c.tsE!==e&&!(c.vis>0)){c.tsE=null;c.turn=0}
       if(c.tsE!==e&&e.len-c.pos<1.5){const to=other(e,from);c.turn=0;
-        if(!to.gate&&to!==ends[c.dest]?.m&&to.adj.length>=3){const ne=pick(to,c.dest,e,0);
+        if(!to.gate&&to!==ends[c.dest]?.m&&to.adj.length>=3){const ne=pick(to,c.dest,e,c.tall?2:c.truck||c.bus);
           if(ne){const u1=at(e,from,e.len),u2=at(ne,to,Math.min(.6,ne.len)),dt_=u1[2]*u2[2]+u1[3]*u2[3];c.turn=dt_<.8?Math.sign(u1[2]*u2[3]-u1[3]*u2[2]):0}}c.tsE=e}
-      if(c.turn&&((performance.now()/1000+(c.id%7)*.11)%.7)<.36){const hl=(sp.len/2-.5)*sp.s,hw=(sp.wid/2-.5)*sp.s*c.turn;G.fillStyle='#ffb43c';
+      if(c.turn&&!c.emg&&((performance.now()/1000+(c.id%7)*.11)%.7)<.36){const hl=(sp.len/2-.5)*sp.s,hw=(sp.wid/2-.5)*sp.s*c.turn;G.fillStyle='#ffb43c';
         for(const f of[1,-1])G.fillRect(Math.round(X+ux*hl*f-uy*hw),Math.round(Y+uy*hl*f+ux*hw),sp.s,sp.s)}
       continue}
     const sp=c.emg?ambPix((performance.now()/140|0)%2):c.moto?motoPix(ends[c.dest]?.col||'#888',c.stop>.5):c.bus?busPix(ends[c.dest]?.col||'#888',c.stop>.5||c.dw>0&&!c.bsd):carPix(ends[c.dest]?.col||'#888',c.truck,c.stop>.5,c.tall);
@@ -2970,8 +3002,8 @@ function draw(){
   // now and then one sign's tube sputters: a letter drops out for a moment, then catches again
   signList.forEach((sg,k)=>{sg.off=-1;const per=17+k*6.3,c=Math.floor((now+k*5.1)/per),u=(now+k*5.1)-c*per;
     if(u<1.1&&h3(c,k+3)<.6){const pat=[1,0,1,1,0,1,0,0,1,0,1].map(Boolean)[Math.floor(u*10)];if(!pat)return;
-      const j=Math.floor(h3(c+7,k)*sg.word.length);if(sg.word[j]===' ')return;sg.off=j;d.globalAlpha=.82;d.fillStyle=P.ink;d.fillRect(sg.x+j*4-1,sg.y-1,5,7);d.globalAlpha=1}});
-  for(const sg of signList)if(sg.dead!=null){d.globalAlpha=.85;d.fillStyle=P.ink;d.fillRect(sg.x+sg.dead*4-1,sg.y-1,5,7);d.globalAlpha=1}
+      const j=Math.floor(h3(c+7,k)*sg.word.length);if(sg.word[j]===' ')return;sg.off=j;d.fillStyle=P.ink;d.fillRect(sg.x+j*4-1,sg.y-1,5,7);tiny(d,sg.word[j],sg.x+j*4,sg.y,sg.dim)}});
+  for(const sg of signList)if(sg.dead!=null){d.fillStyle=P.ink;d.fillRect(sg.x+sg.dead*4-1,sg.y-1,5,7);tiny(d,sg.word[sg.dead],sg.x+sg.dead*4,sg.y,sg.dim)}
   guides(d,now);
   for(const en of ends){
     const[x,y,w,bh]=en.box,qy=en.qy;
@@ -3139,7 +3171,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='127';
+const BUILD='128';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
