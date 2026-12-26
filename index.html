@@ -439,6 +439,8 @@ LEVELS.forEach((L,i)=>{const m=.35,b=L.box||L.frame;TILES.push({id:i,c:i,r:0,x0:
 /* ================= endless: one city that keeps growing until it jams ================= */
 const ENDLESS={id:TILES.length,c:TILES.length,r:0,x0:0,y0:0,x1:TW,y1:TH,name:'Endless',k:TILES.length,d:TILES.length,L:null,endless:true};TILES.push(ENDLESS);
 const DAILY={id:TILES.length,c:TILES.length,r:0,x0:0,y0:0,x1:TW,y1:TH,name:'Daily',k:TILES.length,d:TILES.length,L:null,endless:true,daily:true};TILES.push(DAILY);
+// fr: the part of the map you build on. x0..x1 grow past it to fill the screen with city
+TILES.forEach(t=>t.fr=[t.x0,t.y0,t.x1,t.y1]);
 // testing build: every stop and Endless open from the start (set to false for release)
 const OPEN_ALL=true;
 const ENDLESS_OPEN=()=>OPEN_ALL||!!store.tiles[4]?.done;// after the last lesson
@@ -496,7 +498,7 @@ function addPair(){
     S.trees=S.trees.filter(tr=>Math.hypot(tr.x-gt.x,tr.y-gt.y)>2.2)});
   L.routes.push([i0,i0+1],[i0+1,i0]);ends[i0].out.push(i0+1);ends[i0+1].out.push(i0);
   const q={a:i0,b:i0+1,fade:0,fresh:t};pairList.push(q);ends[i0].col=ends[i0+1].col=PAL[PO[k%PO.length]];ends[i0].sym=ends[i0+1].sym=k;
-  treesDirty=1;dirty=1;
+  genFill();treesDirty=1;dirty=1;
   for(const en of[ends[i0],ends[i0+1]])for(const o of[0,1]){const[x,y]=laneEnd(en,o);fx.push({burst:1,x,y,col:en.col,t:-o*.1})}
   sfx.join(k);rewardPick((CNAME[ends[i0].col]||'').toLowerCase());
   nextPair=t+55+pairList.length*4}
@@ -944,17 +946,22 @@ function resize(){
   // on touch screens the map keeps clear of the screen's side edges (and any notch), where the system takes swipes
   const cs=getComputedStyle(document.documentElement),mX=matchMedia('(pointer:coarse)').matches?Math.max(10,parseFloat(cs.getPropertyValue('--sal'))||0,parseFloat(cs.getPropertyValue('--sar'))||0):0,cwF=cw-2*mX;
   // use whichever orientation gives the bigger map
-  const VW=T?T.x1-T.x0:TW,VH=T?T.y1-T.y0:TH;
-  rot=Math.min(chh/VW,cwF/VH)>Math.min(cwF/VW,chh/VH)*1.05;
+  const fr=T?T.fr:[0,0,TW,TH],VW=fr[2]-fr[0],VH=fr[3]-fr[1];
+  // the game is played upright: the map's long side always runs up the screen, whatever the device
+  rot=VW>VH+.01;
   const aw=rot?chh:cwF,ah=rot?cwF:chh;
   // each city pixel is a whole number of device pixels (3 on retina, 2 otherwise). The detail is set by a view of at most
   // 24 by 14: a bigger map opens zoomed out to fit, and zooming steps through whole device pixels so the art stays sharp
   const dB=dpr>=2?3:2,big=VW>24.8||VH>14.8,d0=big?dB-1:dB;PPU=Math.min(44,aw*dpr/d0/VW,ah*dpr/d0/VH);
-  Fw=Math.round(VW*PPU);Fh=Math.round(VH*PPU);
+  // the city carries on past the map to every edge of the screen: work out how much the fitted view shows
+  const fit0=Math.max(1,Math.min(d0,Math.floor(Math.min(aw*dpr/(VW*PPU),ah*dpr/(VH*PPU))+1e-3)));
+  if(T){const sw=(rot?chh:cw)*dpr/(fit0*PPU),sh=(rot?cw:chh)*dpr/(fit0*PPU),cx=(fr[0]+fr[2])/2,cy=(fr[1]+fr[3])/2,hw=sw>VW+.05?sw/2+.6:VW/2,hh=sh>VH+.05?sh/2+.6:VH/2;
+    T.x0=cx-hw;T.x1=cx+hw;T.y0=cy-hh;T.y1=cy+hh;const vk=[T.x0,T.y0,T.x1,T.y1].map(v=>v.toFixed(2)).join();if(vk!==T.vk){T.vk=vk;genFill();treesDirty=1;terrainC=null}}
+  const VW2=T?T.x1-T.x0:VW,VH2=T?T.y1-T.y0:VH;Fw=Math.round(VW2*PPU);Fh=Math.round(VH2*PPU);
   // a new size means every map layer is redrawn at that size (a rotation keeps the zoom, so setZoom alone won't)
-  if(!F||F.width!==Fw||F.height!==Fh){F=document.createElement('canvas');F.width=Fw;F.height=Fh;fctx=F.getContext('2d');fctx.imageSmoothingEnabled=false;treesDirty=1;terrainC=null;spriteCache.clear();beyKey=''}
+  if(!F||F.width!==Fw||F.height!==Fh){F=document.createElement('canvas');F.width=Fw;F.height=Fh;fctx=F.getContext('2d');fctx.imageSmoothingEnabled=false;treesDirty=1;terrainC=null;spriteCache.clear()}
   Dw=rot?Fh:Fw;Dh=rot?Fw:Fh;
-  CAM.fit=Math.max(1,Math.min(d0,Math.floor(Math.min(aw*dpr/(VW*PPU),ah*dpr/(VH*PPU))+1e-3)));CAM.max=dB*2;CAM.mX=mX;
+  CAM.fit=fit0;CAM.max=dB*2;CAM.mX=mX;
   const keep=CAM.key===(T?.id)+'|'+Fw+'|'+Fh&&CAM.dpp;CAM.key=(T?.id)+'|'+Fw+'|'+Fh;
   setZoom(keep?CAM.dpp:CAM.fit,cw/2,chh/2,!keep);
   if($('menu').classList.contains('on'))drawMap();
@@ -1473,6 +1480,8 @@ cv.addEventListener('pointerdown',e=>{
   if(drag&&performance.now()-drag.t<1500)return;
   audioInit();cv.setPointerCapture(e.pointerId);
   const p=ptr(e),tl=e.button===2?'erase':tool;
+  // the city round the map is scenery: a stroke starts on the map or not at all
+  {const w0=toW(...p),[X0,Y0,X1,Y1]=T.fr;if(Math.max(X0-w0[0],w0[0]-X1,Y0-w0[1],w0[1]-Y1)>.6)return}
   if(tl!=='erase'&&depotOf()&&inDepot(...toW(...p))){buySweeper();return}
   drag={pid:e.pointerId,t:performance.now(),tool:tl,scr:[p],w:[toW(...p)],eff:null,erased:false,acc:0,cut:null,hit:new Set(),circ:null,sp0:spent};drag.sn=tl==='erase'?null:findSnap(...drag.w[0])?.n||null;
   if(tl==='erase')pushHist();
@@ -1482,8 +1491,8 @@ cv.addEventListener('pointermove',e=>{
   if(!drag){hover=e.pointerType==='mouse'&&T?toW(...ptr(e)):null;return}if(e.pointerId!==drag.pid)return;drag.t=performance.now();const p=ptr(e);
   const l=drag.scr[drag.scr.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])<2)return;
   // a finger that overshoots the map's edge (the exits sit right on it) keeps drawing along the edge instead of dropping out
-  const w0=toW(...p);if(Math.max(T.x0-w0[0],w0[0]-T.x1,T.y0-w0[1],w0[1]-T.y1)>1.5)return;
-  const w=[Math.max(T.x0+.02,Math.min(T.x1-.02,w0[0])),Math.max(T.y0+.02,Math.min(T.y1-.02,w0[1]))];
+  const w0=toW(...p),[X0,Y0,X1,Y1]=T.fr;if(Math.max(X0-w0[0],w0[0]-X1,Y0-w0[1],w0[1]-Y1)>1.5)return;
+  const w=[Math.max(X0+.02,Math.min(X1-.02,w0[0])),Math.max(Y0+.02,Math.min(Y1-.02,w0[1]))];
   drag.scr.push(p);drag.w.push(w);
   if(drag.tool!=='erase'){
     {const sn=findSnap(w[0],w[1])?.n||null;if(sn&&sn!==drag.sn)sfx.snap();drag.sn=sn}
@@ -2109,7 +2118,7 @@ function update(dt){
 /* ================= levels ================= */
 function enter(id){failSpot=null;
   clearTimeout(winT);$('end').classList.remove('on');speed=1;$('spdv').textContent='1×';
-  T=TILES[id];if(T.endless){edges=new Set();const sd=T.daily?today():(Math.random()*1e9)|0;T.L=genEndless(sd);T.L.rand=T.daily?rng(sd^0x5bd1e995):Math.random}else if(T.L)setTerrain(T.L);setLook(T);S=tileSetup(T);
+  T=TILES[id];[T.x0,T.y0,T.x1,T.y1]=T.fr;T.vk='';if(T.endless){edges=new Set();const sd=T.daily?today():(Math.random()*1e9)|0;T.L=genEndless(sd);T.L.rand=T.daily?rng(sd^0x5bd1e995):Math.random}else if(T.L)setTerrain(T.L);setLook(T);S=tileSetup(T);
   const rec=T.endless?{net:null}:tileRec(id);if(!T.endless)store.cur=id;nextPair=45;pending=null;ease=0;
   deser(rec.net);oldBuild();buildEnds();mwayBuild();clearTraffic();
   trips=[];lost=0;lostToast=0;follow=null;
@@ -2126,10 +2135,10 @@ function enter(id){failSpot=null;
 // the moment a stop is solved: every exit flashes in its colour and each route sparks
 function celebrate(){if(!S.L){sfx.win();return}sfx.win();const now=performance.now()/1000;
   pairList.forEach((q,i)=>{q.flash=now+i*.16;for(const en of[ends[q.a],ends[q.b]])for(const o of[0,1]){const[x,y]=laneEnd(en,o);fx.push({burst:1,x,y,col:en.col,t:-i*.25-o*.1})}})}
-function postcard(){try{msg=null;intro=null;draw();const[a,b]=fToS(0,0),[c2,d2]=fToS(Fw,Fh),x=Math.min(a,c2),y=Math.min(b,d2),ws=Math.abs(c2-a),hs=Math.abs(d2-b),Wp=360,sc=Wp/Fw,Hp=Math.round(Fh*sc),k=sc/Sc;
+function postcard(){try{msg=null;intro=null;draw();const p0=toF(T.fr[0],T.fr[1]),p1=toF(T.fr[2],T.fr[3]),fw=p1[0]-p0[0],fh=p1[1]-p0[1],[a,b]=fToS(...p0),[c2,d2]=fToS(...p1),x=Math.min(a,c2),y=Math.min(b,d2),ws=Math.abs(c2-a),hs=Math.abs(d2-b),Wp=360,sc=Wp/fw,Hp=Math.round(fh*sc),k=sc/Sc;
   const pc=mkC(Wp,Hp),c=pc.getContext('2d');c.imageSmoothingEnabled=true;c.fillStyle=P.ink;c.fillRect(0,0,Wp,Hp);
   // a turned phone shows the map sideways with upright labels, so build the card from the map layers instead
-  if(rot){c.imageSmoothingEnabled=false;c.drawImage(F,0,0,Wp,Hp);for(let z=1;z<=3;z++){if(flyS?.[z])c.drawImage(flyS[z],0,0,Wp,Hp);if(flyL?.[z])c.drawImage(flyL[z],0,0,Wp,Hp)}}
+  if(rot){c.imageSmoothingEnabled=false;const cut=L=>c.drawImage(L,p0[0],p0[1],fw,fh,0,0,Wp,Hp);cut(F);for(let z=1;z<=3;z++){if(flyS?.[z])cut(flyS[z]);if(flyL?.[z])cut(flyL[z])}}
   else{c.setTransform(k,0,0,k,0,0);c.drawImage(cv,x*dpr,y*dpr,ws*dpr,hs*dpr,0,0,ws,hs)}return pc.toDataURL('image/jpeg',.78)}catch(e){return null}}
 function win(){
   const cm=commute();
@@ -3343,58 +3352,49 @@ function previewBand(){
   for(let i=0;i<N;i++)if(m[i]){if(mode==='tun'&&m[i]===1&&((i%W)+(i/W|0))%3)continue;o[i]=pal[m[i]]}
   pvC.getContext('2d').putImageData(img,0,0);return pvC;
 }
-// beyond the job: when the map is a different shape from the screen, the city carries on, dimmed, to the screen's edges.
-// Nothing out here can be built on. Exit roads, rivers and rail lines run on out of sight.
-let BEY=null,beyKey='';
-function drawBeyond(){
-  const m=new DOMMatrix(FM).inverse(),cs=[[0,0],[cv.width,0],[0,cv.height],[cv.width,cv.height]].map(([x,y])=>m.transformPoint({x,y}));
-  const fx0=Math.floor(Math.min(...cs.map(q=>q.x)))-2,fy0=Math.floor(Math.min(...cs.map(q=>q.y)))-2,fx1=Math.ceil(Math.max(...cs.map(q=>q.x)))+2,fy1=Math.ceil(Math.max(...cs.map(q=>q.y)))+2;
-  if(fx0>=-1&&fy0>=-1&&fx1<=Fw+1&&fy1<=Fh+1)return;
-  const key=T.id+'|'+fx0+'|'+fy0+'|'+fx1+'|'+fy1+'|'+Fw+'|'+(S?.L?.snow?1:0);
-  if(key!==beyKey&&OUT&&OUT.length===Fw*Fh){
-    const W=fx1-fx0,H=fy1-fy0;if(!BEY)BEY=document.createElement('canvas');BEY.width=W;BEY.height=H;const c=BEY.getContext('2d');c.imageSmoothingEnabled=false;
-    // the ground: the most common colour along the map's border
-    const cnt=new Map(),take=i=>{const v=OUT[i];if(v>>>24)cnt.set(v,(cnt.get(v)||0)+1)};
-    for(let x=2;x<Fw-2;x+=2){take(2*Fw+x);take((Fh-3)*Fw+x)}for(let y=2;y<Fh-2;y+=2){take(y*Fw+2);take(y*Fw+Fw-3)}
-    let gv=0,gn=-1;for(const[v,n]of cnt)if(n>gn){gn=n;gv=v}
-    const rgb=v=>[v&255,v>>8&255,v>>16&255],sh=(a,k)=>`rgb(${a.map(q=>Math.max(0,Math.min(255,Math.round(q*k)))).join(',')})`,G=rgb(gv);
-    const at=(x,y)=>{const[fx,fy]=toF(x,y),i=Math.round(fy)*Fw+Math.round(fx);return fx>=0&&fy>=0&&fx<Fw&&fy<Fh?OUT[i]:0};
-    c.translate(-fx0,-fy0);c.fillStyle=sh(G,1);c.fillRect(fx0,fy0,W,H);
-    const X=x=>(x-T.x0)*PPU,Y=y=>(y-T.y0)*PPU,inMap=(x,y,w,h)=>x+w>T.x0&&x<T.x1&&y+h>T.y0&&y<T.y1;
-    const[wx0,wy0]=fromF(fx0,fy0),[wx1,wy1]=fromF(fx1,fy1),gates=(S?.gates||[]).filter(g=>!g.door);
-    const nearGate=(x,y,w,h)=>gates.some(g=>{const hz=!!g.ox;return hz?y<g.by+1.1&&y+h>g.by-1.1&&(g.ox<0?x<g.bx:x+w>g.bx):x<g.bx+1.1&&x+w>g.bx-1.1&&(g.oy<0?y<g.by:y+h>g.by)});
-    // a street grid of blocks, each with a few low buildings and the odd lit window
-    const SP=2.1,R=(a,b,c)=>hsh(Math.round(a*13)+c*7,Math.round(b*17)+T.id*31),px=v=>Math.round(v);
-    for(let gx=Math.floor(wx0/SP)*SP;gx<wx1;gx+=SP)for(let gy=Math.floor(wy0/SP)*SP;gy<wy1;gy+=SP){
-      const x=gx+.28,y=gy+.28,w=SP-.56,h=SP-.56;if(inMap(x,y,w,h)||nearGate(x,y,w,h))continue;
-      if(waterDist(x+w/2,y+h/2)<1.4||inRail(x+w/2,y+h/2,1.2))continue;
-      c.fillStyle=sh(G,1.12);c.fillRect(px(X(x)),px(Y(y)),px(w*PPU),px(h*PPU));
-      if(R(gx,gy,1)<.12)continue;
-      const hz=R(gx,gy,2)<.5,n=1+(R(gx,gy,3)*3|0);let q=0;
-      for(let k=0;k<n;k++){const f=k===n-1?1-q:(1-q)*(.35+.4*R(gx,gy,4+k)),d=.75+.2*R(gx,gy,9+k);
-        const bx=hz?x+w*q:x+(w*(1-d))/2,by=hz?y+(h*(1-d))/2:y+h*q,bw=hz?w*f-.12:w*d,bh=hz?h*d:h*f-.12;q+=f;if(bw<.3||bh<.3)continue;
-        const tone=.7+.16*R(gx,gy,20+k);c.fillStyle=sh(G,tone);c.fillRect(px(X(bx)),px(Y(by)),px(bw*PPU),px(bh*PPU));
-        c.fillStyle=sh(G,tone*1.35);c.fillRect(px(X(bx)),px(Y(by)),px(bw*PPU),1);
-        if(R(gx,gy,30+k)<.35){c.fillStyle=R(gx,gy,40+k)<.5?'#c89a48':'#7fb6c8';c.fillRect(px(X(bx+bw*R(gx,gy,50+k))),px(Y(by+bh*(.3+.5*R(gx,gy,60+k)))),1,1)}}}
-    // rivers and rail lines carry on past the map, straight out from their ends
-    const line=(pts,w,col)=>{if(pts.length<2)return;// straight out through the nearest edge of the map
-      const ext=a=>{const d=[[a[0]-T.x0,-60,0],[T.x1-a[0],60,0],[a[1]-T.y0,0,-60],[T.y1-a[1],0,60]].sort((u,v)=>u[0]-v[0])[0];return[a[0]+d[1],a[1]+d[2]]};
-      const P=[ext(pts[0]),...pts,ext(pts.at(-1))];c.strokeStyle=col;c.lineWidth=w*PPU;c.lineCap='butt';c.lineJoin='round';c.beginPath();P.forEach(([x,y],i)=>i?c.lineTo(X(x),Y(y)):c.moveTo(X(x),Y(y)));c.stroke()};
-    for(const r of WORLD.rivers){const wc=new Map();for(const q of r.s){const v=at(...q);if(v>>>24)wc.set(v,(wc.get(v)||0)+1)}let v=0,n=0;for(const[k,m]of wc)if(m>n){n=m;v=k}line(r.s,r.w*.85,v?sh(rgb(v),1):'#1b3a7a')}
-    for(const r of WORLD.rails||[]){line(r.s,r.w*1.3,sh(G,.75));line(r.s,r.w*.55,sh(G,1.5));line(r.s,r.w*.35,sh(G,.85))}
-    // exit roads run on to the edge of the screen
-    for(const g of gates){const hz=!!g.ox,L=60,wd=2*LANEW+.3;c.fillStyle='#3e2f55';
-      if(hz){const x=g.ox<0?g.bx-L:g.bx;c.fillRect(Math.round(X(x)),Math.round(Y(g.by-wd/2)),Math.round(L*PPU),Math.round(wd*PPU));c.fillStyle='#8a6a30';c.fillRect(Math.round(X(x)),Math.round(Y(g.by)),Math.round(L*PPU),1)}
-      else{const y=g.oy<0?g.by-L:g.by;c.fillRect(Math.round(X(g.bx-wd/2)),Math.round(Y(y)),Math.round(wd*PPU),Math.round(L*PPU));c.fillStyle='#8a6a30';c.fillRect(Math.round(X(g.bx)),Math.round(Y(y)),1,Math.round(L*PPU))}}
-    // dim it all, so the job itself stands out
-    c.fillStyle='rgba(4,3,10,.42)';c.fillRect(fx0,fy0,W,H);
-    beyKey=key}
-  if(BEY&&beyKey===key){g.setTransform(...FM);g.imageSmoothingEnabled=false;g.drawImage(BEY,fx0,fy0)}
-}
+/* ---- the city round the map ----
+   Past the edge of the map the city carries on to every edge of the screen: blocks of low buildings, the odd small park,
+   the exit roads running on out of sight, rivers and rail lines carrying straight on. All of it is scenery: nothing is
+   built out there, and nothing in it changes the puzzle. */
+const outFr=(x,y,m=0)=>{const[a,b,c,d]=T.fr;return x<a-m||x>c+m||y<b-m||y>d+m};
+// rivers and rail lines drawn past the map: each end near the map's edge runs straight on out through that edge
+function extLines(list){const[a,b,c,d]=T.fr;return(list||[]).map(r=>{const s_=r.s;if(!s_||s_.length<2)return r;
+  const out=p=>{const dd=[[p[0]-a,-1,0],[c-p[0],1,0],[p[1]-b,0,-1],[d-p[1],0,1]].sort((u,v)=>u[0]-v[0])[0];if(dd[0]>1.2)return[];const L=[];for(let k=1;k<=40;k++)L.push([p[0]+dd[1]*k*1.5,p[1]+dd[2]*k*1.5]);return L};
+  const S2=[...out(s_[0]).reverse(),...s_,...out(s_.at(-1))],cum=[0];for(let i=1;i<S2.length;i++)cum.push(cum[i-1]+Math.hypot(S2[i][0]-S2[i-1][0],S2[i][1]-S2[i-1][1]));
+  return{...r,s:S2,cum,len:cum.at(-1)}})}
+function withExt(f){const R_=WORLD.rivers,L_=WORLD.rails;if(!T?.fr)return f();WORLD.rivers=extLines(R_);WORLD.rails=extLines(L_);try{return f()}finally{WORLD.rivers=R_;WORLD.rails=L_}}
+const fillGates=()=>(S?.gates||[]).filter(q=>!q.door);
+const inCorridor=(x,y,m)=>fillGates().some(q=>q.ox?Math.abs(y-q.by)<m&&(q.ox<0?x<q.bx+.2:x>q.bx-.2):Math.abs(x-q.bx)<m&&(q.oy<0?y<q.by+.2:y>q.by-.2));
+function genFill(){if(!S||!T)return;S.blocks=S.blocks.filter(b=>!b.out);S.trees=S.trees.filter(t=>!t.out);
+  const[a,b,c,d]=T.fr;if(T.x0>=a-.01&&T.x1<=c+.01&&T.y0>=b-.01&&T.y1<=d+.01)return;
+  const R=rng(5150+T.id*41),SP=2.4,desert=!!S.L?.desert;
+  withExt(()=>{
+    const bad=(x,y)=>waterDist(x,y)<.45||inRail(x,y,.55)||inCorridor(x,y,1.15)||!outFr(x,y,.25);
+    const ok=(x,y,w,h)=>{for(const u of[0,.5,1])for(const v of[0,.5,1])if(bad(x+w*u,y+h*v))return false;return true};
+    // streets line up with the map's own edges, so the grid seems to run on from it
+    for(let gx=a-Math.ceil((a-T.x0)/SP)*SP;gx<T.x1;gx+=SP)for(let gy=b-Math.ceil((b-T.y0)/SP)*SP;gy<T.y1;gy+=SP){
+      const x=gx+.3,y=gy+.3,w=SP-.6,h=SP-.6;if(!outFr(x+w/2,y+h/2,.5)&&!(outFr(x,y)||outFr(x+w,y+h)))continue;
+      const r=R();
+      if(r<(desert?.55:.1)){continue}
+      if(r<(desert?.62:.2)){for(let k=0;k<5;k++){const tx=x+R()*w,ty=y+R()*h;if(!bad(tx,ty))S.trees.push({x:tx,y:ty,r:.22+R()*.2,s:R(),out:1})}continue}
+      const hz=R()<.5,n=1+(R()*3|0);let q=0;
+      for(let k=0;k<n;k++){const f=k===n-1?1-q:(1-q)*(.35+.4*R()),dd=.72+.24*R();
+        const bx=hz?x+w*q:x+(w*(1-dd))/2,by=hz?y+(h*(1-dd))/2:y+h*q,bw=hz?w*f-.14:w*dd,bh=hz?h*dd:h*f-.14;q+=f;
+        if(bw>.45&&bh>.45&&ok(bx,by,bw,bh))S.blocks.push({x:bx,y:by,w:bw,h:bh,s:R(),deco:1,fill:1,out:1})}}
+  })}
+// the exit roads run on out to the edge of the screen; a light shade and a dashed line mark where the map ends
+function drawFillRoads(){if(!T?.fr)return;const[a,b,c,d]=T.fr;if(T.x0>=a-.01&&T.x1<=c+.01&&T.y0>=b-.01&&T.y1<=d+.01)return;
+  g.save();g.transform(PPU,0,0,PPU,-T.x0*PPU,-T.y0*PPU);const p=1/PPU,wd=2*LANEW+.3;
+  g.fillStyle='rgba(6,4,16,.16)';g.beginPath();g.rect(T.x0,T.y0,T.x1-T.x0,T.y1-T.y0);g.rect(a,b,c-a,d-b);g.fill('evenodd');
+  for(const q of fillGates()){const hz=!!q.ox;
+    if(hz){const x0=q.ox<0?T.x0:q.bx,x1=q.ox<0?q.bx:T.x1;g.fillStyle='#3e2f55';g.fillRect(x0,q.by-wd/2,x1-x0,wd);g.fillStyle='#c8a040';g.fillRect(x0,q.by-p,x1-x0,p);g.fillRect(x0,q.by+p,x1-x0,p);g.fillStyle='#6e6890';for(let x=x0;x<x1;x+=.8){g.fillRect(x,q.by-wd/4,.4,p);g.fillRect(x,q.by+wd/4,.4,p)}}
+    else{const y0=q.oy<0?T.y0:q.by,y1=q.oy<0?q.by:T.y1;g.fillStyle='#3e2f55';g.fillRect(q.bx-wd/2,y0,wd,y1-y0);g.fillStyle='#c8a040';g.fillRect(q.bx-p,y0,p,y1-y0);g.fillRect(q.bx+p,y0,p,y1-y0);g.fillStyle='#6e6890';for(let y=y0;y<y1;y+=.8){g.fillRect(q.bx-wd/4,y,p,.4);g.fillRect(q.bx+wd/4,y,p,.4)}}}
+  g.fillStyle='rgba(240,236,255,.22)';for(let x=a;x<c;x+=.5){g.fillRect(x,b,.25,p);g.fillRect(x,d-p,.25,p)}for(let y=b;y<d;y+=.5){g.fillRect(a,y,p,.25);g.fillRect(c-p,y,p,.25)}
+  g.restore()}
 function draw(){
   g.setTransform(1,0,0,1,0,0);g.fillStyle=P.frame;g.fillRect(0,0,cv.width,cv.height);
   if(!T||!F)return;
-  if(treesDirty)buildLayers();
+  if(treesDirty)withExt(buildLayers);
   TINTS.amberIx=tintIx.get(P.amber);
   const c=fctx,now=performance.now()/1000;
   const ground=[],fly=[];for(const e of edges)if(!e.f)ground.push(e);else if(e.f===1)fly.push(e);
@@ -3414,7 +3414,7 @@ function draw(){
       const wait=st===2&&state==='run'&&e.jam>.12;if(wait){const k=sz+4+(Math.sin(now*8)>0?2:0),o=Math.round((k-sz)/2);c.fillStyle='#ff3040';c.globalAlpha=.45;c.fillRect(Math.round(fx)-o,Math.round(fy)-o,k,k);c.globalAlpha=1}
       c.fillStyle=P.ink;c.fillRect(Math.round(fx)-1,Math.round(fy)-1,sz+2,sz+2);c.fillStyle=st===0?'#7dff6a':st===1?'#ffc457':'#ff3040';c.fillRect(Math.round(fx),Math.round(fy),sz,sz)}}
   g.imageSmoothingEnabled=false;
-  drawBeyond();g.setTransform(...FM);g.drawImage(F,0,0);drawDesire();drawTide();drawParked();if(flyS)for(let z=1;z<=3;z++)if(flyS[z])g.drawImage(flyS[z],0,0);
+  g.setTransform(...FM);g.drawImage(F,0,0);drawFillRoads();drawDesire();drawTide();drawParked();if(flyS)for(let z=1;z<=3;z++)if(flyS[z])g.drawImage(flyS[z],0,0);
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
@@ -3649,7 +3649,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='167';
+const BUILD='168';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
