@@ -254,6 +254,8 @@ function waterDist(x,y){
   let m=Infinity;
   for(const r of WORLD.rivers)for(let i=1;i<r.s.length;i++)m=Math.min(m,dSeg(x,y,r.s[i-1][0],r.s[i-1][1],r.s[i][0],r.s[i][1])-r.w/2);
   for(const[cx,cy,rx,ry]of WORLD.lakes){const q=blobQ(x,y,cx,cy,rx,ry);m=Math.min(m,(q-1)*Math.min(rx,ry))}
+  // the shore is never a clean curve: two scales of noise, in map units
+  if(m<1.2&&m>-1.2)m+=(vnW(x/.6,y/.6,911)-.5)*.5+(vnW(x/.18,y/.18,917)-.5)*.12;
   return m;
 }
 // piers are square concrete wharves
@@ -2274,8 +2276,6 @@ function buildLayers(){
     else{LVL[i]=h3((x>>1)+T.id*999,y>>1)<.03?1:0;if(h2>.4&&h2<.403&&lot<.38){MAT[i]=M_TREE;LVL[i]=3}}}}
   // water with banks
   // waterfronts are concrete: a dark wall face down to the water, a lit coping along the top with railing posts
-  {const bm=M(c=>{riverPaths(c,4*px);lakePaths(c,2*px)});for(let i=0;i<N;i++)if(bm[i]){const x=i%W,y=i/W|0,out=!bm[i-1]||!bm[i+1]||!bm[i-W]||!bm[i+W],o2=!out&&(!bm[i-2]||!bm[i+2]||!bm[i-2*W]||!bm[i+2*W]);
-    MAT[i]=M_CURB;LVL[i]=out?((x+y)%5===0?4:3):o2?2:0}}
   // sand flats: wet ripples running with the shore
   tideQ=null;tideK=-1;if(WORLD.flats.length){tideQ=new Float32Array(N).fill(9);
     for(let i=0;i<N;i++){const wx=x0+(i%W+.5)/PPU,wy=y0+((i/W|0)+.5)/PPU;let q=9;for(const[cx,cy,rx,ry]of WORLD.flats)q=Math.min(q,blobQ(wx,wy,cx,cy,rx,ry));
@@ -2286,7 +2286,20 @@ function buildLayers(){
   iceM=null;if(WORLD.ice.length){iceM=M(c=>{for(const[cx,cy,rx,ry]of WORLD.ice){blobPath(c,cx,cy,rx,ry,0);c.fill()}});
     for(let i=0;i<N;i++)if(iceM[i]){const wx=x0+(i%W+.5)/PPU,wy=y0+((i/W|0)+.5)/PPU,cr=Math.abs(Math.sin(wx*1.9+Math.sin(wy*2.3)*1.7+wy*.6)),cr2=Math.abs(Math.sin(wy*2.7-wx*.8+Math.sin(wx*1.1)*2));
       MAT[i]=M_WATER;LVL[i]=cr<.05||cr2<.04?5:hsh(i%W>>2,(i/W|0)>>2)<.25?3:4}}
-  set(M(c=>{riverPaths(c,0);lakePaths(c,0)}),M_WATER,1,i=>{const wd=waterDist(x0+(i%W+.5)/PPU,y0+((i/W|0)+.5)/PPU);return wd<-.8?0:wd>-.18?2:1});
+  // shores: water and bank decided on a 2-pixel grid from the jagged shore distance; a riprap bank of loose rock,
+  // a lit edge where land faces up-left, a dark cliff face under north banks, teal shallows and a foam line
+  foam=[];const shoreB=new Uint8Array(N);
+  {const zone=M(c=>{riverPaths(c,1.6);lakePaths(c,.8)}),BW=(W>>1)+2,cache=new Float32Array(BW*((H>>1)+2)).fill(NaN),sh=Math.max(3,Math.round(PPU*.13)),bw=Math.max(3,Math.round(PPU*.16)),ch=Math.max(2,Math.round(PPU*.09));
+    const D=(x,y)=>{const k=(y>>1)*BW+(x>>1);let v=cache[k];if(v!==v){const[wx,wy]=fromF(((x>>1)<<1)+1,((y>>1)<<1)+1);v=cache[k]=waterDist(wx,wy)*PPU}return v};
+    for(let i=0;i<N;i++){if(!zone[i])continue;const x=i%W,y=i/W|0,d=D(x,y);
+      if(d<0){MAT[i]=M_WATER;LVL[i]=d>-sh?3:d>-2*sh?2:d>-.8*PPU?1:0}
+      else if(d<bw&&(MAT[i]===M_GROUND||MAT[i]===M_PARK)&&!(tideQ&&tideQ[i]<1)){MAT[i]=M_BANK;shoreB[i]=1;const h=h3((x>>1)+3,(y>>1)+T.id);LVL[i]=d<2?1:d>bw-1.5&&h<.5?(MAT[i]=M_GROUND,shoreB[i]=0,0):h<.3?3:2}}
+    for(let i=W;i<N;i++){if(!zone[i])continue;const x=i%W,y=i/W|0;
+      if(shoreB[i]&&(MAT[i-W]===M_WATER||MAT[i-1]===M_WATER))LVL[i]=4;
+      if(MAT[i]!==M_WATER)continue;
+      let cl=0;for(let q=1;q<=ch&&y-q>=0;q++)if(shoreB[i-q*W]===1){cl=q;break}else if(MAT[i-q*W]!==M_WATER)break;
+      if(cl){MAT[i]=M_BANK;shoreB[i]=2;LVL[i]=cl===ch?0:1;continue}
+      const d=D(x,y),a=x*.06+y*.045;if(d>-2.2&&d<=-1)foam.push([x,y,0,a]);else if(d>-sh-2.2&&d<=-sh-1)foam.push([x,y,1,a])}}
   // piers: a concrete deck with slab seams, a lit edge with bollards, and a few shipping containers
   if(WORLD.islands.length){const pm=new Uint8Array(N),sl=Math.max(7,Math.round(.9*PPU)),bk=PPU>=28?2:1,sh=Math.max(2,Math.round(PPU*.12));
     WORLD.islands.forEach(([cx,cy,r,kind],k)=>{if(kind!=='pier')return;const h=PIERH(r),[ax,ay]=toF(cx-h,cy-h),[bx,by]=toF(cx+h,cy+h),X0=Math.round(Math.min(ax,bx)),Y0=Math.round(Math.min(ay,by)),X1=Math.round(Math.max(ax,bx)),Y1=Math.round(Math.max(ay,by));
@@ -2332,10 +2345,9 @@ function buildLayers(){
       for(let y=-r-2;y<=r+2;y++)for(let x=-r-2;x<=r+2;x++){const d=Math.hypot(x+1.5,y+1.5);if(d<=r)setPx(fx+x+2,fy+y+2,M_ROOF,0)}
       for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=Math.hypot(x,y);if(d<=r)setPx(fx+x,fy+y,M_ROOF,d>r-1?1:(x+y)<-r*.3?3:2)}
       setPx(fx,fy,M_RED,0)}}
-  for(let i=W;i<N-W;i++)if(tideQ&&tideQ[i]<1)continue;else if(MAT[i]===M_BANK&&!WORLD.rocks?.length||(MAT[i]===M_BANK&&!inRock(x0+(i%W+.5)/PPU,y0+((i/W|0)+.5)/PPU))){const h=hsh((i%W)>>1,((i/W|0)>>1)+T.id*13),nearW=MAT[i-1]===M_WATER||MAT[i+1]===M_WATER||MAT[i-W]===M_WATER||MAT[i+W]===M_WATER;LVL[i]=nearW?(h<.5?3:2):h<.12?3:h<.5?2:1}
+  for(let i=W;i<N-W;i++)if(tideQ&&tideQ[i]<1||shoreB[i])continue;else if(MAT[i]===M_BANK&&!WORLD.rocks?.length||(MAT[i]===M_BANK&&!inRock(x0+(i%W+.5)/PPU,y0+((i/W|0)+.5)/PPU))){const h=hsh((i%W)>>1,((i/W|0)>>1)+T.id*13),nearW=MAT[i-1]===M_WATER||MAT[i+1]===M_WATER||MAT[i-W]===M_WATER||MAT[i+W]===M_WATER;LVL[i]=nearW?(h<.5?3:2):h<.12?3:h<.5?2:1}
   // natural islands: a coast jagged on a 2-pixel grid, lit rim, sand, grass; a dark cliff face where the land drops to the south;
   // shallow water around them, a few rocks offshore, and a foam line that breathes in and out (drawn each frame)
-  foam=[];
   WORLD.islands.forEach(([cx,cy,r,kind],k)=>{if(kind==='pier')return;
     const[fcx,fcy]=toF(cx,cy),R=Math.ceil(r*1.45*PPU)+4,bx0=Math.round(fcx)-R,by0=Math.round(fcy)-R,bw=2*R+1,sh=Math.max(3,Math.round(PPU*.13)),ch=Math.max(2,Math.round(PPU*.09));
     const dp=new Float32Array(bw*bw);
@@ -3334,7 +3346,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='133';
+const BUILD='134';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
