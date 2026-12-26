@@ -2402,7 +2402,7 @@ function riverPaths(c,extra){for(const r of WORLD.rivers){c.lineWidth=r.w+extra;
 function lakePaths(c,extra){for(const[cx,cy,rx,ry]of WORLD.lakes){blobPath(c,cx,cy,rx,ry,extra);c.fill()}}
 
 // 3×5 bitmap font
-const GLYPH={A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',I:'111010010010111',J:'001001001101010',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',Q:'010101101110011',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',Y:'101101010010010',Z:'111001010100111',
+const GLYPH={A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'111100101101111',H:'101101111101101',I:'111010010010111',J:'001001001101010',K:'101110100110101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',Q:'010101101110011',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',Y:'101101010010010',Z:'111001010100111',
   '0':'111101101101111','1':'010110010010111','2':'110001010100111','3':'110001010001110','4':'101101111001001','5':'111100110001110','6':'011100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001110',
   '%':'101001010100101','.':'000000000000010','-':'000000111000000','·':'000000010000000',':':'000010000010000',"'":'010010000000000','!':'010010010000010','/':'001001010100100','+':'000010111010000','>':'100010001010100',' ':'000000000000000'};
 const tinyW=(s,k=1)=>s.length*4*k-k;
@@ -2959,17 +2959,20 @@ function icon(c,kind,x,y,s,col){
   for(let j=0;j<15;j++)for(let i=0;i<15;i++){const ch=g[j][i];if(ch==='.')continue;c.fillStyle=pal[ch];c.fillRect(x+o+i*k,y+o+j*k,k,k)}
 }
 function drawTown(c,en){
-  const[fx_,fy_]=toO(en.x,en.y),fx=Math.round(fx_),fy=Math.round(fy_),B=Math.max(15,Math.round(1.2*OPU))|1,x=fx-(B>>1),y=fy-(B>>1),r=B*.78;
-  // a hard-edged disc: ink inside, a dark rim, one bright ring in the destination's colour
-  const R1=Math.ceil(r)+1,rim=shade(en.col,-.55);
-  const inD=(i,j,q)=>Math.hypot(i+.5,j+.5)<=q,edge=(i,j,q)=>inD(i,j,q)&&!(inD(i+1,j,q)&&inD(i-1,j,q)&&inD(i,j+1,q)&&inD(i,j-1,q));
-  for(let j=-R1;j<=R1;j++)for(let i=-R1;i<=R1;i++){if(!inD(i,j,r))continue;
-    c.fillStyle=edge(i,j,r)?en.col:edge(i,j,r-1)?rim:'rgba(5,4,10,.78)';c.fillRect(fx+i,fy+j,1,1)}
-  icon(c,en.icon&&ICONS.includes(en.icon)?en.icon:ICONS[en.i%ICONS.length],x,y,B,en.col);
-  const R0=Math.ceil(r)+1;
-  const opts=[[fy+R0+2],[fy-R0-7]];let cy=opts.find(([v])=>v>1&&v<Oh-8&&!clash([fx-12,v-2,24,9]))?.[0]??opts[0][0];
-  chips(c,en,fx,cy);
-  en.box=[Math.round(fx-R0),Math.round(fy-R0),2*R0,2*R0];en.qy=cy>fy?cy+7:Math.round(fy+R0+2);taken.push([fx-R0-1,fy-R0-8,2*R0+8,2*R0+9]);
+  // a pier: a plank deck on its piles, a lamp in the destination's colour at each corner, and the pier's name in neon,
+  // drawn like the rest of the town rather than as a badge
+  const[fx_,fy_]=toO(en.x,en.y),fx=Math.round(fx_),fy=Math.round(fy_),B=Math.max(13,Math.round(1.05*OPU))|1,h=B>>1,x=fx-h,y=fy-h;
+  const deck='#4c4258',plank=shade(deck,-.28),edge='#15111f',t=OPU>=20?2:1;
+  c.fillStyle=edge;c.fillRect(x-1,y-1,B+2,B+2+t);
+  c.fillStyle=deck;c.fillRect(x,y,B,B);
+  c.fillStyle=plank;for(let j=y+2;j<y+B;j+=3)c.fillRect(x,j,B,1);
+  c.fillStyle=shade(deck,.22);c.fillRect(x,y,B,1);
+  c.fillStyle=edge;const step=Math.max(4,B>>2);for(let i=x+1;i<x+B-1;i+=step)c.fillRect(i,y+B+t,t+1,t+1);
+  c.fillStyle=en.col;for(const[i,j]of[[x,y],[x+B-t,y],[x,y+B-t],[x+B-t,y+B-t]])c.fillRect(i,j,t,t);
+  const word=(en.name||'').toUpperCase(),w=tinyW(word),X=Math.round(fx-w/2);
+  const opts=[y-9,y+B+t+3];let Y=opts.find(v=>v>1&&v<Oh-8&&!clash([X-2,v-2,w+4,9]))??opts[0];
+  if(word){tiny(c,word,X,Y+1,shade(en.col,-.45));tiny(c,word,X,Y,en.col);taken.push([X-2,Y-2,w+4,9]);signList.push({x:X,y:Y,w,word,col:en.col})}
+  en.box=[x-1,y-1,B+2,B+2];en.qy=Y>fy?Y+9:y+B+t+3;taken.push([x-2,y-2,B+4,B+4+t]);
 }
 let taken=[],signList=[];
 function chips(c,en,cx,y){
@@ -3511,10 +3514,8 @@ function draw(){
     for(let k=0;k<12;k++){const a=k/12*Math.PI*2;d.fillRect(Math.round(cx+Math.cos(a)*R0)-1,Math.round(cy+Math.sin(a)*R0)-1,2,2)}}
   // unconnected towns get a quiet dotted ring so you know where roads must go
   if(state==='build'||state==='run')for(const en of ends)for(const pn of en.ia?[]:[en.n]){if(pn.adj.length>(en.ia?1:0)||pn.round)continue;
-    const[cx,cy]=toO(pn.x,pn.y),R0=en.kind==='town'?Math.ceil((Math.max(15,Math.round(1.2*OPU))|1)*.78)+5:.42*OPU+3;d.fillStyle=en.col;
-    if(en.kind==='town'){const X=Math.round(cx),Y=Math.round(cy),Q=R0-2,L_=Math.max(3,Math.round(Q*.35)),t=OPU>=12?2:1;
-      for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const ex=X+sx*Q-(sx>0?t:0),ey=Y+sy*Q-(sy>0?t:0);d.fillRect(sx<0?ex:ex-L_+t,ey,L_,t);d.fillRect(ex,sy<0?ey:ey-L_+t,t,L_)}}
-    else for(let k=0;k<12;k++){const a=k/12*Math.PI*2;d.fillRect(Math.round(cx+Math.cos(a)*R0)-1,Math.round(cy+Math.sin(a)*R0)-1,2,2)}
+    const[cx,cy]=toO(pn.x,pn.y),R0=en.kind==='town'?.85*OPU+4:.42*OPU+3;d.fillStyle=en.col;
+    for(let k=0;k<12;k++){const a=k/12*Math.PI*2;d.fillRect(Math.round(cx+Math.cos(a)*R0)-1,Math.round(cy+Math.sin(a)*R0)-1,2,2)}
     }
   // piers out on the water: a faint dotted line to the pier of the same colour, until a road links them
   if(state==='build'){const seen=new Set();for(const q of pairList){const A_=ends[q.a],B_=ends[q.b];if(A_?.kind!=='town'||B_?.kind!=='town'||routeOK(q))continue;
@@ -3709,7 +3710,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='173';
+const BUILD='174';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
