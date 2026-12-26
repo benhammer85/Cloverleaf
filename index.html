@@ -256,7 +256,12 @@ function waterDist(x,y){
   for(const[cx,cy,rx,ry]of WORLD.lakes){const q=blobQ(x,y,cx,cy,rx,ry);m=Math.min(m,(q-1)*Math.min(rx,ry))}
   return m;
 }
-function inWater(x,y){for(const[cx,cy,r]of WORLD.islands)if(blobQ(x,y,cx,cy,r,r)<1)return false;return waterDist(x,y)<0}
+// piers are square concrete wharves
+const PIERH=r=>.9*r;
+// natural islands: a wobbling blob plus two scales of value noise, in map units, so the coast is the same on every screen
+const vnW=(x,y,sd)=>{const xi=Math.floor(x),yi=Math.floor(y),fx_=x-xi,fy_=y-yi,sx=fx_*fx_*(3-2*fx_),sy=fy_*fy_*(3-2*fy_),h_=(a,b)=>hsh(a+sd,b);return(h_(xi,yi)*(1-sx)+h_(xi+1,yi)*sx)*(1-sy)+(h_(xi,yi+1)*(1-sx)+h_(xi+1,yi+1)*sx)*sy};
+const islD=(x,y,cx,cy,r)=>{const sd=Math.round(cx*31+cy*17);return(blobQ(x,y,cx,cy,r,r)-1)*r+(vnW(x/.7,y/.7,sd)-.5)*.95+(vnW(x/.2,y/.2,sd+5)-.5)*.14};
+function inWater(x,y){for(const[cx,cy,r,k]of WORLD.islands)if(k==='pier'?Math.abs(x-cx)<PIERH(r)&&Math.abs(y-cy)<PIERH(r):islD(x,y,cx,cy,r)<0)return false;return waterDist(x,y)<0}
 const inPark=(x,y,m=0)=>WORLD.parks.some(([a,b,c,d])=>x>a-m&&x<c+m&&y>b-m&&y<d+m);
 
 const TILES=[];
@@ -316,7 +321,7 @@ const LEVELS=[
   target:{a:150,c:1.5}},
  {name:'The Piers',mood:'harbor',deco:[['lot',.9,.9,2.2,1.2],['tower',22.9,12.9]],twist:'Connect matching colors. Roads over water cost triple, so go through the middle pier.',cap:'Five piers and one budget.',
   towns:[[7.4,4.1,'Gull'],[16.9,4.3,'Kelp'],[16.9,10.5,'Reef'],[7.3,10.4,'Shell']],gates:[['W',7.3,6],['E',7.3,6]],
-  lakes:[[12,7.2,9.6,6.2]],islands:[[7.4,4.1,1.5],[16.9,4.3,1.45],[16.9,10.5,1.4],[7.3,10.4,1.4],[12,7.4,1.9]],
+  lakes:[[12,7.2,9.6,6.2]],islands:[[7.4,4.2,1.6],[16.9,4.35,1.6],[16.9,10.4,1.6],[7.3,10.3,1.6],[12,7.4,1.9,'pier']],
   routes:[[4,5],[5,4],[0,2],[2,0],[1,3],[3,1]],fly:1,tun:false,budget:330,goal:90,R:2.4,
   target:{a:300,c:1.7}},
  {name:'The Crossing',mood:'harbor',fin:1,deco:[['roof',16.6,2,2.1,1.2,'FERRY','cyan'],['lot',16.4,10.7,2.6,1.3]],twist:'Run roads to the ferry, or bridge the water. Tap the ferry to send it early.',cap:'A strait with a car ferry.',
@@ -804,6 +809,7 @@ function resize(){
   if($('menu').classList.contains('on'))drawMap();
 }
 const toF=(x,y)=>[(x-T.x0)*PPU,(y-T.y0)*PPU];
+const fromF=(x,y)=>[x/PPU+T.x0,y/PPU+T.y0];
 const fToS=(fx,fy)=>rot?[ox+(Fh-fy)*Sc,oy+fx*Sc]:[ox+fx*Sc,oy+fy*Sc];
 const sToF=(sx,sy)=>rot?[(sy-oy)/Sc,Fh-(sx-ox)/Sc]:[(sx-ox)/Sc,(sy-oy)/Sc];
 const toW=(sx,sy)=>{const[fx,fy]=sToF(sx,sy);return[T.x0+fx/PPU,T.y0+fy/PPU]};
@@ -2122,7 +2128,7 @@ const BY2=[.38,.62,.56,.44];// light falls off in clean bands, with only a thin 
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const h3=(a,b)=>{let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
 const hsh=(a,b)=>{let h=a*374761393+b*668265263;h=(h^(h>>13))*1274126177;return((h^(h>>16))>>>0)/4294967296};
-let terrainC=null,treesDirty=1,flyL=null,flyS=null,topL=null,waves=[],blockVis=[],dawn=0,rain=[];
+let foam=[],LOGL=null,refl=[],terrainC=null,treesDirty=1,flyL=null,flyS=null,topL=null,waves=[],blockVis=[],dawn=0,rain=[];
 let MAT=null,LVL=null,SL=null,ST=null,SS=null,DL=null,DT=null,DS=null,IMG=null,OUT=null,touched=[];
 let TINTS=[null];const tintIx=new Map();
 function tintOf(col){if(tintIx.has(col))return tintIx.get(col);TINTS.push([hexI(shade(col,-.3)),hexI(shade(col,-.62))]);tintIx.set(col,TINTS.length-1);return TINTS.length-1}
@@ -2215,6 +2221,7 @@ function findStalls(){lotSt=[];for(const[k,a,b,w,h]of S.props||[]){if(k!=='lot')
   lotSt.sort((p,q)=>p.r-q.r)}
 function fillLots(){}
 function light(cx,cy,r,k,tint){
+  if(LOGL&&tint)LOGL.push([cx,cy,r,tint]);
   const x0=Math.max(0,Math.floor(cx-r)),x1=Math.min(Fw-1,Math.ceil(cx+r)),y0=Math.max(0,Math.floor(cy-r)),y1=Math.min(Fh-1,Math.ceil(cy+r));
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const d=Math.hypot(x-cx,y-cy);if(d>r)continue;const a=(1-d/r)*k,i=y*Fw+x;SL[i]+=a;if(tint&&a>SS[i]){SS[i]=a;ST[i]=tint}}
 }
@@ -2255,7 +2262,7 @@ function buildLayers(){
   const vn=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),fx_=x-xi,fy_=y-yi,sx=fx_*fx_*(3-2*fx_),sy=fy_*fy_*(3-2*fy_),h_=(a,b)=>hsh(a+T.id*77,b);return(h_(xi,yi)*(1-sx)+h_(xi+1,yi)*sx)*(1-sy)+(h_(xi,yi+1)*(1-sx)+h_(xi+1,yi+1)*sx)*sy};
   // the ground under the roads never changes while you build, so it is drawn once per city and screen size and reused
   let iceM=null;const tKey=[T.id,W,H,PPU,JSON.stringify([WORLD.rivers.length,WORLD.lakes,WORLD.islands,WORLD.rocks,WORLD.flats,WORLD.ice,WORLD.parks,S.props,(S.towns||[]).length,WORLD.rivers.map(r=>r.s?.[0])])].join('|');
-  if(terrainC&&terrainC.key===tKey){MAT.set(terrainC.MAT);LVL.set(terrainC.LVL);tideQ=terrainC.tideQ;tideK=-1;iceM=terrainC.iceM}
+  LOGL=[];if(terrainC&&terrainC.key===tKey){MAT.set(terrainC.MAT);LVL.set(terrainC.LVL);tideQ=terrainC.tideQ;tideK=-1;iceM=terrainC.iceM;foam=terrainC.foam}
   else{
   // vacant lots: old concrete slabs with seams and cracks, loose gravel between them, a few weeds
   {const sl=Math.max(8,Math.round(1.6*PPU)),ox=Math.round(h3(T.id,3)*sl),oy=Math.round(h3(T.id,7)*sl),
@@ -2281,9 +2288,19 @@ function buildLayers(){
       MAT[i]=M_WATER;LVL[i]=cr<.05||cr2<.04?5:hsh(i%W>>2,(i/W|0)>>2)<.25?3:4}}
   set(M(c=>{riverPaths(c,0);lakePaths(c,0)}),M_WATER,1,i=>{const wd=waterDist(x0+(i%W+.5)/PPU,y0+((i/W|0)+.5)/PPU);return wd<-.8?0:wd>-.18?2:1});
   // piers: a concrete deck with slab seams, a lit edge with bollards, and a few shipping containers
-  if(WORLD.islands.length){const pm=M(c=>{for(const[cx,cy,r]of WORLD.islands){blobPath(c,cx,cy,r,r,2*px);c.fill()}}),sl=Math.max(7,Math.round(.9*PPU));
-    for(let i=0;i<N;i++)if(pm[i]){const x=i%W,y=i/W|0,out=!pm[i-1]||!pm[i+1]||!pm[i-W]||!pm[i+W],o2=!out&&(!pm[i-2]||!pm[i+2]||!pm[i-2*W]||!pm[i+2*W]);
-      MAT[i]=M_CURB;LVL[i]=out?((x*3+y*7)%11===0?4:3):o2?1:(x%sl===0||y%sl===0)?1:h3(Math.floor(x/sl)+T.id,Math.floor(y/sl))<.3?3:2}
+  if(WORLD.islands.length){const pm=new Uint8Array(N),sl=Math.max(7,Math.round(.9*PPU)),bk=PPU>=28?2:1,sh=Math.max(2,Math.round(PPU*.12));
+    WORLD.islands.forEach(([cx,cy,r,kind],k)=>{if(kind!=='pier')return;const h=PIERH(r),[ax,ay]=toF(cx-h,cy-h),[bx,by]=toF(cx+h,cy+h),X0=Math.round(Math.min(ax,bx)),Y0=Math.round(Math.min(ay,by)),X1=Math.round(Math.max(ax,bx)),Y1=Math.round(Math.max(ay,by));
+      // the shadow and the piling stubs fall on the water, down and to the right
+      for(let y=Y0+sh;y<Y1+sh;y++)for(let x=X0+sh;x<X1+sh;x++){if(x<X1&&y<Y1)continue;const i=y*W+x;if(x<0||y<0||x>=W||y>=H||MAT[i]!==M_WATER)continue;LVL[i]=0;
+        const px_=x>=X1?(y-Y0)%sl:(x-X0)%sl;if(px_<bk&&(x>=X1?x-X1<bk:y-Y1<bk))MAT[i]=M_RAIL,LVL[i]=1}
+      for(let y=Y0;y<Y1;y++)for(let x=X0;x<X1;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x,u=x-X0,v=y-Y0,U=X1-1-x,V=Y1-1-y;
+        if(Math.min(u,v,U,V)===0&&((u===0||U===0)&&(v===0||V===0)))continue; // clipped corners
+        pm[i]=1;MAT[i]=M_CURB;
+        // lit lip on the top and left, dark on the bottom and right, then slabs set from the pier's own corner
+        LVL[i]=(u===0||v===0)?4:(U===0||V===0)?1:(u===1||v===1)?3:(U===1||V===1)?1:((u-1)%sl===0||(v-1)%sl===0)?1:h3(Math.floor((u-1)/sl)+k*5,Math.floor((v-1)/sl)+T.id)<.35?3:2}
+      // bollards just inside the edge
+      const bi=Math.max(3,bk+2);for(const[x,y]of[...Array(Math.max(0,Math.floor((X1-X0-2*bi)/sl)+1))].flatMap((_,q)=>[[X0+bi+q*sl,Y0+bi],[X0+bi+q*sl,Y1-bi-bk]]).concat([...Array(Math.max(0,Math.floor((Y1-Y0-2*bi)/sl)+1))].flatMap((_,q)=>[[X0+bi,Y0+bi+q*sl],[X1-bi-bk,Y0+bi+q*sl]])))
+        for(let a_=0;a_<bk;a_++)for(let b_=0;b_<bk;b_++)setPx(x+a_,y+b_,M_RAIL,a_+b_===0?3:1)});
     WORLD.islands.forEach(([cx,cy,r],k)=>{const n=1+Math.floor(h3(k,T.id+5)*3);
       for(let q=0;q<n;q++){const a=h3(k*7+q,11)*6.28,dd=r*(.25+h3(q,k*3+1)*.3),wx=cx+Math.cos(a)*dd,wy=cy+Math.sin(a)*dd;if(S.towns?.some(o=>Math.hypot(o.x-wx,o.y-wy)<1.05))continue;
         const[fx,fy]=toF(wx,wy),hz=h3(q,k)<.5,cw=Math.round(PPU*(hz?.62:.26)),ch=Math.round(PPU*(hz?.26:.62)),mt=h3(q+3,k)<.5?M_ROOF:M_RAIL;
@@ -2316,7 +2333,30 @@ function buildLayers(){
       for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=Math.hypot(x,y);if(d<=r)setPx(fx+x,fy+y,M_ROOF,d>r-1?1:(x+y)<-r*.3?3:2)}
       setPx(fx,fy,M_RED,0)}}
   for(let i=W;i<N-W;i++)if(tideQ&&tideQ[i]<1)continue;else if(MAT[i]===M_BANK&&!WORLD.rocks?.length||(MAT[i]===M_BANK&&!inRock(x0+(i%W+.5)/PPU,y0+((i/W|0)+.5)/PPU))){const h=hsh((i%W)>>1,((i/W|0)>>1)+T.id*13),nearW=MAT[i-1]===M_WATER||MAT[i+1]===M_WATER||MAT[i-W]===M_WATER||MAT[i+W]===M_WATER;LVL[i]=nearW?(h<.5?3:2):h<.12?3:h<.5?2:1}
-  terrainC={key:tKey,MAT:MAT.slice(),LVL:LVL.slice(),tideQ,iceM}}
+  // natural islands: a coast jagged on a 2-pixel grid, lit rim, sand, grass; a dark cliff face where the land drops to the south;
+  // shallow water around them, a few rocks offshore, and a foam line that breathes in and out (drawn each frame)
+  foam=[];
+  WORLD.islands.forEach(([cx,cy,r,kind],k)=>{if(kind==='pier')return;
+    const[fcx,fcy]=toF(cx,cy),R=Math.ceil(r*1.45*PPU)+4,bx0=Math.round(fcx)-R,by0=Math.round(fcy)-R,bw=2*R+1,sh=Math.max(3,Math.round(PPU*.13)),ch=Math.max(2,Math.round(PPU*.09));
+    const dp=new Float32Array(bw*bw);
+    for(let j=0;j<bw;j++)for(let i=0;i<bw;i++){const x=bx0+i,y=by0+j,wx=x0+(x+.5)/PPU,wy=y0+(y+.5)/PPU;
+      const bx_=(x>>1)<<1,by_=(y>>1)<<1,[wx_,wy_]=fromF(bx_+1,by_+1);dp[j*bw+i]=islD(wx_,wy_,cx,cy,r)*PPU}
+    const D=(i,j)=>i<0||j<0||i>=bw||j>=bw?99:dp[j*bw+i];
+    for(let j=0;j<bw;j++)for(let i=0;i<bw;i++){const x=bx0+i,y=by0+j;if(x<0||y<0||x>=W||y>=H)continue;const id=y*W+x,d=D(i,j);
+      if(d<0){MAT[id]=d>-2?M_BANK:d>-4.5?M_BANK:M_PARK;
+        LVL[id]=d>-2?(D(i,j-1)>=0||D(i-1,j)>=0?5:2):d>-4.5?(h3(x>>1,(y>>1)+3)<.25?2:3):(h3((x>>1)+5,y>>1)<.1?3:2);continue}
+      if(MAT[id]!==M_WATER)continue;
+      let cl=0;for(let q=1;q<=ch;q++)if(D(i,j-q)<0){cl=q;break}
+      if(cl){MAT[id]=M_BANK;LVL[id]=cl===ch||D(i,j+1)>=0&&cl===1&&ch===1?0:1;continue}
+      LVL[id]=d<sh?3:d<2*sh?2:d<3.2*sh?Math.max(1,LVL[id]):LVL[id];
+      const a=Math.atan2(y-fcy,x-fcx);
+      if(d>=1&&d<2.2&&D(i,j-ch-1)>=0)foam.push([x,y,0,a]);else if(d>=sh+1&&d<sh+2.2)foam.push([x,y,1,a])}
+    // rocks just offshore, each with its own foam collar
+    const n=2+Math.floor(h3(k,T.id+3)*3),rs=PPU>=28?3:2;
+    for(let q=0;q<n;q++){const a=h3(k*5+q,17)*6.283,dd=r*(1.14+h3(q,k+40)*.14),[rx,ry]=toF(cx+Math.cos(a)*dd,cy+Math.sin(a)*dd),X=Math.round(rx),Y=Math.round(ry);
+      for(let v=-1;v<=rs;v++)for(let u=-1;u<=rs;u++){const x=X+u,y=Y+v;if(x<0||y<0||x>=W||y>=H||MAT[y*W+x]!==M_WATER)continue;
+        const inR=u>=0&&v>=0&&u<rs&&v<rs&&!(u===rs-1&&v===0&&h3(q,k)<.5);if(inR){MAT[y*W+x]=M_BANK;LVL[y*W+x]=v===0?3:1}else foam.push([x,y,0,a+u])}}});
+  terrainC={key:tKey,MAT:MAT.slice(),LVL:LVL.slice(),tideQ,iceM,foam}}
   // rooftops: light top-left edge, dark bottom-right edge, vents and warning lights
   const roofM=M(c=>{for(const b of blockVis)c.fillRect(b.x,b.y,b.w,b.h)});
   for(let i=0;i<N;i++)if(roofM[i]){const x=i%W,y=i/W|0;const L_=x>0&&roofM[i-1],U=y>0&&roofM[i-W],R_=x<W-1&&roofM[i+1],D_=y<H-1&&roofM[i+W];MAT[i]=M_ROOF;const L2=x>1&&roofM[i-2],U2=y>1&&roofM[i-2*W];LVL[i]=(!L_||!U)?3:(!R_||!D_)?1:(!L2||!U2)?1:2}
@@ -2467,8 +2507,12 @@ function buildLayers(){
   // neon spill from signs and towns
   for(const b of blockVis)if(b.sign&&!b.fill){const[fx,fy]=toF(b.x+b.w/2,b.y+b.h);light(fx,fy+2,(b.sign.word.length*2+5)*Math.max(1,PPU/13),1,tintOf(NEONS[b.sign.col]))}
   for(const en of ends){const[fx,fy]=toF(en.x,en.y);if(en.kind==='town')light(fx,fy,1.3*PPU,.8,tintOf(en.col));else light(fx,fy,.8*PPU,.5,tintOf(en.col))}
+  // lights beside the water throw a broken streak down across it
+  refl=[];for(const[cx,cy,r,t]of LOGL.slice(0,80)){const x=Math.round(cx);if(x<0||x>=W)continue;let ys=-1;for(let y=Math.round(cy)+1;y<Math.min(H,cy+r*.7);y++)if(MAT[y*W+x]===M_WATER){ys=y;break}
+    if(ys<0)continue;const len=Math.round(r*.9);for(let q=0;q<len&&ys+q<H&&MAT[(ys+q)*W+x]===M_WATER;q++){const w=Math.max(1,Math.round(r*.16*(1-q/len)));refl.push([x-(w>>1),ys+q,w,t,q,len])}}
+  LOGL=null;
   // river reflections
-  waves=[];let wn=0;for(let i=0;i<N;i++)if(MAT[i]===M_WATER)wn++;const wd=Math.min(.008,24/(wn||1));for(let i=0;i<N;i++)if(MAT[i]===M_WATER&&!iceM?.[i]&&hsh(i,T.id)<wd){const x=i%W,y=i/W|0,L_=2+Math.round(hsh(x,y)*Math.max(2,PPU/5));let ok=true;for(let k=-1;k<=L_+1;k++)if(MAT[y*W+x+k]!==M_WATER)ok=false;if(ok)waves.push([x,y,'#2e4f8c',hsh(i,i)*6.28,L_])}
+  waves=[];let wn=0;for(let i=0;i<N;i++)if(MAT[i]===M_WATER)wn++;const wd=Math.min(.008,24/(wn||1));for(let i=0;i<N;i++)if(MAT[i]===M_WATER&&!iceM?.[i]&&hsh(i,T.id)<wd){const x=i%W,y=i/W|0,L_=2+Math.round(hsh(x,y)*Math.max(2,PPU/5));let ok=true;for(let k=-1;k<=L_+1;k++)if(MAT[y*W+x+k]!==M_WATER)ok=false;if(ok)waves.push([x,y,'#3a62a8',hsh(i,i)*6.28,L_])}
   // bridges stack in levels; each deck casts a shadow and stands on pillars
   flyL=[];flyS=[];
   for(let z=1;z<=3;z++){
@@ -2518,23 +2562,118 @@ function buildLayers(){
 function atPts(Pp,d){let acc=0;for(let i=0;i<Pp.length/2-1;i++){const ax=Pp[2*i],ay=Pp[2*i+1],bx=Pp[2*i+2],by=Pp[2*i+3],l=Math.hypot(bx-ax,by-ay);if(acc+l>=d||i===Pp.length/2-2){const u=Math.min(1,(d-acc)/(l||1));return[ax+(bx-ax)*u,ay+(by-ay)*u,(bx-ax)/(l||1),(by-ay)/(l||1)]}acc+=l}return[Pp[0],Pp[1],1,0]}
 // destinations are small pixel icons on a coloured ring: the roads are the star
 const ICONS=['tower','crane','house','factory','stadium','dome'];
+// town icons are drawn by hand on a 15x15 grid, lit from the top left like the buildings, and scaled by whole pixels only
+const ICONPX={
+tower:[
+'.......C.......',
+'.......c.......',
+'......ccc......',
+'....ccccccc....',
+'....BbbbbbD....',
+'....BwbwbbD....',
+'....BbbbbbD....',
+'....BbbwbwD....',
+'....BbbbbbD....',
+'....BwbbwbD....',
+'....BbbbbbD....',
+'.BBBBwbwbbDBD..',
+'.BbwBbbbbbDbD..',
+'.BbbBbbbbbDwD..',
+'.ddddddddddddd.'],
+crane:[
+'......y........',
+'.llllyYyyyyyyy.',
+'.dd...yY....l..',
+'.dd...Yy....l..',
+'......yY....l..',
+'......Yy....l..',
+'......yY...ccc.',
+'......Yy...ccc.',
+'......yY.......',
+'......Yy.......',
+'......yY.......',
+'......Yy.......',
+'....BbbbbD.....',
+'...BbbbbbbD....',
+'...ddddddddd...'],
+house:[
+'...............',
+'.......C.......',
+'......CCc...D..',
+'.....CCccc..D..',
+'....CCccccc.D..',
+'...CCccccccc...',
+'..CCccccccccc..',
+'.CCcccccccccccc',
+'..BbbbbbbbbbD..',
+'..BwwbbbbbwwD..',
+'..BwwbbbbbwwD..',
+'..BbbbbddbbbD..',
+'..BbbbbddbbbD..',
+'..BbbbbddbbbD..',
+'.ddddddddddddd.'],
+factory:[
+'..........ll...',
+'.........l.....',
+'..........DD...',
+'..........BD...',
+'..........BD...',
+'..........BD...',
+'.C...C...CBD...',
+'.CC..CC..CBD...',
+'.CcC.CcC.CcCc..',
+'.Ccccccccccccc.',
+'.BbbbbbbbbbbbD.',
+'.BwbwbwbwbwbwD.',
+'.BbbbbbbbbbbbD.',
+'.BbbbbbbbbddbD.',
+'.ddddddddddddd.'],
+stadium:[
+'.w...........w.',
+'.l...........l.',
+'.l...........l.',
+'.l...........l.',
+'.lCCCCCCCCCCCl.',
+'.CBbbbbbbbbbbc.',
+'.CbgGgGgGgGgDc.',
+'.CbgGgGlGgGgDc.',
+'.CbgGgGlGgGgDc.',
+'.CbgGgGgGgGgDc.',
+'.CbDDDDDDDDDDc.',
+'.Ccccccccccccc.',
+'..ddddddddddd..',
+'...............',
+'...............'],
+dome:[
+'.......w.......',
+'.......l.......',
+'......CCc......',
+'....CCCcccc....',
+'...CCccccccc...',
+'..CCccccccccc..',
+'..lllllllllll..',
+'..BbbBbbBbbBD..',
+'..BwbBwbBwbBD..',
+'..BwbBwbBwbBD..',
+'..BbbBbbBbbBD..',
+'.lllllllllllll.',
+'.ddddddddddddd.',
+'...............',
+'...............']};
+for(const k in ICONPX)ICONPX[k]=ICONPX[k].map(r=>(r+'...............').slice(0,15));
 function icon(c,kind,x,y,s,col){
-  const R=(a,b,w,h,cc)=>{c.fillStyle=cc;c.fillRect(x+Math.round(a*s),y+Math.round(b*s),Math.max(1,Math.round(w*s)),Math.max(1,Math.round(h*s)))};
-  const dot=(a,b,cc)=>{c.fillStyle=cc;c.fillRect(x+Math.round(a*s),y+Math.round(b*s),1,1)};
-  if(kind==='tower'){R(.3,.08,.4,.86,'#2a2550');R(.3,.08,.4,.06,col);R(.48,0,.05,.1,col);for(let j=0;j<6;j++)for(let i=0;i<2;i++)if(hsh(i+x,j)<.7)dot(.38+i*.16,.2+j*.12,'#ffd27a')}
-  else if(kind==='crane'){R(.44,.12,.12,.82,'#ffc457');for(let j=0;j<6;j++)dot(.44+(j%2)*.06,.18+j*.12,'#8a6a1c');R(.06,.1,.88,.1,'#ffc457');R(.06,.1,.14,.14,'#5a5080');R(.82,.2,.03,.3,'#cfc8f0');R(.76,.48,.16,.1,col);R(.3,.9,.4,.06,'#5a5080')}
-  else if(kind==='house'){R(.16,.5,.68,.42,'#2a2550');for(let i=0;i<5;i++)R(.12+i*.08,.46-i*.08,.76-i*.16,.08,col);dot(.3,.62,'#ffd27a');dot(.66,.62,'#ffd27a');R(.46,.72,.1,.2,'#120f24')}
-  else if(kind==='factory'){R(.08,.5,.84,.42,'#2a2550');for(let i=0;i<3;i++){R(.08+i*.28,.42,.14,.08,col);R(.16+i*.28,.36,.06,.06,col)}R(.7,.12,.12,.4,'#3a3468');R(.66,.02,.1,.08,'#6a6490');for(let i=0;i<3;i++)dot(.2+i*.26,.7,'#ffd27a')}
-  else if(kind==='stadium'){R(.06,.24,.88,.56,'#2a2550');R(.06,.24,.88,.06,col);R(.06,.74,.88,.06,col);R(.2,.38,.6,.28,'#1d6b45');R(.49,.38,.03,.28,'#e8fff0');dot(.1,.2,'#ffd27a');dot(.9,.2,'#ffd27a')}
-  else{R(.12,.56,.76,.36,'#2a2550');for(let i=0;i<4;i++)R(.2+i*.06,.5-i*.1,.6-i*.12,.1,i===3?'#cfc8f0':col);R(.55,.24,.3,.06,'#cfc8f0');dot(.3,.72,'#ffd27a');dot(.7,.72,'#ffd27a')}
+  const g=ICONPX[kind]||ICONPX.tower,k=Math.max(1,Math.floor(s/14)),o=Math.round((s-15*k)/2);
+  const pal={c:col,C:shade(col,.35),l:'#cfc8f0',w:'#ffd27a',b:'#2a2550',B:'#3a3468',D:'#1a1634',d:'#0c0a18',g:'#1d6b45',G:'#24804f',y:'#ffc457',Y:'#8a6a1c'};
+  for(let j=0;j<15;j++)for(let i=0;i<15;i++){const ch=g[j][i];if(ch==='.')continue;c.fillStyle=pal[ch];c.fillRect(x+o+i*k,y+o+j*k,k,k)}
 }
 function drawTown(c,en){
-  const[fx,fy]=toO(en.x,en.y),B=Math.max(13,Math.round(1.2*OPU))|1,x=Math.round(fx-B/2),y=Math.round(fy-B/2),r=B*.78;
-  c.fillStyle='rgba(5,4,10,.7)';c.beginPath();c.arc(fx,fy,r,0,7);c.fill();
-  c.fillStyle=en.col;for(let k=0;k<16;k++){const a=k/16*Math.PI*2;c.fillRect(Math.round(fx+Math.cos(a)*r)-1,Math.round(fy+Math.sin(a)*r)-1,2,2)}
+  const[fx_,fy_]=toO(en.x,en.y),fx=Math.round(fx_),fy=Math.round(fy_),B=Math.max(15,Math.round(1.2*OPU))|1,x=fx-(B>>1),y=fy-(B>>1),r=B*.78;
+  // a hard-edged disc: ink inside, a dark rim, one bright ring in the destination's colour
+  const R1=Math.ceil(r)+1,rim=shade(en.col,-.55);
+  const inD=(i,j,q)=>Math.hypot(i+.5,j+.5)<=q,edge=(i,j,q)=>inD(i,j,q)&&!(inD(i+1,j,q)&&inD(i-1,j,q)&&inD(i,j+1,q)&&inD(i,j-1,q));
+  for(let j=-R1;j<=R1;j++)for(let i=-R1;i<=R1;i++){if(!inD(i,j,r))continue;
+    c.fillStyle=edge(i,j,r)?en.col:edge(i,j,r-1)?rim:'rgba(5,4,10,.78)';c.fillRect(fx+i,fy+j,1,1)}
   icon(c,en.icon&&ICONS.includes(en.icon)?en.icon:ICONS[en.i%ICONS.length],x,y,B,en.col);
-  // pennant in the destination's colour
-  const px_=Math.round(fx+r*.72),py_=Math.round(fy-r*.72);c.fillStyle='#cfc8f0';c.fillRect(px_,py_-6,1,7);c.fillStyle=en.col;c.fillRect(px_+1,py_-6,4,2);c.fillRect(px_+1,py_-4,2,1);
   const R0=Math.ceil(r)+1;
   const opts=[[fy+R0+2],[fy-R0-7]];let cy=opts.find(([v])=>v>1&&v<Oh-8&&!clash([fx-12,v-2,24,9]))?.[0]??opts[0][0];
   chips(c,en,fx,cy);
@@ -2956,7 +3095,15 @@ function draw(){
   const c=fctx,now=performance.now()/1000;
   const ground=[],fly=[];for(const e of edges)if(!e.f)ground.push(e);else if(e.f===1)fly.push(e);
   carLights(replay?[]:ground);fillLots();compose();c.putImageData(IMG,0,0);
-  for(const[x,y,col,ph,L_]of waves){const s=Math.sin(now*.35+ph);if(s>.1){c.fillStyle=col;const l=Math.max(1,Math.round(L_*(s-.1)/.9)),dx=Math.round(Math.sin(now*.2+ph));c.fillRect(x+dx+Math.round((L_-l)/2),y,l,1)}}
+  // ripples blink in steps: a short dash, the full dash, then two ends drifting apart
+  for(const[x,y,col,ph,L_]of waves){const st=Math.floor(now*1.1+ph*1.6)%6;if(st>2)continue;c.fillStyle=col;
+    if(st===0)c.fillRect(x+(L_>>1)-1,y,2,1);else if(st===1)c.fillRect(x,y,L_,1);else{c.fillRect(x-1,y,1,1);c.fillRect(x+L_,y,1,1)}}
+  // foam on the island coasts: the inner line stays, the outer one comes in as a swell runs around the shore
+  if(foam.length){const t=now*.8;for(const[x,y,o,a]of foam){const s=Math.sin(t+a*2);if(o?!(s>.6&&s<.85):s<-.2)continue;c.fillStyle=o?'#2e4f8c':s>.8?'#9ab0e0':'#4a6aac';c.fillRect(x,y,1,1)}}
+  // reflections: every other row, each shimmering sideways by a pixel
+  for(const[x,y,w,t,q,len]of refl){if(q>1&&q%2)continue;const v=TINTS[t]?.[0];if(v==null)continue;
+    c.globalAlpha=.55*(1-q/len);c.fillStyle='rgb('+(v&255)+','+(v>>8&255)+','+(v>>16&255)+')';c.fillRect(x+Math.round(Math.sin(now*1.7+q*.9+x*.13)*(q>2?1:0)),y,w,1)}
+  c.globalAlpha=1;
   for(const e of edges)if(e.jam>.35&&Math.sin(now*6)>0){c.fillStyle='#ff3040';for(let d=.2;d<e.len;d+=.25){const[x0,y0]=at(e,e.a,d);const[fx,fy]=toF(x0,y0);c.fillRect(Math.round(fx),Math.round(fy),1,1)}}
   { const sz=Math.max(2,Math.round(PPU/7));
     for(const n of nodes)if(n.sig)for(const e of n.adj){if(e.f||!inE(e,n))continue;const d0=Math.min(.7,e.len*.45),[x,y,ux,uy]=at(e,n,d0),k=RW/2+.14,[fx,fy]=toF(x-uy*k,y+ux*k),st=sigState(n,e);
@@ -2996,8 +3143,10 @@ function draw(){
     for(let k=0;k<12;k++){const a=k/12*Math.PI*2;d.fillRect(Math.round(cx+Math.cos(a)*R0)-1,Math.round(cy+Math.sin(a)*R0)-1,2,2)}}
   // unconnected towns get a quiet dotted ring so you know where roads must go
   if(state==='build'||state==='run')for(const en of ends)for(const pn of en.ia?[]:[en.n]){if(pn.adj.length>(en.ia?1:0)||pn.round)continue;
-    const[cx,cy]=toO(pn.x,pn.y),R0=(en.kind==='town'?.95:.42)*OPU+3;d.fillStyle=en.col;
-    for(let k=0;k<12;k++){const a=k/12*Math.PI*2;d.fillRect(Math.round(cx+Math.cos(a)*R0)-1,Math.round(cy+Math.sin(a)*R0)-1,2,2)}
+    const[cx,cy]=toO(pn.x,pn.y),R0=en.kind==='town'?Math.ceil((Math.max(15,Math.round(1.2*OPU))|1)*.78)+5:.42*OPU+3;d.fillStyle=en.col;
+    if(en.kind==='town'){const X=Math.round(cx),Y=Math.round(cy),Q=R0-2,L_=Math.max(3,Math.round(Q*.35)),t=OPU>=12?2:1;
+      for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const ex=X+sx*Q-(sx>0?t:0),ey=Y+sy*Q-(sy>0?t:0);d.fillRect(sx<0?ex:ex-L_+t,ey,L_,t);d.fillRect(ex,sy<0?ey:ey-L_+t,t,L_)}}
+    else for(let k=0;k<12;k++){const a=k/12*Math.PI*2;d.fillRect(Math.round(cx+Math.cos(a)*R0)-1,Math.round(cy+Math.sin(a)*R0)-1,2,2)}
     }
   // piers out on the water: a faint dotted line to the pier of the same colour, until a road links them
   if(state==='build'){const seen=new Set();for(const q of pairList){const A_=ends[q.a],B_=ends[q.b];if(A_?.kind!=='town'||B_?.kind!=='town'||routeOK(q))continue;
@@ -3185,7 +3334,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='131';
+const BUILD='133';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -3228,7 +3377,7 @@ function thumb(cv_,L,rec){
   c.fillStyle='#1d3a78';for(const[cx,cy,rx,ry]of L.lakes||[]){blobPath(c,cx,cy,rx,ry,0);c.fill()}
   for(const r of L.rails||[]){const P_=catmull(r.p,12);c.strokeStyle='#8a86a0';c.lineWidth=.25;c.setLineDash([.25,.18]);c.beginPath();P_.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();c.setLineDash([])}
   for(const r of L.rivers||[]){const P_=catmull(r.p,12);c.strokeStyle='#1d3a78';c.lineWidth=r.w;c.lineCap='round';c.lineJoin='round';c.beginPath();P_.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()}
-  c.fillStyle='#24574c';for(const[cx,cy,r]of L.islands||[]){blobPath(c,cx,cy,r,r,0);c.fill()}
+  c.fillStyle='#24574c';for(const[cx,cy,r,kd]of L.islands||[]){if(kd==='pier'){const h=.9*r;c.fillRect(cx-h,cy-h,2*h,2*h)}else{blobPath(c,cx,cy,r,r,0);c.fill()}}
   c.fillStyle='#3c6296';for(const[cx,cy,rx,ry]of L.ice||[]){blobPath(c,cx,cy,rx,ry,0);c.fill()}
   // a prebuilt freeway between its two gates
   if(L.mway){const G=levelGates(L),seen=new Set();for(const[i,j]of L.mway){const k=Math.min(i,j)+'-'+Math.max(i,j);if(seen.has(k)||!G[i]||!G[j])continue;seen.add(k);c.strokeStyle='#8a80b0';c.lineWidth=.9;c.beginPath();c.moveTo(G[i].bx,G[i].by);c.lineTo(G[j].bx,G[j].by);c.stroke()}}
