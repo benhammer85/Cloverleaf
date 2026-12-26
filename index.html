@@ -2300,7 +2300,7 @@ const LOOKS=[
   {d:'down',mood:'neon',hour:0,wx:'rain'},        // Downtown: towers, rain and steam
   {d:null,mood:null,hour:0,wx:null},              // Weather: each job brings its own
   {d:'down',mood:'small',hour:0,wx:'clear'}];     // Last Job: the small hours
-const JOBLOOK={'Snow Day':{d:'old',mood:'cold',hour:.2,wx:'snow'},'Flood Zone':{wx:'downpour'},'Black Ice':{wx:'snow'},'Demolition':{wx:'clear'},'Cloverleaf':{d:'yard',mood:'predawn',hour:.7,wx:'clear'},'The Stack':{d:'yard',mood:'sunset',hour:0,wx:'clear'},'Game Night':{wx:'clear'},'Siren':{wx:'rain'}};
+const JOBLOOK={'Snow Day':{d:'old',mood:'cold',hour:.2,wx:'snow'},'Flood Zone':{d:'port',wx:'downpour'},'Black Ice':{d:'old',mood:'cold',hour:.15,wx:'snow',g:'snow'},'Demolition':{d:'yard',mood:'dust',wx:'clear',g:'sand'},'Cloverleaf':{d:'yard',mood:'predawn',hour:.7,wx:'clear'},'The Stack':{d:'yard',mood:'sunset',hour:0,wx:'clear'},'Game Night':{wx:'clear'},'Siren':{wx:'rain'}};
 const DROOF={old:['#140a0c','#22100f','#341816','#4a2420','#663228','#8a4634','#a85e44'],yard:['#0e0c10','#18151a','#26201f','#383028','#4e4232','#6a5a40','#86744e'],
   port:['#071014','#0c1a20','#13282e','#1d3a40','#2a5056','#3e6a6e','#58888a'],mill:['#0c0d0c','#151714','#20231e','#2e322a','#42473a','#5c624e','#787e66'],
   down:['#080a18','#0e1228','#161c3a','#222a52','#323e70','#4a5a94','#6a7ab8']};
@@ -2308,13 +2308,19 @@ let LOOK={d:null,mood:null,hour:0,wx:'rain'},puffs=[];
 function chapOf(T){const i=T.id,CH=CHAPTERS.map(([n])=>LEVELS.findIndex(L=>L.name===n));let c=0;for(let k=0;k<CH.length;k++)if(CH[k]>=0&&i>=CH[k])c=k;return c}
 function lookFor(T){if(T.endless){const R_=rng((T.L?.seed||7)*31+5),ks=['old','yard','port','mill','down'];return{d:ks[R_()*5|0],mood:T.L?.mood,hour:0,wx:['rain','clear','fog'][R_()*3|0]}}
   const i=T.id,CH=CHAPTERS.map(([n])=>LEVELS.findIndex(L=>L.name===n));let c=0;for(let k=0;k<CH.length;k++)if(CH[k]>=0&&i>=CH[k])c=k;
-  const b=LOOKS[c],j=JOBLOOK[T.L?.name]||{};return{d:j.d!==undefined?j.d:b.d,mood:j.mood||b.mood||T.L?.mood,hour:j.hour??b.hour,wx:j.wx||b.wx||'rain'}}
+  const b=LOOKS[c],j=JOBLOOK[T.L?.name]||{};return{d:j.d!==undefined?j.d:b.d,mood:j.mood||b.mood||T.L?.mood,hour:j.hour??b.hour,wx:j.wx||b.wx||'rain',g:j.g}}
 const SAND=['#100a1c','#1a0f2a','#261434','#341a3c','#7a3442','#c45e40'];
 // a snowed-in town: moonlit drifts on the ground, snow on the roofs over dark walls
 const SNOWR=['#262c40','#6a7898','#a4b2cc','#c2cee2','#dae2f0','#eef2fa'];
 let SNZ=null;const SNOWG0=.15,SNOWM=new Uint8Array(16);SNOWM[0]=SNOWM[1]=SNOWM[3]=1;
 const SNOWG=['#4a5878','#5a6a8c','#6c7ea0','#8294b6','#a8b8d4','#dce6f4'];
-function setLook(T){LOOK=lookFor(T);setMood(LOOK.mood);if(T.L?.desert)RAMPS[M_GROUND]=SAND.map(hexI);if(T.L?.winter)RAMPS[M_GROUND]=SNOWG.map(hexI);RAMPS[M_ROOF]=(DROOF[LOOK.d]||[]).length?DROOF[LOOK.d].map(hexI):RAMPS0[M_ROOF].slice();if(T.L?.winter)RAMPS[M_ROOF]=SNOWR.map(hexI)}
+// the ground itself changes by part of town, so a screenshot says which chapter it's from: brick-brown old town,
+// rust-dirt rail yards, slate waterfront, soot-olive mills, and the blue-black of downtown
+const GROUND={old:['#140c14','#21131c','#301c27','#452834','#603a44','#805256'],yard:['#140e0a','#211710','#302116','#45301e','#5e432a','#7c5a38'],
+  port:['#07121a','#0c1c26','#132a36','#1e3e4c','#2e5664','#46727e'],mill:['#0e100c','#171a13','#22261c','#323828','#465036','#606c4a']};
+function setLook(T){LOOK=lookFor(T);setMood(LOOK.mood);const sand=T.L?.desert||LOOK.g==='sand',snow=T.L?.winter||LOOK.g==='snow';
+  RAMPS[M_GROUND]=(sand?SAND:snow?SNOWG:GROUND[LOOK.d]||RAMPS0[M_GROUND]).map(c=>typeof c==='string'?hexI(c):c);
+  RAMPS[M_ROOF]=(DROOF[LOOK.d]||[]).length?DROOF[LOOK.d].map(hexI):RAMPS0[M_ROOF].slice();if(snow)RAMPS[M_ROOF]=SNOWR.map(hexI)}
 // rooftops by neighborhood. Returns true when the style replaces the plain roof clutter
 function roofStyle(b,fx,fy,fw,fh){const D=LOOK.d;if(!D)return false;fx=Math.round(fx);fy=Math.round(fy);fw=Math.round(fw);fh=Math.round(fh);
   const R_=rng(Math.round(b.x*131+b.y*977)),inside=(x,y)=>x>0&&y>0&&x<fw-1&&y<fh-1,px=(x,y,m,l)=>setPx(fx+x,fy+y,m,l),hz=fw>=fh;
@@ -2542,7 +2548,7 @@ function buildLayers(){
   // vacant lots: old concrete slabs with seams and cracks, loose gravel between them, a few weeds
   {const sl=Math.max(8,Math.round(1.6*PPU)),ox=Math.round(h3(T.id,3)*sl),oy=Math.round(h3(T.id,7)*sl),
     vq=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),a=x-xi,b=y-yi,sx=a*a*(3-2*a),sy=b*b*(3-2*b),q=(u,v)=>h3(u+T.id*77,v+9);return(q(xi,yi)*(1-sx)+q(xi+1,yi)*sx)*(1-sy)+(q(xi,yi+1)*(1-sx)+q(xi+1,yi+1)*sx)*sy};
-  if(S.L?.desert)for(let i=0;i<N;i++){const x=i%W,y=i/W|0,wx=x/PPU,wy=y/PPU,
+  if((S.L?.desert||LOOK.g==='sand'))for(let i=0;i<N;i++){const x=i%W,y=i/W|0,wx=x/PPU,wy=y/PPU,
       // sand: wind ripples that bend with the dunes, darker hollows, scattered stones
       r=Math.sin(wx*10+wy*3.5+vq(wx/1.4,wy/1.4)*9),du=vq(wx/2.6+5,wy/2.6);
       LVL[i]=r>.93&&du>.3?(S.L.sunset?(du>.62?5:du>.5?4:2):2):1;if(h3((x>>1)+T.id*7,(y>>1)+3)<.006){MAT[i]=M_BANK;LVL[i]=h3(x,y)<.5?3:1}}
@@ -2771,9 +2777,9 @@ function buildLayers(){
     col(-k,-h,2*k,h+1);
     if(sd<.75){col(-3*k,-aL,2*k,k);col(-3*k,-aL-Math.round(h*.3),2*k,Math.round(h*.3))}
     if(sd>.25){col(k,-aR,2*k,k);col(2*k,-aR-Math.round(h*.25),2*k,Math.round(h*.25))}};
-  for(const tr of treeVis){if(hsh(Math.round(tr.x*7),Math.round(tr.y*7))<.4)continue;const[fx,fy]=toF(tr.x,tr.y);if(S.L?.desert)cactus(Math.round(fx),Math.round(fy),Math.max(2,Math.round(tr.r*PPU*.6)),tr.s);else tree(Math.round(fx),Math.round(fy),Math.max(2,Math.round(tr.r*PPU*.6)))}
+  for(const tr of treeVis){if(hsh(Math.round(tr.x*7),Math.round(tr.y*7))<.4)continue;const[fx,fy]=toF(tr.x,tr.y);if((S.L?.desert||LOOK.g==='sand'))cactus(Math.round(fx),Math.round(fy),Math.max(2,Math.round(tr.r*PPU*.6)),tr.s);else tree(Math.round(fx),Math.round(fy),Math.max(2,Math.round(tr.r*PPU*.6)))}
   // lot clutter: chain-link fence runs, dumpsters, rubble. Only on open ground, clear of roads
-  if(!S.L?.desert){const free=(fx,fy,w,h)=>{for(let y=fy-2;y<fy+h+2;y++)for(let x=fx-2;x<fx+w+2;x++){if(x<0||y<0||x>=W||y>=H)return false;if(MAT[y*W+x]!==M_GROUND&&MAT[y*W+x]!==M_TREE)return false}return true};
+  if(!(S.L?.desert||LOOK.g==='sand')){const free=(fx,fy,w,h)=>{for(let y=fy-2;y<fy+h+2;y++)for(let x=fx-2;x<fx+w+2;x++){if(x<0||y<0||x>=W||y>=H)return false;if(MAT[y*W+x]!==M_GROUND&&MAT[y*W+x]!==M_TREE)return false}return true};
     for(let k=0;k<30;k++){const r1=h3(k*13+T.id*7,1),r2=h3(k*13+T.id*7,2),r3=h3(k*13+T.id*7,3),fx=Math.round(r1*W),fy=Math.round(r2*H),kind=k%3;
       if(kind===0){const hz=r3<.5,len=Math.round((1.4+r3*2)*PPU),w=hz?len:1,h=hz?1:len;if(!free(fx,fy,w,h))continue;
         for(let q=0;q<len;q++){const x=hz?fx+q:fx,y=hz?fy:fy+q;setPx(x,y,M_CURB,q%5===0?4:q%2?2:1)}}
@@ -3734,7 +3740,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='179';
+const BUILD='180';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
