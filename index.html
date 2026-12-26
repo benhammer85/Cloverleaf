@@ -1103,6 +1103,12 @@ function absorb(n,r){
 
 /* ---------- freehand roundabouts: the loop you draw is the ring road ---------- */
 function loopOf(raw){
+  if(raw.length<10)return null;
+  // a loop drawn a little past its own start: cut it where the end comes back closest to the start,
+  // so the overlap doesn't read as the road running into itself
+  {const m=raw.length,hi=Math.floor(m*.25),lo=Math.ceil(m*.75);let bi=0,bj=m-1,bd=Math.hypot(raw[m-1][0]-raw[0][0],raw[m-1][1]-raw[0][1]);
+    for(let i=0;i<=hi;i++)for(let j=m-1;j>=lo;j--){const d=Math.hypot(raw[j][0]-raw[i][0],raw[j][1]-raw[i][1]);if(d<bd-.05){bd=d;bi=i;bj=j}}
+    if(bd<.8&&(bi||bj<m-1))raw=raw.slice(bi,bj+1)}
   const n=raw.length;if(n<10)return null;
   const per=plen(raw);if(per<3.2)return null;
   if(Math.hypot(raw[n-1][0]-raw[0][0],raw[n-1][1]-raw[0][1])>Math.max(.8,per*.18))return null;
@@ -3276,8 +3282,30 @@ function dryBez(a,b){const key=a+'|'+b;if(key===dryK)return dryF;dryK=key;
     if(ok)return dryF=f}
   return dryF=bez(a,b)}
 function bez(a,b){const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,cx=mx+(TW/2-mx)*.35,cy=my+(TH/2-my)*.35;return t=>[(1-t)*(1-t)*a[0]+2*(1-t)*t*cx+t*t*b[0],(1-t)*(1-t)*a[1]+2*(1-t)*t*cy+t*t*b[1]]}
+// when a route fails: a pulse runs out from one exit along every road its traffic can take, and stops where they stop
+let probe=null;
+function probeFrom(A,now){if(!A?.n)return;const D=new Map([[A.n,0]]),h=[[0,A.n.i]],segs=[],stops=[];if(dirty)recompute();
+  while(h.length){const[d,vi]=hpop(h);const v=nodes[vi];if(d>D.get(v))continue;
+    let outs=0;for(const e of v.adj){if(!outE(e,v))continue;outs++;const u=other(e,v),P=fromP(e,v);segs.push({P,s0:d});const c=d+e.len;if(c<(D.get(u)??1e9)){D.set(u,c);hpush(h,u.i,c)}}
+    if(!outs&&!v.sink)stops.push({x:v.x,y:v.y,s0:d})}
+  let max=0;for(const g of segs)max=Math.max(max,g.s0+plenF(g.P));
+  probe={segs,stops,col:A.col,t0:now,max,ver:netVer}}
+function drawProbe(d,now){if(!probe)return;if(state!=='build'||probe.ver!==netVer){probe=null;return}
+  const V=7,t=now-probe.t0,head=t*V,endT=probe.max/V+1.6;if(t>endT+.8){probe=null;return}
+  const fade=t>endT?1-(t-endT)/.8:1;d.fillStyle=probe.col;
+  for(const g of probe.segs){const P=g.P;let s=g.s0;
+    for(let i=2;i<P.length;i+=2){const ax=P[i-2],ay=P[i-1],dx=P[i]-ax,dy=P[i+1]-ay,l=Math.hypot(dx,dy);
+      for(let u=(.42-(s%.42))%.42;u<l;u+=.42){const ss=s+u;if(ss>head)break;const k=Math.max(.25,1-(head-ss)/6);d.globalAlpha=.85*k*fade;
+        const[x,y]=toO(ax+dx*u/l,ay+dy*u/l);d.fillRect(Math.round(x)-2,Math.round(y)-2,4,4)}
+      s+=l;if(s>head)break}}
+  // where traffic can go no further: a ring that pulses once the wave gets there
+  d.strokeStyle=probe.col;d.lineWidth=2;
+  for(const p of probe.stops){if(p.s0>head)continue;const a=Math.min(1,(head-p.s0)/2),[x,y]=toO(p.x,p.y),r=7+4*Math.sin(now*8);
+    d.globalAlpha=a*fade;d.beginPath();d.arc(x,y,r,0,7);d.stroke();d.beginPath();d.moveTo(x-4,y-4);d.lineTo(x+4,y+4);d.moveTo(x+4,y-4);d.lineTo(x-4,y+4);d.stroke()}
+  d.globalAlpha=1}
 function guides(d,now){
   if(!S?.L)return;
+  drawProbe(d,now);
   // desire lines: who wants to reach whom; they fade once the route works
   pairList.forEach((q,i)=>{if(state!=='build')return;const ok=routeOK(q);if(q.wasOk===undefined){q.wasOk=ok;return}
     if(ok&&!q.wasOk){q.flash=now;sfx.join(i);for(const en of[ends[q.a],ends[q.b]])for(const o of[0,1]){const[x,y]=laneEnd(en,o);fx.push({burst:1,x,y,col:en.col,t:-o*.15})}}
@@ -3664,12 +3692,14 @@ $('clear').onclick=clearRoads;
 $('follow').onclick=()=>{following=!following;follow=null;$('follow').setAttribute('aria-pressed',following);if(following&&state==='build')toast('Press Start first')};
 $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 /* the routes not joined yet: show their hint lines and name them. Used by Start and by tapping Routes */
-function showOpen(){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'Trucks too tall for the tunnel':(S.L.ice?'No trucks on ice':'Trucks need another way'));return true}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=[...new Set(open.map(nm))].map((c,i)=>i?c.toLowerCase():c);toast(open.length===1?(half(open[0])?`${L_[0]} runs one way only`:`${L_[0]} isn't joined`):L_.length===1?`${L_[0]} isn't joined`:L_.length<=3?`${L_.slice(0,-1).join(', ')} and ${L_.at(-1)} aren't joined`:`${open.length} routes aren't joined`);return true}return false}
+function showOpen(){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'Trucks too tall for the tunnel':(S.L.ice?'No trucks on ice':'Trucks need another way'));return true}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=[...new Set(open.map(nm))].map((c,i)=>i?c.toLowerCase():c);const q0=open[0],A0=ends[q0.a],B0=ends[q0.b],aOK=dists[q0.b]?.[A0.n.i]<Infinity,cn=en=>CNAME[en.col]||'One exit',src=aOK?B0:A0,dst=aOK?A0:B0;probeFrom(src,performance.now()/1000);
+    const more=open.length>1?`, ${open.length-1} more`:'';
+    toast(S.L.uniq&&A0.col!==B0.col?`${cn(src)} can't reach ${cn(dst).toLowerCase()}${more}`:open.length===1?(half(open[0])?`${L_[0]} runs one way only`:`${L_[0]} isn't joined`):L_.length===1?`${L_[0]} isn't joined`:L_.length<=3?`${L_.slice(0,-1).join(', ')} and ${L_.at(-1)} aren't joined`:`${open.length} routes aren't joined`);return true}return false}
 function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='build')failSpot=null;audioInit();if(state==='build'&&S.L&&showOpen())return;if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='169';
+const BUILD='170';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
