@@ -946,12 +946,12 @@ function loopCross(flat,cum){
   return out.filter((c,i)=>(i===0||c.s-out[i-1].s>.7)&&!(i===out.length-1&&out.length>1&&L-c.s+out[0].s<.7));
 }
 function makeRing(L){
-  if(L.tight){toast('A bit bigger for a roundabout');return}
-  if(S.rules?.noRing){toast('No roundabouts on the freeway. Use ramps');return}
+  if(L.tight){toast('Draw the loop a bit bigger to make a roundabout');return}
+  if(S.rules?.noRing){toast('No roundabouts on this job. Join the freeways with ramps');return}
   const{P}=L,flat=P.flat(),an=analyze(flat,0),R_=S.rules||{};
-  for(const en of ends)if([en.n,en.ia||en.n].some(n=>inPoly(n.x,n.y,P))){toast('Exits stay outside the roundabout');return}
-  {const an_=analyze(P.flat(),0);if(crossings(P.flat(),an_,e=>e.stub&&!e.ferry).length){toast('Don\'t cut across the exit lanes');return}if(crossings(P.flat(),an_,e=>e.ferry).length){toast('That\'s the ferry lane');return}}
-  if(R_.box){const[a,b,c,d]=R_.box;for(const[x,y]of P)if(x<a-.05||x>c+.05||y<b-.05||y>d+.05){toast('Inside the box only');return}}
+  for(const en of ends)if([en.n,en.ia||en.n].some(n=>inPoly(n.x,n.y,P))){toast('Keep exits outside the roundabout. Draw a smaller loop');return}
+  {const an_=analyze(P.flat(),0);if(crossings(P.flat(),an_,e=>e.stub&&!e.ferry).length){toast('That crosses an exit\'s lanes. Start or end the road at its arrows');return}if(crossings(P.flat(),an_,e=>e.ferry).length){toast('That\'s the ferry lane. Roads can\'t cross it');return}}
+  if(R_.box){const[a,b,c,d]=R_.box;for(const[x,y]of P)if(x<a-.05||x>c+.05||y<b-.05||y>d+.05){toast('This job only lets you build inside the marked box');return}}
   for(const[x,y]of P){if(inRock(x,y)){toast('Rail line up top. Go under');return}if(inPark(x,y)){toast("Roads can't go through parks");return}}
   const cost=an.cost+demoCount(flat)*DEMO;
   if(cost>budgetLeft()){toast(`That roundabout costs ${money(cost)}. You have ${money(Math.max(0,budgetLeft()))}`);outFlash();return}
@@ -1043,12 +1043,12 @@ function commitRoad0(raw,mode){
     const cutAt=s=>{const out=[];for(let j=0;j<flat.length/2;j++)if(an0.cum[j]<=s)out.push(flat[2*j],flat[2*j+1]);return out};
     if(RX.length&&inI(B[0],B[1])){const c=RX[RX.length-1];flat=cutAt(c.s-.05);flat.push(c.x,c.y);B=[c.x,c.y];sB={x:c.x,y:c.y}}
     if(RX.length&&inI(A[0],A[1])){const c=RX[0],an1=analyze(flat,0),keep=[c.x,c.y];for(let j=0;j<flat.length/2;j++)if(an1.cum[j]>c.s+.05)keep.push(flat[2*j],flat[2*j+1]);flat=keep;A=[c.x,c.y];sA={x:c.x,y:c.y}}}}
-  if(mode!==2&&crossings(flat,analyze(flat,0),e=>e.stub).length){toast('Don\'t cut across the exit lanes. Join them at the end');return}
-  if(!mode&&crossings(flat,analyze(flat,0),e=>e.ferry).length){toast('That\'s the ferry lane. Join at the slip');return}
+  if(mode!==2&&crossings(flat,analyze(flat,0),e=>e.stub).length){toast('That crosses an exit\'s lanes. Start or end the road at its arrows');return}
+  if(!mode&&crossings(flat,analyze(flat,0),e=>e.ferry).length){toast('Ferry cars board at the slip. End your road there');return}
   const name=['road','overpass','tunnel'][mode];
   const R_=S.rules||{};
-  if(R_.box){const[a,b,c,d]=R_.box;for(let i=0;i<flat.length;i+=2)if(flat[i]<a-.05||flat[i]>c+.05||flat[i+1]<b-.05||flat[i+1]>d+.05){toast('Inside the box only');return}}
-  if(mode!==2&&WORLD.city?.length)for(let i=0;i+3<flat.length;i+=2){const ax=flat[i],ay=flat[i+1],bx=flat[i+2],by=flat[i+3],n=Math.ceil(Math.hypot(bx-ax,by-ay)/.1);let hit=false;for(let k=0;k<=n;k++)if(inCity(ax+(bx-ax)*k/n,ay+(by-ay)*k/n,wideNow?RW/2+.05:RW/2-.2)){hit=true;break}if(hit){toast('Buildings in the way. Keep to the streets');return}}
+  if(R_.box){const[a,b,c,d]=R_.box;for(let i=0;i<flat.length;i+=2)if(flat[i]<a-.05||flat[i]>c+.05||flat[i+1]<b-.05||flat[i+1]>d+.05){toast('This job only lets you build inside the marked box');return}}
+  if(mode!==2&&WORLD.city?.length)for(let i=0;i+3<flat.length;i+=2){const ax=flat[i],ay=flat[i+1],bx=flat[i+2],by=flat[i+3],n=Math.ceil(Math.hypot(bx-ax,by-ay)/.1);let hit=false;for(let k=0;k<=n;k++)if(inCity(ax+(bx-ax)*k/n,ay+(by-ay)*k/n,wideNow?RW/2+.05:RW/2-.2)){hit=true;break}if(hit){toast('A building is in the way. Draw around it');return}}
   /* a plain road that runs into an embankment digs itself a tunnel for that stretch, where this job has tunnels */
   /* not where tall trucks run: a tunnel would cut them off without a word */
   if(!mode&&S.tun&&!S.L.tall&&!autoTun){const pts=[];for(let i=0;i<flat.length;i+=2)pts.push([flat[i],flat[i+1]]);
@@ -1057,7 +1057,7 @@ function commitRoad0(raw,mode){
       if(plen(pts.slice(0,e+1))<1)e=0;if(plen(pts.slice(x))<1)x=pts.length-1;
       const p1=pts.slice(0,e+1),pt=pts.slice(e,x+1),p3=pts.slice(x),F=a_=>a_.flat();
       const bad=q=>inRock(q[0],q[1])||inPark(q[0],q[1])||inWater(q[0],q[1]);
-      if(bad(pt[0])||bad(pt[pt.length-1])){toast('Tunnels need open ground at both ends');return}
+      if(bad(pt[0])||bad(pt[pt.length-1])){toast('Tunnels have to start and end on open ground');return}
       if(crossings(F(pt),analyze(F(pt),2),e_=>e_.f===2).length){toast("Tunnels can't cross each other");return}
       const cost=(p1.length>1?roadCost(F(p1),0):0)+roadCost(F(pt),2)+(p3.length>1?roadCost(F(p3),0):0),left0=budgetLeft();
       if(cost>left0){toast(`That road costs ${money(Math.ceil(cost))}. You have ${money(Math.max(0,Math.floor(left0)))}`);outFlash();return}
@@ -1068,11 +1068,11 @@ function commitRoad0(raw,mode){
       finally{autoTun=false;forceSnap=fs}
       if(hist.length>h0+1)hist.splice(h0+1);
       return}}
-  if(mode!==2)for(let i=0;i<flat.length;i+=2)if(inRock(flat[i],flat[i+1])){toast(mode===1?'Too high to bridge. Go under':S.L.tall&&S.tun?"Rail line up top. Tall trucks can't fit under. Go around":'Rail line up top. Go under'+(S.tun?'':' later'));return}
-  if(mode===2&&(inRock(...A)||inRock(...B))){toast('Tunnels need open ground at both ends');return}
+  if(mode!==2)for(let i=0;i<flat.length;i+=2)if(inRock(flat[i],flat[i+1])){toast(mode===1?'The tracks are too high to bridge. Tunnel under them':S.L.tall&&S.tun?"Tall trucks can't fit under the tracks. Go around them":(S.tun?'The tracks are on a raised bank. Tunnel under them':'The tracks are on a raised bank. Go around them'));return}
+  if(mode===2&&(inRock(...A)||inRock(...B))){toast('Tunnels have to start and end on open ground');return}
   if(mode){const an0=analyze(flat,mode,bz);
     if(mode===2&&crossings(flat,an0,e=>e.f===2).length){toast("Tunnels can't cross each other");return}}
-  if(mode===2){if(inPark(...A)||inPark(...B)||inWater(...A)||inWater(...B)){toast('Tunnels need open ground at both ends');return}}
+  if(mode===2){if(inPark(...A)||inPark(...B)||inWater(...A)||inWater(...B)){toast('Tunnels have to start and end on open ground');return}}
   if(mode===1){const r=buildOverpass(flat,sA,sB,A,B);if(r!=='ground')return;mode=0}
   // a drawbridge or a level crossing carries one road straight over: no junctions out on it
   if(!mode&&(S.L.boats||S.L.rail)){const onRiv=(x,y)=>!!S.L.boats&&inRiver(x,y),onRl=(x,y)=>!!S.L.rail&&inRail(x,y,.25),bad=(x,y)=>onRiv(x,y)||onRl(x,y);
@@ -1103,7 +1103,7 @@ function commitRoad0(raw,mode){
   computeMerges();
   const mid=(flat.length/4|0)*2;
   
-  if(cut){toast('Out of budget. Road ends here');outFlash()}
+  if(cut){toast('Out of budget. The road stops where the money ran out');outFlash()}
   treesDirty=1;saveTile();
 }
 
@@ -1119,13 +1119,13 @@ function buildOverpass(flat,sA,sB,A,B){
   for(let i=0;i<an.wet.length;i++)if(an.wet[i])sp.push([C[i]-.6,C[i+1]+.6]);
   if(WORLD.rails?.length)for(let i=0;i<C.length-1;i++){const mx=(flat[2*i]+flat[2*i+2])/2,my=(flat[2*i+1]+flat[2*i+3])/2;if(inRail(mx,my,.2))sp.push([C[i]-.7,C[i+1]+.7])}
   if(WORLD.flats.length)for(let i=0;i<C.length-1;i++){const mx=(flat[2*i]+flat[2*i+2])/2,my=(flat[2*i+1]+flat[2*i+3])/2;if(inFlat(mx,my))sp.push([C[i]-.5,C[i+1]+.5])}
-  if(!sp.length){toast('Nothing to cross, so it stays on the ground');return'ground'}
+  if(!sp.length){toast('Nothing to cross there, so it\'s built as a plain road');return'ground'}
   sp.sort((a,b)=>a[0]-b[0]);const M=[];for(const q of sp){const l=M[M.length-1];if(l&&q[0]<=l[1]+DIP)l[1]=Math.max(l[1],q[1]);else M.push(q.slice())}
   for(const q of M){q[0]=q[0]<.8?0:q[0];q[1]=q[1]>len-.8?len:q[1]}
   const segs=[];let s=0;
   for(const[s0,s1]of M){if(s0>s+.05)segs.push({s0:s,s1:s0,f:0,z:0});
     const P_=segPts(s0,s1);let z=Math.max(1,Math.min(bz,S.fly||1));while(z<=3&&crossings(P_,analyze(P_,0),e=>e.f===1&&(e.z||1)===z).length)z++;
-    if(z>Math.max(1,S.fly)){toast(S.fly>1?`That needs level ${z}. Most you get here is ${S.fly}`:'Another overpass is in the way. One level only here');return}
+    if(z>Math.max(1,S.fly)){toast(S.fly>1?`That needs a level ${z} overpass. This job allows ${S.fly}`:'Another overpass is in the way. This job allows one level');return}
     segs.push({s0,s1,f:1,z});s=s1}
   if(s<len-.05)segs.push({s0:s,s1:len,f:0,z:0});
   let cost=0;for(const g of segs){const P_=segPts(g.s0,g.s1);g.P=P_;cost+=analyze(P_,g.f,g.z).cost+(g.f?0:demoCount(P_)*DEMO)}
@@ -1145,7 +1145,7 @@ function eraseAt(x,y){
   let hit=false;const before=spent;
   for(const n of[...nodes])if(n.round&&Math.hypot(n.x-x,n.y-y)<Math.min(n.round,.9)){n.round=0;spent-=8;prune(n);dirty=1;hit=true}
   const h=nearestOnEdges(x,y,.5,false);
-  if(h?.e.old){const n=performance.now();if(n-(eraseAt.w||0)>2500){eraseAt.w=n;toast(S.L?.mway?'The freeway stays':h.e.lim?'Historic bridge. It stays':'Historic street. It stays')}}
+  if(h?.e.old){const n=performance.now();if(n-(eraseAt.w||0)>2500){eraseAt.w=n;toast(S.L?.mway?'The freeway can\'t be removed':h.e.lim?'That\'s a historic bridge. It can\'t be removed':'That\'s a historic street. It can\'t be removed')}}
   else if(h){rmEdge(h.e);prune(h.e.a);prune(h.e.b);hit=true}
   if(hit)treesDirty=1;
   return hit;
@@ -1156,7 +1156,7 @@ function scrapeAt(x,y){
   let hit=false;
   for(const n of[...nodes])if(n.round&&Math.hypot(n.x-x,n.y-y)<Math.min(n.round,.9)){n.round=0;spent-=8;prune(n);dirty=1;hit=true}
   const h=nearestOnEdges(x,y,.45,false);if(!h||h.e.stub)return hit;const e=h.e;
-  if(e.old){const n=performance.now();if(n-(eraseAt.w||0)>2500){eraseAt.w=n;toast(S.L?.mway?'The freeway stays':e.lim?'Historic bridge. It stays':'Historic street. It stays')}return hit}
+  if(e.old){const n=performance.now();if(n-(eraseAt.w||0)>2500){eraseAt.w=n;toast(S.L?.mway?'The freeway can\'t be removed':e.lim?'That\'s a historic bridge. It can\'t be removed':'That\'s a historic street. It can\'t be removed')}return hit}
   if(!e.cum)return eraseAt(x,y)||hit;
   const BL=.6,s_=e.cum[h.k]+(e.cum[h.k+1]-e.cum[h.k])*h.u;
   if(e.ring||e.len<2*BL+.8){rmEdge(e);prune(e.a);prune(e.b);treesDirty=1;return true}
@@ -1246,7 +1246,7 @@ function liftAt(x,y){
   const near=(R,st)=>[...edges].find(e=>e.lift&&(!st||e.lift[2]===st)&&(e.lift[3]||[e.lift]).some(c=>Math.hypot(c[0]-x,c[1]-y)<R));
   const fe=near(.8);
   let n=null;if(!fe){let bd=.8;for(const m of nodes){const d=Math.hypot(m.x-x,m.y-y);if(d<bd&&liftable(m)){bd=d;n=m}}if(!n)return false}
-  if(!S.fly){toast('Overpasses open at Crossroads');return true}
+  if(!S.fly){toast(T.id<LEVELS.findIndex(L=>L.name==='Crossroads')?'Overpasses unlock at the next job':'No overpasses on this job');return true}
   pushHist();const h=hist.length;
   let r;
   if(fe){const st=fe.lift[2],ax=[fe.b.x-fe.a.x,fe.b.y-fe.a.y],al=Math.hypot(...ax)||1;r='flat';
@@ -1254,7 +1254,7 @@ function liftAt(x,y){
     if(r==='flat'&&st===1){const r2=liftGroup(x,y,2,[ax[0]/al,ax[1]/al]);r=r2==='bad'?'flat':r2}}
   else r=liftGroup(x,y,1,null);
   if(r!=='ok'&&r!=='flat'){while(hist.length>=h)undo();
-    toast(r==='cost'?'Not enough budget to lift it':r==='high'?`No room above. This job allows ${S.fly} level${S.fly>1?'s':''}`:"Can't lift that one");return true}
+    toast(r==='cost'?'Lifting that costs more than you have left':r==='high'?`No room above. This job allows ${S.fly} level${S.fly>1?'s':''}`:'Too tight to lift here. Draw an Overpass across instead');return true}
   computeMerges();treesDirty=1;saveTile();hud();sfx.lay(r==='ok'?1:0);if(r==='ok'&&!(store.seen||{}).lift){store.seen={...store.seen,lift:1};persist()}
   return true}
 
@@ -1531,7 +1531,7 @@ function drawXings(now){const G=g;G.setTransform(...FM);
 function bridgeTap(x,y){if(S?.L?.boats?.mode!=='manual')return false;let best=null,bd=1.1;for(const b of bridges){const d=Math.hypot(b.x-x,b.y-y);if(d<bd){bd=d;best=b}}if(!best)return false;
   if(state!=='run'){toast('Start the traffic, then tap the bridge when a boat comes');return true}
   const grp=bridges.filter(b=>b.ri===best.ri&&Math.abs(b.rd-best.rd)<1.6);
-  if(best.st===0){for(const b of grp)if(b.st===0)b.st=1;sfx.snap()}else if(best.st===3){if(grp.some(b=>boats.some(o=>o.ri===b.ri&&rel(o,b)>-1.4&&rel(o,b)<1.1)))toast('Boat\'s still under it');else for(const b of grp)if(b.st===3)b.st=4}
+  if(best.st===0){for(const b of grp)if(b.st===0)b.st=1;sfx.snap()}else if(best.st===3){if(grp.some(b=>boats.some(o=>o.ri===b.ri&&rel(o,b)>-1.4&&rel(o,b)<1.1)))toast('A boat is still under the bridge. It drops once the boat is through');else for(const b of grp)if(b.st===3)b.st=4}
   return true}
 function boatPix(col){const key='boat'+col;let sp=spriteCache.get(key);if(sp)return sp;const L=16,W=7,c=mkC(L,W),x=c.getContext('2d');
   const hull='#2a2440',deck=shade(col,-.2);for(let u=0;u<L;u++)for(let v=0;v<W;v++){const tip=u>L-5?(u-(L-5))*.9:0;if(Math.abs(v-3)>3-tip)continue;if(u===0&&(v===0||v===W-1))continue;
@@ -2991,7 +2991,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='119';
+const BUILD='120';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
