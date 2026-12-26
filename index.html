@@ -281,7 +281,7 @@ const TILES=[];
 const LEVELS=[
  // Streets: the traffic pattern is the puzzle. Each stop teaches one junction shape
  {name:'First Road',mood:'dusk',deco:[['roof',5.5,3.4,1.7,1.1,'DINER','pink'],['lot',15.6,9.3,2.6,1.2]],twist:'Join each arrow to the exit of its color.',cap:'Two exits and a pond.',teach:1,
-  towns:[],gates:[['W',7,1],['E',7,1]],frame:[5,3,19,11],lakes:[[12,7,2.4,1.5]],
+  towns:[],gates:[['W',7,1],['E',7,1]],frame:[6,3.5,18,10.5],lakes:[[12,7,2.4,1.5]],
   routes:[[0,1],[1,0]],fly:0,tun:false,budget:120,goal:30,R:0.8,
   target:{a:55,c:1.3}},
  {name:'Crossroads',mood:'sodium',deco:[['roof',4.6,2,2,1.3,'PAWN','amber'],['lot',16.6,10.6,2.6,1.3],['tower',18.9,2.7]],twist:'Two roads cross. They\'ll take turns.',cap:'One intersection and a long line.',teach:2,
@@ -289,7 +289,7 @@ const LEVELS=[
   routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:false,budget:200,goal:80,R:2.8,
   target:{a:75,c:1.7}},
  {name:'Ring Road',mood:'night',deco:[['roof',17.2,2,2,1.3,'RAMEN','pink'],['roof',4.6,10.8,1.8,1.2,'24H','cyan'],['lot',4.6,2.1,2.6,1.3]],twist:'No bridges. Loop a road around the crossing.',cap:'Turning traffic, and no bridges allowed.',teach:3,
-  towns:[],gates:[['W',7,1],['E',7,2],['N',12,3],['S',12,4]],frame:[4,1.5,20,12.5],uniq:1,
+  towns:[],gates:[['W',7,1],['E',7,2],['N',12,3],['S',12,4]],frame:[7,.5,17,13.5],uniq:1,
   routes:[[0,1],[1,0],[2,3],[3,2],[0,2],[2,0],[1,3],[3,1]],fly:0,tun:false,budget:160,goal:80,R:2.8,
   target:{a:65,c:2.1}},
  {name:'Four Corners',mood:'night',deco:[['roof',4.6,2,2,1.3,'TAXI','amber'],['lot',16.6,10.6,2.6,1.3],['tower',18.9,2.7]],twist:'',cap:'Every exit to every other.',
@@ -301,15 +301,15 @@ const LEVELS=[
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:240,goal:90,R:2.6,
   target:{a:160,c:1.3}},
  {name:'Swap Sides',fin:1,mood:'neon',deco:[['roof',.6,.6,2.4,1.4,'HOTEL','pink'],['lot',20.8,12.1,2.6,1.3],['tower',22.9,1.1]],twist:'',cap:'Two streams that have to swap sides.',
-  towns:[],gates:[['W',4,1],['W',10,9],['E',4,9],['E',10,1],['N',12,12],['S',12,12]],
-  routes:[[0,3],[3,0],[1,2],[2,1],[4,5],[5,4]],fly:2,tun:false,budget:300,goal:90,R:2.4,
-  target:{a:240,c:1.3},},
+  towns:[],gates:[['W',4.5,1],['W',11.5,9],['E',4.5,9],['E',11.5,1],['N',14,12],['S',14,12]],frame:[0,0,28,16],
+  routes:[[0,3],[3,0],[1,2],[2,1],[4,5],[5,4]],fly:2,tun:false,budget:340,goal:90,R:2.4,
+  target:{a:280,c:1.3},},
  // the ground: something is already there
  {name:'Under the Tracks',mood:'dust',deco:[['roof',.6,.6,2,1.2,'TACO','amber'],['lot',16.8,.4,2.4,1.2]],twist:'One gap in the rail line, or go under it.',cap:'A rail line with one narrow gap.',
-  towns:[],gates:[['W',3.5,2],['W',10.5,6],['E',3.5,6],['E',10.5,2],['N',5,11],['S',19,11]],
+  towns:[],gates:[['W',3.5,2],['W',10.5,6],['E',3.5,6],['E',10.5,2],['N',5,11],['S',19,11]],frame:[0,2,24,12],
   rocks:[[10.4,-1,13.6,5.9],[10.4,8.1,13.6,15]],
   routes:[[0,3],[3,0],[1,2],[2,1],[4,5],[5,4]],fly:1,tun:true,budget:320,goal:90,R:3.4,
-  target:{a:260,c:1.3},},
+  target:{a:260,c:1.36},},
  {name:'Night Shift',mood:'sodium',deco:[['roof',11.3,10.9,2.5,1.2,'DEPOT','amber'],['lot',16.6,1.9,2.6,1.3],['tower',5.4,11.2]],market:{first:24,every:62,len:24},twist:'Crews close this street on and off. Build a way around it.',cap:'A worn-out street the crews keep digging up.',
   towns:[],gates:[['W',7.6,3],['E',7.6,3],['N',9.2,4],['S',9.2,4],['N',15,4],['S',15,4]],frame:[1,3,23,12],
   old:[{p:[[6.9,7.7],[9.4,7.2],[12,7.8],[14.8,7.1],[17.1,7.6]]}],
@@ -356,9 +356,9 @@ const LEVELS=[
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],emg:{every:9,from:[4,5],first:5},fly:1,tun:true,budget:260,goal:90,R:3.5,
   target:{a:130,c:1.3}},
  {name:'Game Night',fin:1,mood:'neon',deco:[['roof',16.8,1.9,2.8,1.3,'HOSPITAL','pink'],['lot',4.6,10.9,2.6,1.3]],twist:'Fans arrive together and leave together.',cap:'A full stadium, and ambulances.',
-  towns:[],gates:[['W',5,1],['E',9,1],['N',8.5,2],['S',15.5,2],['N',15.5,3],['S',8.5,3],{door:'in',x:12,y:5.4,face:'N',stad:1},{door:'out',x:12,y:8.6,face:'S',stad:1}],frame:[4,1.5,20,12.5],uniq:1,lots:[[10,5.4,14,8.6,'stadium']],
+  towns:[],gates:[['W',5,1],['E',9,1],['N',8.5,2],['S',15.5,2],['N',15.5,3],['S',8.5,3],{door:'in',x:12,y:5.4,face:'N',stad:1},{door:'out',x:12,y:8.6,face:'S',stad:1}],frame:[1,0,23,14],uniq:1,lots:[[10,5.4,14,8.6,'stadium']],
   routes:[[0,6],[1,6],[2,6],[3,6],[7,0],[7,1],[7,2],[7,3],[4,5],[5,4]],emg:{every:9,from:[4,5],first:5},surge:{gates:[7],every:60,n:24,first:34},rush:{home:[0,1,2,3],work:[7],period:60,first:2},fly:1,tun:true,budget:300,goal:110,R:2.6,
-  target:{a:175,c:2.4}},
+  target:{a:205,c:2.4}},
  // downtown: the city is already built
  {name:'Grid',mood:'sodium',deco:[['tower',3,1]],twist:'Buses stop for riders. Traffic waits behind.',cap:'Narrow streets and city buses.',
   towns:[],gates:[['W',7,1],['E',7,1],['N',9.5,2],['S',14.5,2],['N',14.5,3],['S',9.5,3]],frame:[4,1.5,20,12.5],
@@ -3584,7 +3584,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='151';
+const BUILD='152';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
