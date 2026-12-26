@@ -299,7 +299,7 @@ const LEVELS=[
   old:[{p:[[6.9,7.7],[9.4,7.2],[12,7.8],[14.8,7.1],[17.1,7.6]]}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:220,goal:80,R:2.6,
   target:{a:95,c:1.5}},
- {name:'Through Traffic',mood:'night',fin:1,deco:[['roof',4.6,1.9,2.4,1.2,'MOTEL','pink'],['lot',16.6,10.8,2.6,1.3],['tower',18.9,2.6]],twist:'Merge into the freeway. No intersections.',cap:'A freeway that needs ramps.',
+ {name:'Through Traffic',mood:'night',fin:1,deco:[['roof',4.6,1.9,2.4,1.2,'MOTEL','pink'],['lot',16.6,10.8,2.6,1.3],['tower',18.9,2.6]],twist:'Freeway traffic can\'t stop. Merge in and out with ramps.',cap:'A freeway that needs ramps.',
   towns:[],gates:[['W',7,1,2],['E',7,1,2],['N',9,2,.8],['S',15,3,.8]],frame:[4,1.5,20,12.5],uniq:1,
   mway:[[0,1],[1,0]],
   routes:[[0,1],[1,0],[2,1],[1,2],[3,0],[0,3]],fly:1,tun:true,budget:160,goal:90,R:2.8,
@@ -394,7 +394,7 @@ const LEVELS=[
   rivers:[{w:1.8,p:[[7.3,-.5],[6.7,4.5],[7.6,9.5],[7,14.5]]}],rails:[{w:.9,p:[[10.5,14.5],[14,10.5],[18.5,7.2],[24.5,6.6]]}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4],[6,7],[7,6]],fly:2,tun:true,budget:520,goal:100,R:3.2,boats:{every:12,mode:'auto'},rail:{every:8},trucks:.12,emg:{every:24,first:20},
   target:{a:360,c:1.4}},
- {name:'Cloverleaf',fin:1,mood:'sodium',deco:[['roof',1,1,2.6,1.2,'MOTEL','pink'],['lot',19.6,11.6,2.6,1.3],['tower',21.8,2.4]],twist:'No intersections, no roundabouts. Just ramps.',cap:'Where the name comes from.',
+ {name:'Cloverleaf',fin:1,mood:'sodium',deco:[['roof',1,1,2.6,1.2,'MOTEL','pink'],['lot',19.6,11.6,2.6,1.3],['tower',21.8,2.4]],twist:'Freeway traffic can\'t stop. Ramps only, no roundabouts.',cap:'Where the name comes from.',
   towns:[],gates:[['W',7,1,1.6],['E',7,2,1.6],['N',12,3,1.6],['S',12,4,1.6]],uniq:1,
   mway:[[0,1],[1,0],[2,3,1],[3,2,1]],
   routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2],[0,3],[1,2],[2,0],[3,1],[0,3],[1,2],[2,0],[3,1]],noJ:true,noRing:true,fly:1,tun:false,budget:200,goal:120,R:3.0,
@@ -1097,7 +1097,7 @@ function commitRoad0(raw,mode){
     pts.push(q.n.x,q.n.y);mkEdge(p.n,q.n,mode,pts,ow,made?0:demo,0,mode===1?bz:0);made++;
   }
   if(!made){hist.pop();prune(na);prune(nb);return}
-  if(S.rules?.noJ){computeMerges();if(nodes.some(noJBad)){noJRefuse();return}}
+  if(S.rules?.noJ){computeMerges();noJNote()}
   if(!store.hinted){store.hinted=1;persist()}
   demoSeen();
   computeMerges();
@@ -1108,6 +1108,8 @@ function commitRoad0(raw,mode){
 }
 
 /* ---------- overpasses: the road lifts only where it crosses a road or water ---------- */
+// a deck that would touch down for less than this between two crossings stays up instead: a dip that short looks broken
+const DIP=2.6;
 function buildOverpass(flat,sA,sB,A,B){
   const an=analyze(flat,0),len=an.len,C=an.cum;
   const ptAt=s=>{let j=0;while(j<C.length-2&&C[j+1]<s)j++;const u=Math.max(0,Math.min(1,(s-C[j])/((C[j+1]-C[j])||1)));return[flat[2*j]+(flat[2*j+2]-flat[2*j])*u,flat[2*j+1]+(flat[2*j+3]-flat[2*j+1])*u]};
@@ -1118,7 +1120,7 @@ function buildOverpass(flat,sA,sB,A,B){
   if(WORLD.rails?.length)for(let i=0;i<C.length-1;i++){const mx=(flat[2*i]+flat[2*i+2])/2,my=(flat[2*i+1]+flat[2*i+3])/2;if(inRail(mx,my,.2))sp.push([C[i]-.7,C[i+1]+.7])}
   if(WORLD.flats.length)for(let i=0;i<C.length-1;i++){const mx=(flat[2*i]+flat[2*i+2])/2,my=(flat[2*i+1]+flat[2*i+3])/2;if(inFlat(mx,my))sp.push([C[i]-.5,C[i+1]+.5])}
   if(!sp.length){toast('Nothing to cross, so it stays on the ground');return'ground'}
-  sp.sort((a,b)=>a[0]-b[0]);const M=[];for(const q of sp){const l=M[M.length-1];if(l&&q[0]<=l[1]+.3)l[1]=Math.max(l[1],q[1]);else M.push(q.slice())}
+  sp.sort((a,b)=>a[0]-b[0]);const M=[];for(const q of sp){const l=M[M.length-1];if(l&&q[0]<=l[1]+DIP)l[1]=Math.max(l[1],q[1]);else M.push(q.slice())}
   for(const q of M){q[0]=q[0]<.8?0:q[0];q[1]=q[1]>len-.8?len:q[1]}
   const segs=[];let s=0;
   for(const[s0,s1]of M){if(s0>s+.05)segs.push({s0:s,s1:s0,f:0,z:0});
@@ -1132,7 +1134,7 @@ function buildOverpass(flat,sA,sB,A,B){
   const na=realize(sA,A),nb=realize(sB,B),at_=new Map([[0,na],[len,nb]]);
   const nodeAt=v=>{if(!at_.has(v))at_.set(v,mkNode(...ptAt(v)));return at_.get(v)};
   for(const g of segs){const p=nodeAt(g.s0),q=nodeAt(g.s1);if(p===q)continue;g.P[0]=p.x;g.P[1]=p.y;g.P[g.P.length-2]=q.x;g.P[g.P.length-1]=q.y;mkEdge(p,q,g.f,g.P,ow,g.f?0:demoCount(g.P),0,g.z)}
-  if(S.rules?.noJ){computeMerges();if(nodes.some(noJBad)){noJRefuse();return}}
+  if(S.rules?.noJ){computeMerges();noJNote()}
   computeMerges();
   const top=Math.max(...segs.map(g=>g.z));const mid=ptAt(len/2);
   if(top>1)pushTxt({txt:`Level ${top}`,x:mid[0],y:mid[1]-.4,t:0,col:'#c8b8e8'});
@@ -1323,23 +1325,24 @@ function wrongWay(n){if(!n.mg||n.adj.length!==3)return false;const br=n.mg.br,ma
 const noJBad=n=>n.end<0&&!n.round&&!n.rj&&n.adj.length>=3&&(!n.mg||wrongWay(n));
 function noJWhy(){
   const n=nodes.find(noJBad);if(!n)return null;
-  if(n.mg)return{x:n.x,y:n.y,msg:n.mg.br.b===n?'That meets the traffic head-on. Merge in going the same way it flows':'That turns back against the traffic. Peel off going the same way it flows'};
+  if(n.mg)return{x:n.x,y:n.y,msg:n.mg.br.b===n?'That ramp meets the traffic head-on. No car can use it':'That ramp turns back against the traffic. No car can use it'};
   const dir=e=>{const[x,y]=at(e,n,Math.min(.8,e.len*.5));const dx=x-n.x,dy=y-n.y,m=Math.hypot(dx,dy)||1;return[dx/m,dy/m]},dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
-  const over=S.fly?' Go over it with an Overpass':'';
-  if(n.adj.length>=4)return{x:n.x,y:n.y,msg:'Roads can\'t cross here.'+over};
+  const over='';
+  if(n.adj.length>=4)return{x:n.x,y:n.y,msg:'A crossing. Freeway traffic will stop for it.'+over};
   // the two edges closest to a straight line are the road; the third is your ramp
   const D=n.adj.map(dir);let bi=0,bs=2;for(const[i,j,k]of[[0,1,2],[0,2,1],[1,2,0]]){const v=dot(D[i],D[j]);if(v<bs){bs=v;bi=k}}
   const br=n.adj[bi],mains=n.adj.filter(e=>e!==br),into=e=>e.ow?e.b===n:null;
   const inM=mains.find(e=>into(e)===true),outM=mains.find(e=>into(e)===false),bIn=into(br);
-  if(bs>-.5)return{x:n.x,y:n.y,msg:'That isn\'t a clean join.'+over};
+  if(bs>-.5)return{x:n.x,y:n.y,msg:'A junction. Freeway traffic will slow for it.'+over};
   if(inM&&outM&&bIn!==null){
     const db=D[bi],up=D[n.adj.indexOf(inM)],down=D[n.adj.indexOf(outM)];
     // a ramp coming in should arrive from upstream; one going out should leave toward downstream
     const wrong=bIn?dot(db,down)>dot(db,up):dot(db,up)>dot(db,down);
-    if(wrong)return{x:n.x,y:n.y,msg:bIn?'That meets the traffic head-on. Merge in going the same way it flows':'That turns back against the traffic. Peel off going the same way it flows'};
-    return{x:n.x,y:n.y,msg:bIn?'Too sharp. Ease in alongside the traffic, like a highway on-ramp':'Too sharp. Peel off gently, like a highway exit'}}
-  return{x:n.x,y:n.y,msg:'Too sharp. Join at a gentle angle.'+over}}
-function noJRefuse(){const w=noJWhy();undo();if(!w)return;toast(w.msg);for(let k=0;k<2;k++)fx.push({burst:1,x:w.x,y:w.y,col:'#ff3b30',t:-k*.35})}
+    if(wrong)return{x:n.x,y:n.y,msg:bIn?'That ramp meets the traffic head-on. No car can use it':'That ramp turns back against the traffic. No car can use it'};
+    return{x:n.x,y:n.y,msg:bIn?'Too sharp to merge. Freeway traffic will stop for it. Ease in alongside instead':'Too sharp to peel off. Freeway traffic will stop for it. Ease off gently instead'}}
+  return{x:n.x,y:n.y,msg:'Too sharp to merge. Freeway traffic will stop for it.'+over}}
+// it still gets built: say once what it will do to the freeway, and mark the spot
+function noJNote(){const w=noJWhy();if(!w)return;toast(w.msg);fx.push({burst:1,x:w.x,y:w.y,col:'#ffb020',t:0})}
 function mergeOf(n){
   if((n.gate&&!S?.rules?.noRing)||n.round||n.rj||n.end>=0||n.adj.length!==3)return null;
   const dir=e=>{const[x,y]=at(e,n,Math.min(.8,e.len*.5));const dx=x-n.x,dy=y-n.y,m=Math.hypot(dx,dy)||1;return[dx/m,dy/m]};
@@ -2861,7 +2864,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='112';
+const BUILD='114';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
