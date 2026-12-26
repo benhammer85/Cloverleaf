@@ -758,7 +758,10 @@ function slipRisk(e,from,c){if(!e.cv||c.emg)return 0;const d=from===e.a?c.pos:e.
   let slick=e.ic[i]?1:0;if(S.L?.winter&&e.f!==2){if((e.snow||0)>.25)slick+=e.snow*1.5;if(e.f===1&&snowing)slick+=.4}
   return SLIPK*slick*sharp*Math.min(1,c.sp/Math.max(.1,c.v))}
 const snowV=e=>e.snow?1-.6*e.snow:1,wetAny=e=>e.wetA??=(e.wet&&[...e.wet].some(v=>v))?1:0;
+// fresh snow on the ground: the town whitens while it falls and settles back to old grey snow between storms
+let snowG=.15;
 function snowStep(dt){const SN=S.L?.snow;if(!SN){snowing=0;return}const u=t-SN.first;snowing=u>=0&&u%SN.every<SN.len?1:0;
+  snowG=snowing?Math.min(1,snowG+dt*.06):Math.max(SNOWG0,snowG-dt*.015);
   if(!snowWarned&&u>-5&&state==='run'){snowWarned=true;toast(depotOf()?'Snow\'s coming. Roads fill up while it falls. Plows clear them':'Snow\'s coming. Roads fill up while it falls','#cfe6ff')}
   for(const e of edges){if(e.stub||e.f===2)continue;const w=e.snow||0;
     e.snow=snowing?Math.min(1,w+dt*SN.rate*(e.f===1||wetAny(e)?1.6:1)):Math.max(0,w-dt*SN.rate*.06);
@@ -856,7 +859,7 @@ function rushStep(){const L=S.L;if(state!=='run')return;
     else if(ph<-.6&&rushS!==-1){rushS=-1;toast(L.surge?'Fans heading home':'Evening rush. Everyone\'s heading home','#b48cff')}}
   else if(L.endless&&t>150){const w=Math.sin(2*Math.PI*(t-150)/170);if(w>.55&&rushS!==1){rushS=1;toast('Rush hour. Getting busy everywhere','#ffc457')}else if(w<0)rushS=0}}
 const swell=()=>S.L.endless&&t>150?1+.45*Math.max(0,Math.sin(2*Math.PI*(t-150)/170)):1;
-function clearTraffic(){runTape=[];tapeT=0;tapeI=.25;replay=null;slowFail=null;rushS=0;stormY=null;stormWarned=false;sweepers=[];snowing=0;snowWarned=false;spinWarned=false;spinN=0;spinR=seedR('spin|'+(S?.L?.name||''));for(const e of edges){e.burT=0;e.bur=0;e.sw=null;e.snow=0;e.snC=false}tideL=0;tideShut=false;tideWarned=false;mktShut=false;mktWarned=false;emgT=(S?.L?.emg?.first)??14;surgeT=(S?.L?.surge?.first)??14;for(const en of ends){en.burst=0;en.bt=0;/* the same cars every attempt, so a retry tests the roads, not the luck */en.rr=S?.L?.endless?null:seedR('cars'+(S?.L?.seed||'')+'|'+(S?.L?.name||'')+'|'+en.i);if(en.rr)en.tm=.3+en.rr()*2}if(FERRY)Object.assign(FERRY,{side:0,x:FERRY.s0+FD/2,v:0,st:'load',tl:0,bt:0,ride:[],go:0});boats=[];boatT=4;boatR=seedR('boats|'+(S?.L?.name||''));trains=[];trainT=3;for(const e of edges)if(e.db)for(const b of e.db){b.st=0;b.k=0;b.hold=0}
+function clearTraffic(){runTape=[];tapeT=0;tapeI=.25;replay=null;slowFail=null;rushS=0;stormY=null;stormWarned=false;sweepers=[];snowing=0;snowG=SNOWG0;snowWarned=false;spinWarned=false;spinN=0;spinR=seedR('spin|'+(S?.L?.name||''));for(const e of edges){e.burT=0;e.bur=0;e.sw=null;e.snow=0;e.snC=false}tideL=0;tideShut=false;tideWarned=false;mktShut=false;mktWarned=false;emgT=(S?.L?.emg?.first)??14;surgeT=(S?.L?.surge?.first)??14;for(const en of ends){en.burst=0;en.bt=0;/* the same cars every attempt, so a retry tests the roads, not the luck */en.rr=S?.L?.endless?null:seedR('cars'+(S?.L?.seed||'')+'|'+(S?.L?.name||'')+'|'+en.i);if(en.rr)en.tm=.3+en.rr()*2}if(FERRY)Object.assign(FERRY,{side:0,x:FERRY.s0+FD/2,v:0,st:'load',tl:0,bt:0,ride:[],go:0});boats=[];boatT=4;boatR=seedR('boats|'+(S?.L?.name||''));trains=[];trainT=3;for(const e of edges)if(e.db)for(const b of e.db){b.st=0;b.k=0;b.hold=0}
 for(const e of edges){e.A.length=0;e.B.length=0}ends.forEach(en=>{en.q=[];en.pat=1});nodes.forEach(n=>n.busy=0)}
 function saveTile(){if(T?.endless)return;const r=tileRec(T.id);r.net=ser();store.cur=T.id;persist()}
 
@@ -2189,6 +2192,7 @@ function lookFor(T){if(T.endless){const R_=rng((T.L?.seed||7)*31+5),ks=['old','y
 const SAND=['#100a1c','#1a0f2a','#261434','#341a3c','#7a3442','#c45e40'];
 // a snowed-in town: moonlit drifts on the ground, snow on the roofs over dark walls
 const SNOWR=['#262c40','#6a7898','#a4b2cc','#c2cee2','#dae2f0','#eef2fa'];
+let SNZ=null;const SNOWG0=.15,SNOWM=new Uint8Array(16);SNOWM[0]=SNOWM[1]=SNOWM[3]=1;
 const SNOWG=['#4a5878','#5a6a8c','#6c7ea0','#8294b6','#a8b8d4','#dce6f4'];
 function setLook(T){LOOK=lookFor(T);setMood(LOOK.mood);if(T.L?.desert)RAMPS[M_GROUND]=SAND.map(hexI);if(T.L?.winter)RAMPS[M_GROUND]=SNOWG.map(hexI);RAMPS[M_ROOF]=(DROOF[LOOK.d]||[]).length?DROOF[LOOK.d].map(hexI):RAMPS0[M_ROOF].slice();if(T.L?.winter)RAMPS[M_ROOF]=SNOWR.map(hexI)}
 // rooftops by neighborhood. Returns true when the style replaces the plain roof clutter
@@ -2447,7 +2451,9 @@ function buildLayers(){
   {const zone=M(c=>{riverPaths(c,1.6);lakePaths(c,.8)}),BW=(W>>1)+2,cache=new Float32Array(BW*((H>>1)+2)).fill(NaN),sh=Math.max(3,Math.round(PPU*.13)),bw=Math.max(3,Math.round(PPU*.16)),ch=Math.max(2,Math.round(PPU*.09));
     const D=(x,y)=>{const k=(y>>1)*BW+(x>>1);let v=cache[k];if(v!==v){const[wx,wy]=fromF(((x>>1)<<1)+1,((y>>1)<<1)+1);v=cache[k]=waterDist(wx,wy)*PPU}return v};
     for(let i=0;i<N;i++){if(!zone[i])continue;const x=i%W,y=i/W|0,d=D(x,y);
-      if(d<0){MAT[i]=M_WATER;LVL[i]=d>-sh?3:d>-2*sh?2:d>-.8*PPU?1:0}
+      if(d<0){MAT[i]=M_WATER;LVL[i]=d>-sh?3:d>-2*sh?2:d>-.8*PPU?1:0;
+        // a frozen river: shelves of snowy ice grow out from both banks, leaving a dark open channel
+        if(S.L?.winter){const iw=PPU*(.32+.28*h3((x>>2)+7,(y>>2)+T.id));if(d>-iw){iceM||(iceM=new Uint8Array(N));iceM[i]=1;MAT[i]=M_GROUND;const cr=h3(x>>1,(y>>1)+9)<.05;LVL[i]=d<-iw+1.5?0:d<-iw+3?1:cr?2:3}}}
       else if(d<bw&&(MAT[i]===M_GROUND||MAT[i]===M_PARK)&&!(tideQ&&tideQ[i]<1)){MAT[i]=M_BANK;shoreB[i]=1;const h=h3((x>>1)+3,(y>>1)+T.id);LVL[i]=d<2?1:d>bw-1.5&&h<.5?(MAT[i]=M_GROUND,shoreB[i]=0,0):h<.3?3:2}}
     for(let i=W;i<N;i++){if(!zone[i])continue;const x=i%W,y=i/W|0;
       if(shoreB[i]&&(MAT[i-W]===M_WATER||MAT[i-1]===M_WATER))LVL[i]=4;
@@ -3092,10 +3098,11 @@ function carLights(list){
   }
 }
 function compose(){
-  const N=Fw*Fh,boost=Math.round(dawn*2.6+(LOOK.hour||0));
+  const N=Fw*Fh,boost=Math.round(dawn*2.6+(LOOK.hour||0)),sg=S?.L?.winter?snowG*2:0;
+  if(sg&&(!SNZ||SNZ.length!==N)){SNZ=new Float32Array(N);for(let j=0;j<N;j++){const x=j%Fw,y=j/Fw|0;SNZ[j]=Math.min(.999,Math.max(0,.5+.22*(Math.sin(x*.11+Math.sin(y*.07)*2.2)+Math.sin(y*.13-x*.04+Math.sin(x*.05)*1.7))+.08*(hsh(x>>1,y>>1)-.5)))}}
   for(let i=0;i<N;i++){
     const m=MAT[i],ramp=RAMPS[m],b=BY2[((i/Fw|0)&1)*2+(i%Fw&1)];
-    let lv=LVL[i]+Math.floor((SL[i]+DL[i])*3+boost+b*.999);if(lv>=ramp.length)lv=ramp.length-1;if(lv<0)lv=0;
+    let lv=LVL[i]+Math.floor((SL[i]+DL[i])*3+boost+b*.999+(sg&&SNOWM[m]?(sg>SNZ[i])+(sg>1+SNZ[i]):0));if(lv>=ramp.length)lv=ramp.length-1;if(lv<0)lv=0;
     let col=ramp[lv];
     if(LIT_OK[m]){
       if(DT[i]&&DS[i]>b*.9+.1){const H=DT[i]===3?HEADC:DT[i]===4?HEADA:HEAD;col=DT[i]===2?BRAKE:DS[i]>1?H[0]:DS[i]>.55?H[1]:H[2]}
@@ -3545,7 +3552,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='145';
+const BUILD='146';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
