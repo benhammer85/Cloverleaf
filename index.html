@@ -752,7 +752,7 @@ function sweepStep(dt){const ST=S.L?.storm,SN=S.L?.snow,dp=depotOf();if(!sweepN|
 let snowing=0,snowWarned=false;
 // spin-outs: on ice or deep unplowed snow a driver taking a tight curve at speed can lose it and end up sideways,
 // blocking the lane until they get going again (sooner if a plow comes through). Straight or gentle roads are safe
-const SPINT=5,SLIPK=2;let spinR=null,spinWarned=false,spinN=0;
+const SPINT=5,SLIPK=2,SPINGAP=.45;let spinR=null,spinWarned=false,spinN=0;
 function slipRisk(e,from,c){if(!e.cv||c.emg)return 0;const d=from===e.a?c.pos:e.len-c.pos,C=e.cum;let lo=0,hi=C.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(C[m]<=d)lo=m;else hi=m}
   const i=Math.min(lo,e.cv.length-1),sharp=Math.max(0,.9-e.cv[i]);if(!sharp)return 0;
   let slick=e.ic[i]?1:0;if(S.L?.winter&&e.f!==2){if((e.snow||0)>.25)slick+=e.snow*1.5;if(e.f===1&&snowing)slick+=.4}
@@ -1882,8 +1882,10 @@ const subTail=(ln,s)=>{for(let j=ln.length-1;j>=0;j--)if(ln[j].sub===s)return ln
 // the car a newcomer would end up behind: on a two-lane road, the tail of the emptier lane
 const tail=ln=>{if(!ln.wide)return ln[ln.length-1];const a=subTail(ln,0),b=subTail(ln,1);return!a||!b?null:a.pos>=b.pos?a:b};
 function put(ln,c){if(ln.wide){const a=subTail(ln,0),b=subTail(ln,1);c.sub=c.bus?1:!a?0:!b?1:a.pos>=b.pos?0:1}else c.sub=0;ln.push(c)}
-function leadLim(e,ln,i,c,gap){if(!ln.wide)return i===0?e.len:ln[i-1].pos-ln[i-1].ln/2-c.ln/2-gap;
-  let j=i-1;while(j>=0&&ln[j].sub!==c.sub)j--;const s=j<0?e.len:ln[j].pos-ln[j].ln/2-c.ln/2-gap;return i===0?s:Math.min(s,ln[i-1].pos)}
+// drivers hang back further from a car that has spun out and sits sideways across the lane
+const backOf=q=>q.pos-q.ln/2-(q.spin>0?SPINGAP:0);
+function leadLim(e,ln,i,c,gap){if(!ln.wide)return i===0?e.len:backOf(ln[i-1])-c.ln/2-gap;
+  let j=i-1;while(j>=0&&ln[j].sub!==c.sub)j--;const s=j<0?e.len:backOf(ln[j])-c.ln/2-gap;return i===0?s:Math.min(s,ln[i-1].pos)}
 const room=(ln,c)=>{const l=tail(ln);return!l||l.pos>l.ln/2+c.ln/2+(c.gap||GAP)};
 // don't block the box: enter a crossing only if the car can get all the way across
 const clearIn=(ln,c,e,n)=>{const l=tail(ln);return!l||l.pos-(l.vis||0)>clearAt(e,n)+l.ln/2+c.ln/2+(c.gap||GAP)};
@@ -3541,7 +3543,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='143';
+const BUILD='144';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
