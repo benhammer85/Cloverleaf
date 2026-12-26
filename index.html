@@ -938,7 +938,8 @@ function saveTile(){if(T?.endless)return;const r=tileRec(T.id);r.net=ser();store
 let F=null,fctx=null,D=null,dctx=null,Dw=1,Dh=1,Fw=1,Fh=1,PPU=12,Sc=3,ox=0,oy=0,rot=false,dpr=1,cw=1,chh=1;
 let O=null,octx=null,Ow=1,Oh=1,K=2,OPU=6,FM=[1,0,0,1,0,0];
 function resize(){
-  const r=$('main').getBoundingClientRect();dpr=Math.min(3,Math.round(devicePixelRatio||1)||1);
+  // mid-rotation the screen can briefly measure almost nothing: wait for a real size
+  const r=$('main').getBoundingClientRect();if(r.width<60||r.height<60)return;dpr=Math.min(3,Math.round(devicePixelRatio||1)||1);
   cw=r.width;chh=r.height;cv.width=Math.round(cw*dpr);cv.height=Math.round(chh*dpr);
   // on touch screens the map keeps clear of the screen's side edges (and any notch), where the system takes swipes
   const cs=getComputedStyle(document.documentElement),mX=matchMedia('(pointer:coarse)').matches?Math.max(10,parseFloat(cs.getPropertyValue('--sal'))||0,parseFloat(cs.getPropertyValue('--sar'))||0):0,cwF=cw-2*mX;
@@ -950,7 +951,8 @@ function resize(){
   // 24 by 14: a bigger map opens zoomed out to fit, and zooming steps through whole device pixels so the art stays sharp
   const dB=dpr>=2?3:2,big=VW>24.8||VH>14.8,d0=big?dB-1:dB;PPU=Math.min(44,aw*dpr/d0/VW,ah*dpr/d0/VH);
   Fw=Math.round(VW*PPU);Fh=Math.round(VH*PPU);
-  F=document.createElement('canvas');F.width=Fw;F.height=Fh;fctx=F.getContext('2d');fctx.imageSmoothingEnabled=false;
+  // a new size means every map layer is redrawn at that size (a rotation keeps the zoom, so setZoom alone won't)
+  if(!F||F.width!==Fw||F.height!==Fh){F=document.createElement('canvas');F.width=Fw;F.height=Fh;fctx=F.getContext('2d');fctx.imageSmoothingEnabled=false;treesDirty=1;terrainC=null;spriteCache.clear();beyKey=''}
   Dw=rot?Fh:Fw;Dh=rot?Fw:Fh;
   CAM.fit=Math.max(1,Math.min(d0,Math.floor(Math.min(aw*dpr/(VW*PPU),ah*dpr/(VH*PPU))+1e-3)));CAM.max=dB*2;CAM.mX=mX;
   const keep=CAM.key===(T?.id)+'|'+Fw+'|'+Fh&&CAM.dpp;CAM.key=(T?.id)+'|'+Fw+'|'+Fh;
@@ -3341,6 +3343,54 @@ function previewBand(){
   for(let i=0;i<N;i++)if(m[i]){if(mode==='tun'&&m[i]===1&&((i%W)+(i/W|0))%3)continue;o[i]=pal[m[i]]}
   pvC.getContext('2d').putImageData(img,0,0);return pvC;
 }
+// beyond the job: when the map is a different shape from the screen, the city carries on, dimmed, to the screen's edges.
+// Nothing out here can be built on. Exit roads, rivers and rail lines run on out of sight.
+let BEY=null,beyKey='';
+function drawBeyond(){
+  const m=new DOMMatrix(FM).inverse(),cs=[[0,0],[cv.width,0],[0,cv.height],[cv.width,cv.height]].map(([x,y])=>m.transformPoint({x,y}));
+  const fx0=Math.floor(Math.min(...cs.map(q=>q.x)))-2,fy0=Math.floor(Math.min(...cs.map(q=>q.y)))-2,fx1=Math.ceil(Math.max(...cs.map(q=>q.x)))+2,fy1=Math.ceil(Math.max(...cs.map(q=>q.y)))+2;
+  if(fx0>=-1&&fy0>=-1&&fx1<=Fw+1&&fy1<=Fh+1)return;
+  const key=T.id+'|'+fx0+'|'+fy0+'|'+fx1+'|'+fy1+'|'+Fw+'|'+(S?.L?.snow?1:0);
+  if(key!==beyKey&&OUT&&OUT.length===Fw*Fh){
+    const W=fx1-fx0,H=fy1-fy0;if(!BEY)BEY=document.createElement('canvas');BEY.width=W;BEY.height=H;const c=BEY.getContext('2d');c.imageSmoothingEnabled=false;
+    // the ground: the most common colour along the map's border
+    const cnt=new Map(),take=i=>{const v=OUT[i];if(v>>>24)cnt.set(v,(cnt.get(v)||0)+1)};
+    for(let x=2;x<Fw-2;x+=2){take(2*Fw+x);take((Fh-3)*Fw+x)}for(let y=2;y<Fh-2;y+=2){take(y*Fw+2);take(y*Fw+Fw-3)}
+    let gv=0,gn=-1;for(const[v,n]of cnt)if(n>gn){gn=n;gv=v}
+    const rgb=v=>[v&255,v>>8&255,v>>16&255],sh=(a,k)=>`rgb(${a.map(q=>Math.max(0,Math.min(255,Math.round(q*k)))).join(',')})`,G=rgb(gv);
+    const at=(x,y)=>{const[fx,fy]=toF(x,y),i=Math.round(fy)*Fw+Math.round(fx);return fx>=0&&fy>=0&&fx<Fw&&fy<Fh?OUT[i]:0};
+    c.translate(-fx0,-fy0);c.fillStyle=sh(G,1);c.fillRect(fx0,fy0,W,H);
+    const X=x=>(x-T.x0)*PPU,Y=y=>(y-T.y0)*PPU,inMap=(x,y,w,h)=>x+w>T.x0&&x<T.x1&&y+h>T.y0&&y<T.y1;
+    const[wx0,wy0]=fromF(fx0,fy0),[wx1,wy1]=fromF(fx1,fy1),gates=(S?.gates||[]).filter(g=>!g.door);
+    const nearGate=(x,y,w,h)=>gates.some(g=>{const hz=!!g.ox;return hz?y<g.by+1.1&&y+h>g.by-1.1&&(g.ox<0?x<g.bx:x+w>g.bx):x<g.bx+1.1&&x+w>g.bx-1.1&&(g.oy<0?y<g.by:y+h>g.by)});
+    // a street grid of blocks, each with a few low buildings and the odd lit window
+    const SP=2.1,R=(a,b,c)=>hsh(Math.round(a*13)+c*7,Math.round(b*17)+T.id*31),px=v=>Math.round(v);
+    for(let gx=Math.floor(wx0/SP)*SP;gx<wx1;gx+=SP)for(let gy=Math.floor(wy0/SP)*SP;gy<wy1;gy+=SP){
+      const x=gx+.28,y=gy+.28,w=SP-.56,h=SP-.56;if(inMap(x,y,w,h)||nearGate(x,y,w,h))continue;
+      if(waterDist(x+w/2,y+h/2)<1.4||inRail(x+w/2,y+h/2,1.2))continue;
+      c.fillStyle=sh(G,1.12);c.fillRect(px(X(x)),px(Y(y)),px(w*PPU),px(h*PPU));
+      if(R(gx,gy,1)<.12)continue;
+      const hz=R(gx,gy,2)<.5,n=1+(R(gx,gy,3)*3|0);let q=0;
+      for(let k=0;k<n;k++){const f=k===n-1?1-q:(1-q)*(.35+.4*R(gx,gy,4+k)),d=.75+.2*R(gx,gy,9+k);
+        const bx=hz?x+w*q:x+(w*(1-d))/2,by=hz?y+(h*(1-d))/2:y+h*q,bw=hz?w*f-.12:w*d,bh=hz?h*d:h*f-.12;q+=f;if(bw<.3||bh<.3)continue;
+        const tone=.7+.16*R(gx,gy,20+k);c.fillStyle=sh(G,tone);c.fillRect(px(X(bx)),px(Y(by)),px(bw*PPU),px(bh*PPU));
+        c.fillStyle=sh(G,tone*1.35);c.fillRect(px(X(bx)),px(Y(by)),px(bw*PPU),1);
+        if(R(gx,gy,30+k)<.35){c.fillStyle=R(gx,gy,40+k)<.5?'#c89a48':'#7fb6c8';c.fillRect(px(X(bx+bw*R(gx,gy,50+k))),px(Y(by+bh*(.3+.5*R(gx,gy,60+k)))),1,1)}}}
+    // rivers and rail lines carry on past the map, straight out from their ends
+    const line=(pts,w,col)=>{if(pts.length<2)return;// straight out through the nearest edge of the map
+      const ext=a=>{const d=[[a[0]-T.x0,-60,0],[T.x1-a[0],60,0],[a[1]-T.y0,0,-60],[T.y1-a[1],0,60]].sort((u,v)=>u[0]-v[0])[0];return[a[0]+d[1],a[1]+d[2]]};
+      const P=[ext(pts[0]),...pts,ext(pts.at(-1))];c.strokeStyle=col;c.lineWidth=w*PPU;c.lineCap='butt';c.lineJoin='round';c.beginPath();P.forEach(([x,y],i)=>i?c.lineTo(X(x),Y(y)):c.moveTo(X(x),Y(y)));c.stroke()};
+    for(const r of WORLD.rivers){const wc=new Map();for(const q of r.s){const v=at(...q);if(v>>>24)wc.set(v,(wc.get(v)||0)+1)}let v=0,n=0;for(const[k,m]of wc)if(m>n){n=m;v=k}line(r.s,r.w*.85,v?sh(rgb(v),1):'#1b3a7a')}
+    for(const r of WORLD.rails||[]){line(r.s,r.w*1.3,sh(G,.75));line(r.s,r.w*.55,sh(G,1.5));line(r.s,r.w*.35,sh(G,.85))}
+    // exit roads run on to the edge of the screen
+    for(const g of gates){const hz=!!g.ox,L=60,wd=2*LANEW+.3;c.fillStyle='#3e2f55';
+      if(hz){const x=g.ox<0?g.bx-L:g.bx;c.fillRect(Math.round(X(x)),Math.round(Y(g.by-wd/2)),Math.round(L*PPU),Math.round(wd*PPU));c.fillStyle='#8a6a30';c.fillRect(Math.round(X(x)),Math.round(Y(g.by)),Math.round(L*PPU),1)}
+      else{const y=g.oy<0?g.by-L:g.by;c.fillRect(Math.round(X(g.bx-wd/2)),Math.round(Y(y)),Math.round(wd*PPU),Math.round(L*PPU));c.fillStyle='#8a6a30';c.fillRect(Math.round(X(g.bx)),Math.round(Y(y)),1,Math.round(L*PPU))}}
+    // dim it all, so the job itself stands out
+    c.fillStyle='rgba(4,3,10,.42)';c.fillRect(fx0,fy0,W,H);
+    beyKey=key}
+  if(BEY&&beyKey===key){g.setTransform(...FM);g.imageSmoothingEnabled=false;g.drawImage(BEY,fx0,fy0)}
+}
 function draw(){
   g.setTransform(1,0,0,1,0,0);g.fillStyle=P.frame;g.fillRect(0,0,cv.width,cv.height);
   if(!T||!F)return;
@@ -3364,7 +3414,7 @@ function draw(){
       const wait=st===2&&state==='run'&&e.jam>.12;if(wait){const k=sz+4+(Math.sin(now*8)>0?2:0),o=Math.round((k-sz)/2);c.fillStyle='#ff3040';c.globalAlpha=.45;c.fillRect(Math.round(fx)-o,Math.round(fy)-o,k,k);c.globalAlpha=1}
       c.fillStyle=P.ink;c.fillRect(Math.round(fx)-1,Math.round(fy)-1,sz+2,sz+2);c.fillStyle=st===0?'#7dff6a':st===1?'#ffc457':'#ff3040';c.fillRect(Math.round(fx),Math.round(fy),sz,sz)}}
   g.imageSmoothingEnabled=false;
-  g.setTransform(...FM);g.drawImage(F,0,0);drawDesire();drawTide();drawParked();if(flyS)for(let z=1;z<=3;z++)if(flyS[z])g.drawImage(flyS[z],0,0);
+  drawBeyond();g.setTransform(...FM);g.drawImage(F,0,0);drawDesire();drawTide();drawParked();if(flyS)for(let z=1;z<=3;z++)if(flyS[z])g.drawImage(flyS[z],0,0);
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
@@ -3599,7 +3649,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='166';
+const BUILD='167';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -3945,9 +3995,11 @@ addEventListener('keydown',e=>{
   else if(e.key==='m'||e.key==='M')$('radio').click();
   else if(e.key==='Escape'){if(!$('tray').hidden)trayClose();else menu()}
 });
-addEventListener('resize',resize);
+// a rotation fires a burst of size changes: redraw once it settles
+let rzT=0;const resizeSoon=()=>{clearTimeout(rzT);rzT=setTimeout(resize,90)};
+addEventListener('resize',resizeSoon);
 // iOS home-screen launches settle their size late without a resize event: re-measure whenever the map's box changes
-{let lw=0,lh=0;const chk=()=>{const r=$('main').getBoundingClientRect();if(Math.abs(r.width-lw)>.5||Math.abs(r.height-lh)>.5){lw=r.width;lh=r.height;resize()}};
+{let lw=0,lh=0;const chk=()=>{const r=$('main').getBoundingClientRect();if(Math.abs(r.width-lw)>.5||Math.abs(r.height-lh)>.5){lw=r.width;lh=r.height;resizeSoon()}};
  if(window.ResizeObserver)new ResizeObserver(chk).observe($('main'));window.visualViewport?.addEventListener('resize',chk);addEventListener('orientationchange',()=>setTimeout(chk,300));addEventListener('pageshow',chk);document.addEventListener('visibilitychange',chk)}
 
 /* ================= sound ================= */
@@ -4049,6 +4101,8 @@ function musicTick(dt){
 let last=performance.now();
 let slo=1;
 function loop(now){
+  // ask for the next frame first, so one bad frame can't stop the game for good
+  requestAnimationFrame(loop);
   const dt=Math.min(.05,(now-last)/1000);last=now;
   // while your finger is drawing during a run, time eases down to a quarter, then eases back when you let go
   slo+=((drag&&state==='run'&&!paused?.25:1)-slo)*Math.min(1,dt*8);
@@ -4058,7 +4112,6 @@ function loop(now){
   musicTick(dt);
   if(dawnOn&&dawn<1)dawn=Math.min(1,dawn+dt/2.5);
   if(!$('menu').classList.contains('on'))draw();
-  requestAnimationFrame(loop);
 }
 function start(){cbLabel();
   // new players go straight into the first stop; returning players resume where they were
