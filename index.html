@@ -112,7 +112,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 .card .cap{display:flex;align-items:baseline;gap:10px;margin-top:6px}
 .card .no{color:var(--dim)}
 .card h3{margin:0;font-size:20px;line-height:30px;font-weight:700;flex:1}
-.card .st{color:#3a3542;letter-spacing:2px}.card .st .on{color:var(--accent)}
+.card .st{color:#3a3542;letter-spacing:2px}.card .st .on{color:var(--accent)}.card .st .gold{color:#ffe27a;text-shadow:0 0 6px #ffcf3a}
 .card .sub{color:var(--dim)}
 .chap{grid-column:1/-1;display:flex;align-items:baseline;gap:14px;margin:6px 2px -10px;border-bottom:2px solid var(--line);padding-bottom:4px}
 .chap h2{margin:0;font-size:20px;line-height:30px;font-weight:700;color:var(--bone)}.chap span{color:var(--dim)}.chap .n{color:var(--accent)}
@@ -142,7 +142,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 #endp .post{display:block;width:100%;image-rendering:pixelated;margin:0 0 10px;box-shadow:0 0 0 2px #000}
 .scores{display:grid;gap:4px;margin:2px 0 8px}
 .score{display:grid;grid-template-columns:104px auto 1fr 20px;align-items:baseline;gap:10px;padding:2px 10px;background:#110f17;color:var(--dim)}
-.score b{font-weight:400;color:var(--bone)}.score i{font-style:normal;color:#2f2b38;text-align:right}.score.ok i{color:var(--accent)}
+.score b{font-weight:400;color:var(--bone)}.score i{font-style:normal;color:#2f2b38;text-align:right}.score.ok i{color:var(--accent)}.score.was i{color:#8a6a1e}.scores .gold{margin:8px 0 0;color:#ffe27a;font-size:.92em;text-align:center}
 .score .nb{color:var(--accent)}
 .score small{font-size:inherit;color:var(--dim)}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -285,6 +285,12 @@ const inPark=(x,y,m=0)=>WORLD.parks.some(([a,b,c,d])=>x>a-m&&x<c+m&&y>b-m&&y<d+m
 const TILES=[];
 // Each stop on the road atlas is a hand-made puzzle: a few streams of traffic and one twist.
 // towns: [x,y,name]   gates: [side,at,number]   routes: [from,to] (towns first, then gates)
+// neon by neighborhood: the kind of places that stay open late. An entry with a number has that letter burnt out (FISH reads ISH)
+const SIGNS={old:['DINER','PAWN','CAFE','BARBER','DONUTS','PSYCHIC','WIGS','BOOKS','PIZZA','TATTOO','SHOE FIX',['BREAD',0],['CLOCKS',0]],
+  yard:['MOTEL','VACANCY','OK DINER','24H','TIRES','FUEL','JERKY','PIE','BAIT','CAR WASH',['TOWING',0],['PARTS',0]],
+  port:['BAIT','CRAB','CHOWDER','OYSTERS','ICE','TACKLE','SHRIMP','PIER 9','CODFATHER','SOLE FOOD',['FISH',0]],
+  mill:['STEEL','TOOLS','WELDING','UNION','LUMBER','DINER','COFFEE','BOOTS','PAINT','PALLETS',['MEATS',0]],
+  down:['HOTEL','RAMEN','JAZZ','SUSHI','ARCADE','KARAOKE','NOODLES','BOBA','COMEDY','WOK N ROLL',['BOWLING',0],['CHAIRS',0]]};
 const LEVELS=[
  // Streets: the traffic pattern is the puzzle. Each stop teaches one junction shape
  {name:'First Road',mood:'dusk',deco:[['roof',5.5,3.4,1.7,1.1,'DINER','pink'],['lot',15.6,9.3,2.6,1.2]],twist:'Join matching colors.',teach:1,
@@ -294,15 +300,15 @@ const LEVELS=[
  {name:'Crossroads',mood:'sodium',deco:[['roof',4.6,2,2,1.3,'PAWN','amber'],['lot',16.6,10.6,2.6,1.3],['tower',18.9,2.7]],twist:'',teach:2,
   towns:[],gates:[['W',7,2],['E',7,2],['N',12,4],['S',12,4]],frame:[7,2.5,17,11.5],
   routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:false,budget:210,goal:80,R:2.8,
-  target:{a:85,c:1.7}},
+  target:{a:75,c:1.406}},
  {name:'Ring Road',mood:'night',deco:[['roof',17.2,2,2,1.3,'RAMEN','pink'],['roof',4.6,10.8,1.8,1.2,'24H','cyan'],['lot',4.6,2.1,2.6,1.3]],twist:'No bridges.',teach:3,
   towns:[],gates:[['W',7,1],['E',7,2],['N',12,3],['S',12,4]],frame:[7,.5,17,13.5],uniq:1,
   routes:[[0,1],[1,0],[2,3],[3,2],[0,2],[2,0],[1,3],[3,1]],fly:0,tun:false,budget:170,goal:80,R:2.8,
-  target:{a:70,c:2.1}},
+  target:{a:60,c:1.875}},
  {name:'Four Corners',mood:'night',deco:[['roof',4.6,2,2,1.3,'TAXI','amber'],['lot',16.6,10.6,2.6,1.3],['tower',18.9,2.7]],twist:'',
   towns:[],gates:[['W',7,1],['E',7,2],['N',12,3],['S',12,4]],frame:[6,.5,18,13.5],uniq:1,
   routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2]],fly:1,tun:false,budget:290,goal:80,R:1.6,
-  target:{a:115,c:1.95}},
+  target:{a:85,c:1.8}},
  {name:'Main Drag',mood:'sodium',deco:[['roof',10.6,1.9,2.8,1.2,'FACTORY','amber'],['lot',4.6,10.9,2.6,1.3],['tower',18.9,11.4]],twist:'',
   towns:[],gates:[['W',7,1,2.6],['E',7,1,2.6],['N',7,2,.55],['S',17,2,.55],['N',17,3,.55],['S',7,3,.55]],frame:[0,3,24,11],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:260,goal:90,R:2.6,
@@ -316,7 +322,7 @@ const LEVELS=[
   towns:[],gates:[['W',3.5,2],['W',10.5,6],['E',3.5,6],['E',10.5,2],['N',5,11],['S',19,11]],frame:[0,2,24,12],
   rocks:[[10.4,-1,13.6,5.9],[10.4,8.1,13.6,15]],
   routes:[[0,3],[3,0],[1,2],[2,1],[4,5],[5,4]],fly:1,tun:true,budget:340,goal:90,R:3.4,
-  target:{a:275,c:1.36},},
+  target:{a:250,c:1.36},},
  {name:'Night Shift',mood:'sodium',deco:[['roof',11.3,10.9,2.5,1.2,'DEPOT','amber'],['lot',16.6,1.9,2.6,1.3],['tower',5.4,11.2]],market:{first:24,every:62,len:24},twist:'Roadwork closes this street.',
   towns:[],gates:[['W',7.6,3],['E',7.6,3],['N',9.2,4],['S',9.2,4],['N',15,4],['S',15,4]],frame:[1,3,23,12],
   old:[{p:[[6.9,7.7],[9.4,7.2],[12,7.8],[14.8,7.1],[17.1,7.6]]}],
@@ -326,7 +332,7 @@ const LEVELS=[
   towns:[],gates:[['W',7,1,2],['E',7,1,2],['N',9,2,.8],['S',15,3,.8]],frame:[0,2.5,24,11.5],uniq:1,
   mway:[[0,1],[1,0]],
   routes:[[0,1],[1,0],[2,1],[1,2],[3,0],[0,3]],fly:1,tun:true,budget:180,goal:90,R:2.8,
-  target:{a:75,c:1.5},
+  target:{a:68,c:1.5},
   noJ:true,},
  // water and rails
  {name:'Drawbridge',mood:'cold',deco:[['roof',10.9,1.9,2,1.3,'DOCK','amber'],['lot',10.6,10.9,2.6,1.3],['tower',18.9,2.6]],twist:'Tap the bridge for boats.',
@@ -336,7 +342,7 @@ const LEVELS=[
  {name:'Railroad Crossing',mood:'sodium',deco:[['roof',4.6,2,2.1,1.2,'DEPOT','amber'],['lot',10.6,10.9,2.6,1.3],['tower',18.9,2.6]],twist:'Trains don\'t stop.',
   towns:[],gates:[['N',8,2],['S',8,2],['N',16,4],['S',16,4],['W',4.5,6],['E',10.5,6]],frame:[2,3,22,12],rails:[{w:.9,p:[[-1,11.8],[2.5,10.6],[8,8.4],[13,6.6],[17,5.2],[21.5,3.4],[25,2]]}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:290,goal:80,R:3.0,rail:{every:6},
-  target:{a:180,c:1.5}},
+  target:{a:175,c:1.286}},
  {name:'The Piers',mood:'harbor',deco:[['lot',.9,.9,2.2,1.2],['tower',22.9,12.9]],twist:'Roads over water cost triple.',
   towns:[[7.4,4.1,'Pier 2'],[16.9,4.3,'Pier 4'],[16.9,10.5,'Pier 3'],[7.3,10.4,'Pier 1']],gates:[['W',7.3,6],['E',7.3,6]],
   lakes:[[12,7.2,9.6,6.2]],islands:[[7.4,4.2,1.6],[16.9,4.35,1.6],[16.9,10.4,1.6],[7.3,10.3,1.6],[12,7.4,1.9,'pier']],
@@ -361,7 +367,7 @@ const LEVELS=[
  {name:'Siren',mood:'night',deco:[['roof',13.3,1.9,3,1.3,'HOSPITAL','pink'],['lot',5,10.9,2.6,1.3]],twist:'Ambulances can\'t wait.',
   towns:[],gates:[['W',4.5,2],['E',4.5,2],['W',9.5,4],['E',9.5,4],['N',12,6],['S',12,6]],frame:[7,0,17,14],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],emg:{every:9,from:[4,5],first:5},fly:1,tun:true,budget:260,goal:90,R:3.5,
-  target:{a:130,c:1.3}},
+  target:{a:120,c:1.3}},
  {name:'Game Night',fin:1,mood:'neon',deco:[['roof',16.8,1.9,2.8,1.3,'HOSPITAL','pink'],['lot',4.6,10.9,2.6,1.3]],twist:'Crowds come and go at once.',
   towns:[],gates:[['W',5,1],['E',9,1],['N',8.5,2],['S',15.5,2],['N',15.5,3],['S',8.5,3],{door:'in',x:12,y:5.4,face:'N',stad:1},{door:'out',x:12,y:8.6,face:'S',stad:1}],frame:[1,0,23,14],uniq:1,lots:[[10,5.4,14,8.6,'stadium']],
   routes:[[0,6],[1,6],[2,6],[3,6],[7,0],[7,1],[7,2],[7,3],[4,5],[5,4]],emg:{every:9,from:[4,5],first:5},surge:{gates:[7],every:60,n:24,first:34},rush:{home:[0,1,2,3],work:[7],period:60,first:2},fly:1,tun:true,budget:300,goal:110,R:2.6,
@@ -376,7 +382,7 @@ const LEVELS=[
   towns:[],gates:[['W',7,1],['E',7,2],['N',12,3],['S',12,4]],frame:[6,0,18,14],uniq:1,noLeft:true,
   city:[[6,0,9.4,5.4],[14.6,0,18,5.4],[6,8.6,9.4,14],[14.6,8.6,18,14]],
   routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2]],fly:0,tun:false,budget:250,goal:80,R:1.8,
-  target:{a:135,c:1.96}},
+  target:{a:120,c:1.96}},
  {name:'Parking Garage',mood:'sodium',deco:[['tower',3,1]],twist:'Use the IN and OUT doors.',
   towns:[],gates:[['W',7,1],['E',7,2],['N',8.6,3],['S',15.4,4],{door:'in',x:12,y:5.2,face:'N'},{door:'out',x:12,y:8.8,face:'S'}],frame:[2,0,22,14],uniq:1,
   city:[[2,0,7,4.4],[17,0,22,4.4],[2,9.6,7,14],[17,9.6,22,14]],lots:[[10,5.2,14,8.8]],
@@ -391,7 +397,7 @@ const LEVELS=[
   towns:[],gates:[['W',7,1],['E',7,2],['N',9.5,3],['S',15,4],{door:'in',x:10,y:7,face:'W',wash:1},{door:'out',x:11,y:8.8,face:'S',wash:1},{door:'in',x:14,y:7,face:'E'},{door:'out',x:13,y:5.2,face:'N'}],frame:[4,0,20,14],uniq:1,
   city:[[4,0,7,4.4],[17,0,20,4.4],[4,9.6,7,14],[17,9.6,20,14]],lots:[[10,5.2,12,8.8,'wash'],[12,5.2,14,8.8]],
   routes:[[0,1],[1,0],[0,4],[2,4],[5,1],[5,3],[5,6],[3,6],[7,0],[7,2]],washT:1.2,fly:1,tun:false,budget:280,goal:100,R:2.7,
-  target:{a:150,c:2.5}},
+  target:{a:140,c:2.5}},
  {name:'Rush Downtown',mood:'neon',fin:1,deco:[['tower',3,1]],twist:'',
   towns:[],gates:[['W',7,1],['E',7,2],['N',8.6,3],['S',15.4,4],['N',15.4,5],['S',8.6,6],{door:'in',x:10.6,y:7,face:'W'},{door:'out',x:13.4,y:7,face:'E'}],lots:[[10.6,6,13.4,8]],frame:[1,0,23,14],uniq:1,noLeft:true,
   city:[[1,0,7.3,5.6],[9.9,0,14.1,4.6],[16.7,0,23,5.6],[1,8.4,7.3,14],[9.9,9.4,14.1,14],[16.7,8.4,23,14]],
@@ -416,7 +422,7 @@ const LEVELS=[
   towns:[],gates:[['W',4.6,2,1.4],['E',4.6,2,1.4],['N',8,4],['S',8,4],['N',16,6],['S',16,6]],frame:[4,1.5,20,12.5],
   rivers:[{w:1.5,p:[[3,8.7],[9,8.2],[15,8.9],[21,8.3]]}],snow:{every:36,first:4,len:18,rate:.09},winter:1,
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:260,goal:90,R:2.7,
-  target:{a:150,c:1.5}},
+  target:{a:150,c:1.324}},
  {name:'Terminus',mood:'neon',deco:[['roof',10.2,.7,3.4,1.3,'TERMINUS','pink'],['lot',1.2,6.2,2.6,1.3],['tower',22.6,12.6]],twist:'',
   towns:[],gates:[['W',3.5,2],['E',10.5,2],['W',10.5,4],['E',3.5,4],['N',15.5,6],['S',15.5,6],['N',3,8],['S',20.5,8]],
   rivers:[{w:1.8,p:[[7.3,-.5],[6.7,4.5],[7.6,9.5],[7,14.5]]}],rails:[{w:.9,p:[[10.5,14.5],[14,10.5],[18.5,7.2],[24.5,6.6]]}],
@@ -433,6 +439,11 @@ const LEVELS=[
   routes:[[0,2],[1,3],[2,1],[3,0],[0,2],[1,3],[2,1],[3,0],[0,2],[1,3],[2,1],[3,0],[0,3],[1,2],[2,0],[3,1],[0,1],[1,0],[2,3],[3,2]],noJ:true,noRing:true,fly:3,tun:false,budget:300,goal:120,R:3.0,desert:1,sunset:1,stack:1,
   target:{a:270,c:1.5}}
 ];
+
+// gold: our own best plan, cost and speed together in one run. Shown once a stop has all three stars
+const GOLD={'First Road':[42,37],'Crossroads':[65,38],'Ring Road':[49,27],'Four Corners':[70,28],'Main Drag':[170,38],'Swap Sides':[255,41],'Under the Tracks':[224,38],'Night Shift':[112,37],'Through Traffic':[58,33],'Railroad Crossing':[159,40],'The Piers':[276,28],'The Crossing':[144,23],'Freight':[167,39],'Low Clearance':[227,36],'Siren':[105,40],'Game Night':[196,23],'Grid':[162,30],'No Left Turn':[107,28],'Parking Garage':[162,22],'Car Wash':[241,24],'The Block':[123,21],'Rush Downtown':[163,27],'Flood Zone':[177,32],'Black Ice':[230,39],'Demolition':[172,36],'Snow Day':[143,39],'Terminus':[319,37],'Cloverleaf':[101,29],'The Stack':[261,32]};
+// speed wobbles a mile an hour run to run, so gold asks one under our best
+LEVELS.forEach(L=>{const g=GOLD[L.name];if(g)L.gold={a:g[0],s:g[1]-1}});
 // every level is played upright on a phone, so a frame that is too thin or too square for the screen grows until
 // its exits sit near the screen edges. Only frames grow; rivers and rails that ran off an old edge run on to the new one
 function fitFrame(L){const f=L.frame;if(!f)return;const w=f[2]-f[0]+.7,h=f[3]-f[1]+.7,lo=Math.min(w,h),hi=Math.max(w,h),r=lo/hi;
@@ -595,11 +606,12 @@ function tileSetup(T){
       for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){if(R2()<.2)continue;const w=cw*(.7+R2()*.35),h=ch*(.7+R2()*.35),x=x0+i*(cw+gx)+(cw-w)*R2(),y=y0+j*(ch+gy)+(ch-h)*R2();if(okC(x,y,w,h))add(x,y,w,h)}}
     for(let k=0,n=5+(R2()*6|0),m=0;k<120&&m<n;k++){const w=.5+R2()*.35,h=.45+R2()*.3,x=T.x0+.3+R2()*(T.x1-T.x0-1),y=T.y0+.3+R2()*(T.y1-T.y0-1);if(!okC(x,y,w,h))continue;const b0=blocks.length;add(x,y,w,h);if(blocks.length>b0)m++}
     // a few signs that fit the neighborhood, and one building going up a little further each chapter
-    {const lk=lookFor(T),D=lk.d||'old',W_={old:['DINER','BAR','HOTEL','PAWN','CAFE','BOOKS'],yard:['MOTEL','DINER','24H','TIRES','FUEL','SCRAP'],port:['FISH','BAIT','CRAB','ROPE','PIER 9','ICE'],mill:['STEEL','UNION','LUNCH','TOOLS','WORKS'],down:['HOTEL','RAMEN','CLUB','JAZZ','SUSHI','ARCADE']}[D],cols=['pink','cyan','amber'];
+    {const lk=lookFor(T),D=lk.d||'old',W_=SIGNS[D],cols=['pink','cyan','amber'];
       const F=blocks.filter(b=>b.fill).map(b=>[R2(),b]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]),st=chapOf(T),stage=T.endless?(R2()*4|0):[0,0,1,1,2,2,3][st]??3;
       const site=F.find(b=>b.w>=1.15&&b.h>=1.05);if(site){site.site=stage;if(stage===3)site.sign={word:'OPEN',col:'amber'}}
-      const wl=W_.map(w=>[R2(),w]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);let n=0;
-      for(const b of F){if(n>=3||b===site)continue;const w=wl[n];if(b.w*20<w.length*4+2)continue;b.sign={word:w,col:cols[(n+T.id)%3]};if(n===1&&w.length>=4)b.sign.dead=1+(R2()*(w.length-2)|0);n++}}
+      const used=new Set((LV.deco||[]).map(d=>d[5]).filter(Boolean)),wl=W_.filter(q=>!used.has(Array.isArray(q)?q[0]:q)).map(w=>[R2(),w]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);let n=0,k=0;
+      // a burnt-out letter only ever shows up on a sign written for it, so a random dark letter can't spell anything rude
+      for(const b of F){if(n>=3||b===site||k>=wl.length)continue;const q=wl[k],w=Array.isArray(q)?q[0]:q;if(b.w*20<w.length*4+2)continue;k++;b.sign={word:w,col:cols[(n+T.id)%3]};if(Array.isArray(q))b.sign.dead=q[1];n++}}
     for(let i=trees.length-1;i>=0;i--){const tr=trees[i];if(blocks.some(b=>b.fill&&tr.x>b.x-.25&&tr.x<b.x+b.w+.25&&tr.y>b.y-.25&&tr.y<b.y+b.h+.25))trees.splice(i,1)}}
   return{L:LV,rules:LV,blocks,props,gates,towns,budget:LV.budget,par:LV.target.a,goal:LV.goal,R:LV.R,trucks:LV.trucks||0,bus:LV.bus||0,fly:LV.fly,tun:LV.tun,load:LV.load||10,trees};
 }
@@ -2186,17 +2198,22 @@ function win(){
   const card=postcard();
   state='win';paused=true;dawnOn=true;celebrate();
   // a pass earns the trips star; reaching the speed goal and staying inside the cost target earn one more each
-  const st=tg?1+met.filter(Boolean).length:spent<=S.par?3:spent<=S.par*1.35?2:1,eff=netEff();
-  const rec=tileRec(T.id),prevStars=rec.done?rec.stars:-1,b0=rec.best;rec.done=true;if(card&&st>=prevStars)rec.card=card;rec.stars=Math.max(rec.stars,st);rec.eff=Math.max(rec.eff,eff);
-  if(tg){const b=rec.best||{};rec.best={a:Math.min(b.a??1e9,mA),r:Math.min(b.r??1e9,mC)}}saveTile();
+  const rec=tileRec(T.id),prevStars=rec.done?rec.stars:-1,b0=rec.best,eff=netEff();
+  // a cheap run and a fast run each keep the star they earned: the cost and speed stars stick separately
+  if(tg){const b=rec.best||{};rec.best={a:Math.min(b.a??1e9,mA),r:Math.min(b.r??1e9,mC)}}
+  const was=tg&&b0?[b0.a<=tg.a,mphOf(b0.r)>=tS]:[false,false];
+  const st=tg?1+(met[0]||was[0])+(met[1]||was[1]):spent<=S.par?3:spent<=S.par*1.35?2:1;
+  const G=S.L?.gold,goldNow=!!(G&&tg&&mA<=G.a&&mS>=G.s),goldNew=goldNow&&!rec.gold;if(goldNow)rec.gold=1;
+  rec.done=true;if(card&&st>=prevStars)rec.card=card;rec.stars=Math.max(rec.stars,st);rec.eff=Math.max(rec.eff,eff);saveTile();
   const opened=TILES.filter(o=>!store.tiles[o.id]?.done&&unlocked(o.id)).length;
   const tapeOn=S.L&&!S.L.endless&&runTape.length>=8&&(!navigator.webdriver||window.__replayOn);if(tapeOn){snapTape();replay={t0:performance.now()/1000+.9}}
   const showCard=()=>{replay=null;
     setHead('Job done','#ffb000');
     $('endstars').innerHTML=starHTML(0);
     const nb=(v,k)=>b0&&b0[k]!=null&&(k==='r'?mC:+v)<b0[k]?' <span class="nb">new best</span>':'';
-    const row=(k,v,t,ok,key,num)=>`<div class="score ${ok?'ok':''}"><span>${k}</span><b>${v}</b><small>${t}${nb(num,key)}</small><i>${ok?'★':''}</i></div>`;
-    $('endp').innerHTML=(card?`<img class="post" src="${card}" alt="Postcard of your roads at ${T.name}">`:'')+(tg?`<div class="scores"><div class="score ok"><span>Trips</span><b>${delivered}</b><small>all arrived</small><i>★</i></div>${row('Cost',money(mA),'target '+money(tg.a),met[0],'a',mA)}${row('Speed',mS+' mph','target '+tS+'+',met[1],'r',mS)}${lost?`<p class="lost">${lost} car${lost>1?'s':''} gave up.</p>`:''}</div>`:'');
+    const row=(k,v,t,ok,key,num,old)=>`<div class="score ${ok?'ok':old?'was':''}"><span>${k}</span><b>${v}</b><small>${t}${nb(num,key)}</small><i>${ok||old?'★':''}</i></div>`;
+    const goldP=G&&rec.stars>=3?`<p class="gold">${goldNow?(goldNew?'Gold. You matched our best.':'Gold again.'):`Gold: ${money(G.a)} and ${G.s} mph in one run.`}</p>`:'';
+    $('endp').innerHTML=(card?`<img class="post" src="${card}" alt="Postcard of your roads at ${T.name}">`:'')+(tg?`<div class="scores"><div class="score ok"><span>Trips</span><b>${delivered}</b><small>all arrived</small><i>★</i></div>${row('Cost',money(mA),'target '+money(tg.a),met[0],'a',mA,was[0])}${row('Speed',mS+' mph','target '+tS+'+',met[1],'r',mS,was[1])}${lost?`<p class="lost">${lost} car${lost>1?'s':''} gave up.</p>`:''}${goldP}</div>`:'');
     const nx=TILES[T.id+1];
     $('endrow').innerHTML=(nx?'<button class="pri" id="enext">Next job</button>':'')+(T.id<LEVELS.length?'<button id="ecity">See the city</button>':'')+'<button id="ekeep2">Keep watching</button>'+`<button ${nx?'':'class="pri" '}id="emap">Jobs</button>`;
     setTimeout(()=>{const sp=[...$('endstars').children];sp.forEach((x,i)=>setTimeout(()=>{if(i<st){x.className='pop';tone(CH[i*2%CH.length]*2,{d:.35,v:.06,type:'triangle'})}},250+i*280))},50);
@@ -2397,7 +2414,7 @@ const HEAD=[hexI('#fff3c4'),hexI('#c9a86a'),hexI('#5a4a50')],HEADC=[hexI('#eaf4f
 const spriteCache=new Map();
 const mkC=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const RWpx=()=>Math.max(7,Math.round(RW*PPU))|1;
-const WORDS=['NOODLE','24H','HOTEL','BAR','RAMEN','OPEN','DINER','KARAOKE','PAWN','LOTTO','TACO','GYM','ARCADE','SUSHI','MOTEL','DONUT','LAUNDRY','PIZZA','RADIO','CAFE','VIDEO','BOWL'];
+const WORDS=['NOODLE','24H','HOTEL','RAMEN','OPEN','DINER','KARAOKE','PAWN','BINGO','TACO','GYM','ARCADE','SUSHI','MOTEL','DONUTS','LAUNDRY','PIZZA','RADIO','CAFE','VIDEO','BOWL','BOBA','PSYCHIC','WIGS'];
 
 function mask(w,h,ppu,x0,y0,fn){
   const c=mkC(w,h),x=c.getContext('2d');x.setTransform(ppu,0,0,ppu,-x0*ppu,-y0*ppu);
@@ -3717,7 +3734,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='178';
+const BUILD='179';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -3784,7 +3801,7 @@ function renderAtlas(){
   const CH=CHAPTERS.map(([n,t])=>[LEVELS.findIndex(L=>L.name===n),t]).filter(c=>c[0]>=0);
   LEVELS.forEach((L,i)=>{const ci=CH.findIndex(c=>c[0]===i);if(ci>=0){const e=CH[ci+1]?.[0]??LEVELS.length,dn=LEVELS.slice(i,e).filter((_,k)=>store.tiles[i+k]?.done).length,h=document.createElement('div');h.className='chap';
       h.innerHTML=`<h2>${ci+1<CH.length?'Chapter '+(ci+1):'Finale'}</h2><span>${CH[ci][1]}</span><span class="${dn===e-i?'n':''}">${dn} of ${e-i}</span>`;A.appendChild(h)}const rec=store.tiles[i],op=unlocked(i),d=document.createElement('div');d.className='card'+(op?'':' locked');
-    const b=rec?.best,no=String(i+1).padStart(2,'0'),st=op&&rec?.done?[0,1,2].map(k=>`<span class="${k<rec.stars?'on':''}">★</span>`).join(''):'';
+    const b=rec?.best,no=String(i+1).padStart(2,'0'),st=op&&rec?.done?[0,1,2].map(k=>`<span class="${k<rec.stars?(rec.gold?'on gold':'on'):''}">★</span>`).join(''):'';
     d.innerHTML=`<div class="pic">${op?(rec?.card?`<img alt="Postcard of ${L.name}">`:'<canvas></canvas>'):''}</div><div class="cap"><span class="no">${no}</span><h3>${op?L.name:'Locked'}${op&&L.fin?'<span class="fin" title="Chapter finale">◆</span>':''}</h3><span class="st">${st}</span></div><div class="sub">${!op?`Opens after job ${String(i).padStart(2,'0')}`:rec?.done&&b?`Best ${money(b.a)}${b.r?`, ${mphOf(b.r)} mph`:''}`:''}</div>`;
     if(op){if(rec?.card)d.querySelector('img').src=rec.card;else thumb(d.querySelector('canvas'),L,rec)}
     d.tabIndex=0;d.setAttribute('role','button');d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();d.onclick()}};
