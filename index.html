@@ -2175,9 +2175,18 @@ function buildLayers(){
     for(let q=.02;q<RW/2-.04;q+=.5/PPU){const[fx,fy]=toF(x-uy*q,y+ux*q);setPx(fx,fy,M_WHT,3)}}
   // merge lanes: a dashed white line between the joining lanes, then a striped gore where they split
   for(const m of mz){let acc=0;const per=Math.max(6,Math.round(PPU*.4));
+    // the joining line: one even run of dashes along the middle of the two lanes, the same rhythm as the lane lines
+    {const dp=Math.max(6,Math.round(PPU*.4)),wd=PPU>=17?2:1,raw=[];
+      for(let i=0;i<m.A.length;i++){if(Math.hypot(m.A[i][0]-m.B[i][0],m.A[i][1]-m.B[i][1])>=RW*1.15)break;raw.push([(m.A[i][0]+m.B[i][0])/2,(m.A[i][1]+m.B[i][1])/2])}
+      // smooth out the wobble where the ramp's curve meets the straight road
+      const mid=raw.map((_,i)=>{let x=0,y=0,c=0;for(let j=Math.max(0,i-4);j<=Math.min(raw.length-1,i+4);j++){x+=raw[j][0];y+=raw[j][1];c++}return toF(x/c,y/c)});
+      let run=0,last=null;
+      for(let i=1;i<mid.length;i++){const[ax,ay]=mid[i-1],[bx,by]=mid[i],l=Math.hypot(bx-ax,by-ay);if(!l)continue;const nx=-(by-ay)/l,ny=(bx-ax)/l;
+        for(let t=0;t<l;t+=.35){run+=.35;if(run%dp>=dp*.55)continue;const x=ax+(bx-ax)*t/l,y=ay+(by-ay)*t/l;
+          for(let k=0;k<wd;k++){const px=Math.round(x+nx*(k-(wd-1)/2)),py=Math.round(y+ny*(k-(wd-1)/2));if(last&&last[0]===px&&last[1]===py&&k===0)continue;if(MAT[py*Fw+px]===M_ASPH)setPx(px,py,M_WHT,2);if(!k)last=[px,py]}}}}
     for(let i=1;i<m.A.length;i++){const s=i*.1,mx=(m.A[i][0]+m.B[i][0])/2,my=(m.A[i][1]+m.B[i][1])/2,sep=Math.hypot(m.A[i][0]-m.B[i][0],m.A[i][1]-m.B[i][1]);
       const[fx,fy]=toF(mx,my);acc+=.1*PPU;
-      if(sep<RW*1.15){if(acc%per<per*.55)for(let q=-.5;q<=.5;q+=.5)setPx(fx+q,fy,M_WHT,2)}
+      if(sep<RW*1.15){}
       else{const hw=(sep-RW)/2*PPU,ux=(m.B[i][0]-m.A[i][0])/sep,uy=(m.B[i][1]-m.A[i][1])/sep;
         for(let q=-hw;q<=hw;q+=.5){const x=fx+ux*q,y=fy+uy*q,ii=Math.round(y)*Fw+Math.round(x);if(MAT[ii]!==M_ASPH)continue;
           const edge=Math.abs(Math.abs(q)-hw)<1.1,stripe=((Math.round(acc+q*.7)%per)+per)%per<2;if(edge||stripe)setPx(x,y,M_WHT,edge?3:1)}}}}
@@ -2852,7 +2861,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='111';
+const BUILD='112';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
