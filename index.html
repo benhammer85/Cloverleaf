@@ -3101,11 +3101,15 @@ function buildLayers(){
   roadSigns(tc);frostSigns(tc);
   treesDirty=0;
 }
-// winter: every sign wears a lumpy cap of snow on its top edge and a few icicles off the bottom
-function frostSigns(tc){if(!(S?.L?.winter||T?.L?.winter||LOOK.g==='snow'))return;
+// winter: every sign wears a lumpy cap of snow on its top edge and a few icicles off the bottom; in the desert
+// the wind piles sand along the top, deeper at the downwind end, and a little trickles off the bottom corners
+function frostSigns(tc){const snow=S?.L?.winter||T?.L?.winter||LOOK.g==='snow',sand=!snow&&(S?.L?.desert||T?.L?.desert||LOOK.g==='sand');if(!snow&&!sand)return;
   for(const[x,y,w,h]of frost){const H=(i,k)=>hsh(x*7+i,y*3+k);
-    for(let i=-1;i<=w;i++){const d=1+(H(i,1)<.45?1:0)+(H(i>>2,2)<.3?1:0),edge=i<0||i===w;tc.fillStyle='#8a9ac0';tc.fillRect(x+i,y-d+1,1,d);tc.fillStyle='#f4f8ff';tc.fillRect(x+i,y-d,1,edge?1:d)}
-    for(let i=1;i<w-1;i+=2)if(H(i,5)<.28){const L=1+Math.floor(H(i,6)*3);tc.fillStyle='#cfe8ff';tc.fillRect(x+i,y+h,1,L);tc.fillStyle='#ffffff';tc.fillRect(x+i,y+h,1,1)}}}
+    if(snow){for(let i=-1;i<=w;i++){const d=1+(H(i,1)<.45?1:0)+(H(i>>2,2)<.3?1:0),edge=i<0||i===w;tc.fillStyle='#8a9ac0';tc.fillRect(x+i,y-d+1,1,d);tc.fillStyle='#f4f8ff';tc.fillRect(x+i,y-d,1,edge?1:d)}
+      for(let i=1;i<w-1;i+=2)if(H(i,5)<.28){const L=1+Math.floor(H(i,6)*3);tc.fillStyle='#cfe8ff';tc.fillRect(x+i,y+h,1,L);tc.fillStyle='#ffffff';tc.fillRect(x+i,y+h,1,1)}}
+    else{for(let i=0;i<w;i++){const u=i/w,d=Math.round(u*u*3+(H(i,1)<.35?1:0))+(u>.25?1:0);if(!d)continue;tc.fillStyle='#8a5e30';tc.fillRect(x+i,y-d+1,1,d);tc.fillStyle='#e6c08a';tc.fillRect(x+i,y-d,1,Math.max(1,d-1))}
+      tc.fillStyle='#e6c08a';tc.fillRect(x+w,y+h-2,1,2);tc.fillRect(x+w+1,y+h-1,1,1);tc.fillRect(x+w-3,y+h,4,1);tc.fillStyle='#b88a52';tc.fillRect(x+w-4,y+h+1,6,1);
+      for(let i=2;i<w-2;i+=3)if(H(i,5)<.25){tc.fillStyle='#c89a60';tc.fillRect(x+i,y+h,1,1)}}}}
 function atPts(Pp,d){let acc=0;for(let i=0;i<Pp.length/2-1;i++){const ax=Pp[2*i],ay=Pp[2*i+1],bx=Pp[2*i+2],by=Pp[2*i+3],l=Math.hypot(bx-ax,by-ay);if(acc+l>=d||i===Pp.length/2-2){const u=Math.min(1,(d-acc)/(l||1));return[ax+(bx-ax)*u,ay+(by-ay)*u,(bx-ax)/(l||1),(by-ay)/(l||1)]}acc+=l}return[Pp[0],Pp[1],1,0]}
 // destinations are small pixel icons on a coloured ring: the roads are the star
 const ICONS=['tower','crane','house','factory','stadium','dome'];
@@ -3978,7 +3982,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='187';
+const BUILD='188';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
