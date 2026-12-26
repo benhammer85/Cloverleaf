@@ -1871,13 +1871,17 @@ const noLeftAt=n=>!!S.L?.noLeft&&n.adj.length>=3&&!n.round&&!n.rj&&!n.mg&&!n.gat
 const turnOK=(prev,n,ne)=>!prev||!noLeftAt(n)||(ne!==prev&&!leftTurn(prev,other(prev,n),ne,n));
 const sid=(e,v)=>e.k*2+(v===e.b?0:1);
 let distsE=[];
+// a junction costs a little time to get through, and more while the roads into it are backed up: drivers who can see
+// a jam ahead take another way round, so an empty rotary beside a gridlocked crossing starts to fill
+const JQ=3,jPen=v=>(v.round||v.rj?.25:v.mg?.12:.9)+JQ*(v.cg||0);
 function recompute(){netVer++;
+  for(const n of nodes){let q=0;for(const e of n.adj)q+=e.jam||0;n.cg=state==='run'?q:0}
   nodes.forEach((n,i)=>n.i=i);computeMerges();weaves();dists=[];distsT=[];distsH=[];distsE=[];hasLim=[...edges].some(e=>e.lim);hasTun=tallOK()&&[...edges].some(e=>e.f===2);
   if(S.L?.noLeft){const EL=[...edges];EL.forEach((e,i)=>e.k=i);
     ends.forEach((en,ti)=>{const DE=new Float64Array(EL.length*2).fill(Infinity),h=[];
       for(const e of en.m.adj){if(e.ow&&e.b!==en.m)continue;DE[sid(e,en.m)]=0;hpush(h,sid(e,en.m),0)}
       while(h.length){const[d,s]=hpop(h);if(d>DE[s])continue;const e=EL[s>>1],v=s&1?e.a:e.b,u=other(e,v);
-        const base=d+eCost(e,u)+(u!==en.m&&isJ(u)?(u.round||u.rj?.25:u.mg?.12:.9):0);
+        const base=d+eCost(e,u)+(u!==en.m&&isJ(u)?jPen(u):0);
         for(const f of u.adj){if(f.ow&&f.b!==u)continue;if(!turnOK(f,u,e))continue;const s2=sid(f,u);if(base<DE[s2]){DE[s2]=base;hpush(h,s2,base)}}}
       const D=new Float64Array(nodes.length).fill(Infinity);D[en.m.i]=0;
       for(const e of EL)for(const v of[e.a,e.b]){if(e.ow&&e.b!==v)continue;const c=DE[sid(e,v)];if(c<Infinity){const u=other(e,v),cc=c+eCost(e,u);if(cc<D[u.i])D[u.i]=cc}}
@@ -1887,16 +1891,16 @@ function recompute(){netVer++;
     const D=new Float64Array(nodes.length).fill(Infinity);D[en.m.i]=0;const h=[[0,en.m.i]];
     while(h.length){
       const[d,vi]=hpop(h);if(d>D[vi])continue;const v=nodes[vi];
-      const pen=v!==en.m&&isJ(v)?(v.round||v.rj?.25:v.mg?.12:.9):0;
+      const pen=v!==en.m&&isJ(v)?jPen(v):0;
       for(const e of v.adj){const u=other(e,v);if(e.ow&&u!==e.a)continue;const c=d+pen+eCost(e,u);if(c<D[u.i]){D[u.i]=c;hpush(h,u.i,c)}}
     }
     dists[ti]=D;
     if(hasLim){const D2=new Float64Array(nodes.length).fill(Infinity);D2[en.m.i]=0;const h2=[[0,en.m.i]];
-      while(h2.length){const[d,vi]=hpop(h2);if(d>D2[vi])continue;const v=nodes[vi];const pen=v!==en.m&&isJ(v)?(v.round||v.rj?.25:v.mg?.12:.9):0;
+      while(h2.length){const[d,vi]=hpop(h2);if(d>D2[vi])continue;const v=nodes[vi];const pen=v!==en.m&&isJ(v)?jPen(v):0;
         for(const e of v.adj){if(e.lim)continue;const u=other(e,v);if(e.ow&&u!==e.a)continue;const c=d+pen+eCost(e,u);if(c<D2[u.i]){D2[u.i]=c;hpush(h2,u.i,c)}}}
       distsT[ti]=D2}
     if(hasTun){const D3=new Float64Array(nodes.length).fill(Infinity);D3[en.m.i]=0;const h3=[[0,en.m.i]];
-      while(h3.length){const[d,vi]=hpop(h3);if(d>D3[vi])continue;const v=nodes[vi];const pen=v!==en.m&&isJ(v)?(v.round||v.rj?.25:v.mg?.12:.9):0;
+      while(h3.length){const[d,vi]=hpop(h3);if(d>D3[vi])continue;const v=nodes[vi];const pen=v!==en.m&&isJ(v)?jPen(v):0;
         for(const e of v.adj){if(e.lim||e.f===2)continue;const u=other(e,v);if(e.ow&&u!==e.a)continue;const c=d+pen+eCost(e,u);if(c<D3[u.i]){D3[u.i]=c;hpush(h3,u.i,c)}}}
       distsH[ti]=D3}
   });
@@ -3584,7 +3588,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='154';
+const BUILD='155';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
