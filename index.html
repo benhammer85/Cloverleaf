@@ -521,7 +521,20 @@ function levelGates(L){
 function tileSetup(T){
   const R=rng(1000+T.id*31),LV=T.L,gates=levelGates(LV);
   const towns=LV.towns.map(([x,y,name])=>({x,y,name}));
-  const blocks=(LV.deco||[]).filter(d=>d[0]==='roof').map(([,x,y,w,h,word,col])=>({x,y,w,h,s:R(),sign:{word,col},deco:1})).concat((LV.city||[]).map(([a,b,c,d])=>({x:a+.08,y:b+.08,w:c-a-.16,h:d-b-.16,s:R(),deco:1,solid:1}))).concat((LV.lots||[]).map(([a,b,c,d,k])=>({x:a+.08,y:b+.08,w:c-a-.16,h:d-b-.16,s:R(),deco:1,solid:1,lot:k||1}))),props=(LV.deco||[]).filter(d=>d[0]!=='roof'),trees=[];const onDeco=(x,y)=>(LV.deco||[]).some(([k,a,b,w=.8,h=.8])=>k==='tower'?Math.hypot(x-a,y-b)<.8:x>a-.3&&x<a+w+.3&&y>b-.3&&y<b+h+.3);
+  // scenery is scattered by a seed per level: the same town every visit, a different one every level. Signed buildings,
+  // parking lots and landmarks find open ground away from the obvious routes; the plow yard stays where the level puts it
+  const R3=rng(9100+T.id*23),EP=towns.map(o=>({x:o.x,y:o.y})).concat(gates.map(g=>({x:g.x,y:g.y}))),segs=[];
+  for(const[a,b]of LV.routes||[])if(EP[a]&&EP[b])segs.push([EP[a].x,EP[a].y,EP[b].x,EP[b].y]);
+  const dSeg=(x,y)=>{let m=9;for(const[a,b,c,d]of segs){const vx=c-a,vy=d-b,l=vx*vx+vy*vy||1,u=Math.max(0,Math.min(1,((x-a)*vx+(y-b)*vy)/l));m=Math.min(m,Math.hypot(a+vx*u-x,b+vy*u-y))}return m};
+  const landBad=(px,py)=>px<T.x0+.1||py<T.y0+.1||px>T.x1-.1||py>T.y1-.1||waterDist(px,py)<.6||inRock(px,py,.4)||inCity(px,py,.4)||inPark(px,py,.3)||inIce(px,py)||inFlat(px,py)||inRail(px,py,.7)||
+      towns.some(o=>Math.hypot(o.x-px,o.y-py)<2)||gates.some(o=>Math.hypot(o.x-px,o.y-py)<1.9)||(LV.old||[]).some(o=>o.p.some(([a,b])=>Math.hypot(a-px,b-py)<1.2));
+  const rectFree=(x,y,w,h,cl,taken)=>{for(let u=0;u<=1;u+=.25)for(const v of[0,.5,1]){const px=x+w*u,py=y+h*v;if(landBad(px,py)||dSeg(px,py)<cl)return false}
+    return!taken.some(([k,a,b,c=.8,d=.8])=>x<a+c+.4&&x+w>a-.4&&y<b+d+.4&&y+h>b-.4)};
+  const DECO=[];{const fixed=(LV.deco||[]).filter(d=>d[0]==='depot'),mov=(LV.deco||[]).filter(d=>d[0]!=='depot');DECO.push(...fixed);
+    for(const d of mov){const tw=d[0]==='tower',w=tw?.8:d[3],h=tw?.8:d[4];let put=null;
+      if(!LV.city)for(let k=0;k<400&&!put;k++){const cl=k<250?1.5:1,x=T.x0+.2+R3()*(T.x1-T.x0-w-.4),y=T.y0+.2+R3()*(T.y1-T.y0-h-.4);if(rectFree(x,y,w,h,cl,DECO))put=tw?[d[0],x+.4,y+.4]:[d[0],x,y,w,h,...d.slice(5)]}
+      DECO.push(put||d)}}
+  const blocks=DECO.filter(d=>d[0]==='roof').map(([,x,y,w,h,word,col])=>({x,y,w,h,s:R(),sign:{word,col},deco:1})).concat((LV.city||[]).map(([a,b,c,d])=>({x:a+.08,y:b+.08,w:c-a-.16,h:d-b-.16,s:R(),deco:1,solid:1}))).concat((LV.lots||[]).map(([a,b,c,d,k])=>({x:a+.08,y:b+.08,w:c-a-.16,h:d-b-.16,s:R(),deco:1,solid:1,lot:k||1}))),props=DECO.filter(d=>d[0]!=='roof'),trees=[];const onDeco=(x,y)=>DECO.some(([k,a,b,w=.8,h=.8])=>k==='tower'?Math.hypot(x-a,y-b)<.8:x>a-.3&&x<a+w+.3&&y>b-.3&&y<b+h+.3);
     for(let cl=0;cl<9;cl++){const cx=T.x0+1+R()*(T.x1-T.x0-2),cy=T.y0+1+R()*(T.y1-T.y0-2),n=4+R()*7|0;
       for(let q=0;q<n;q++){const x=cx+(R()-.5)*2.2,y=cy+(R()-.5)*1.6;if(waterDist(x,y)<.4||inRock(x,y,.3)||inCity(x,y,.2)||inIce(x,y)||inFlat(x,y)||(LV.old||[]).some(o=>o.p.some(([a,b])=>Math.hypot(a-x,b-y)<1))||onDeco(x,y)||towns.some(o=>Math.hypot(o.x-x,o.y-y)<1.4)||gates.some(o=>Math.hypot(o.x-x,o.y-y)<1.4))continue;trees.push({x,y,r:.16+R()*.14,s:R()})}}
   for(const[cx,cy,r]of WORLD.islands)for(let q=0;q<Math.round(r*4);q++){const an=R()*6.283,dd=Math.sqrt(R())*r*.72,x=cx+Math.cos(an)*dd,y=cy+Math.sin(an)*dd;void({x,y,r:.18+R()*.16,s:R()})}
@@ -531,8 +544,18 @@ function tileSetup(T){
       towns.some(o=>Math.hypot(o.x-px,o.y-py)<2)||gates.some(o=>Math.hypot(o.x-px,o.y-py)<1.9)||(LV.old||[]).some(o=>o.p.some(([a,b])=>Math.hypot(a-px,b-py)<1.2));
     const ok=(x,y,w,h)=>{for(let u=0;u<=1;u+=.25)for(const v of[0,.5,1])if(bad(x+w*u,y+h*v))return false;return!blocks.some(b=>x<b.x+b.w+.3&&x+w>b.x-.3&&y<b.y+b.h+.3&&y+h>b.y-.3)};
     const add=(x,y,w,h)=>{for(const k of[1,.6])if(ok(x,y,w*k,h*k)){blocks.push({x,y,w:w*k,h:h*k,s:R2(),deco:1,fill:1});return}};
-    if(!LV.desert)for(const side of[0,1])for(let x=T.x0+.12;x<T.x1-.6;){const w=1+R2()*.9,h=.85+R2()*.8;add(x,side?T.y1-.1-h:T.y0+.1,Math.min(w,T.x1-.1-x),h);x+=w+.12+(R2()<.15?.45:0)}
-    if(!LV.desert)for(const side of[0,1])for(let y=T.y0+1.1;y<T.y1-1.6;){const h=1+R2()*.9,w=.85+R2()*.8;add(side?T.x1-.1-w:T.x0+.1,y,w,h);y+=h+.12+(R2()<.15?.45:0)}
+    // the rest of town: broken runs along the map's edges, a few neighborhoods of small blocks, and lone houses
+    if(!LV.desert)for(let sd=0;sd<4;sd++){const hz=sd<2,lo=hz?T.x0+.12:T.y0+1.1,hi=hz?T.x1-.6:T.y1-1.6;let on=R2()<.8;
+      for(let q=lo;q<hi;){if(!on){q+=.8+R2()*2.4;on=true;continue}const n=3+R2()*5|0;
+        for(let k=0;k<n&&q<hi;k++){const a=1+R2()*.9,b=.7+R2()*1.1;if(hz)add(q,sd?T.y1-.1-b:T.y0+.1+(R2()<.3?.25:0),Math.min(a,T.x1-.1-q),b);else add(sd===3?T.x1-.1-b:T.x0+.1,q,b,a);q+=a+.12+(R2()<.2?.4:0)}
+        on=R2()<.45}}
+    const okC=(x,y,w,h)=>[[0,0],[1,0],[0,1],[1,1],[.5,.5]].every(([u,v])=>dSeg(x+w*u,y+h*v)>.8);
+    const nC=LV.desert?1:3+(R2()*3|0),cs=[];
+    for(let c=0;c<nC;c++){let best=null,bs=-1;for(let k=0;k<60;k++){const x=T.x0+1+R2()*(T.x1-T.x0-2),y=T.y0+1+R2()*(T.y1-T.y0-2);if(landBad(x,y)||dSeg(x,y)<1.5)continue;
+        const sc=Math.min(9,...cs.map(o=>Math.hypot(o[0]-x,o[1]-y)));if(sc>bs){bs=sc;best=[x,y]}}if(!best)continue;cs.push(best);
+      const cols=2+(R2()*3|0),rows=2+(R2()*2|0),cw=.8+R2()*.7,ch=.7+R2()*.6,gx=.15+R2()*.25,gy=.15+R2()*.35,x0=best[0]-cols*(cw+gx)/2,y0=best[1]-rows*(ch+gy)/2;
+      for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){if(R2()<.2)continue;const w=cw*(.7+R2()*.35),h=ch*(.7+R2()*.35),x=x0+i*(cw+gx)+(cw-w)*R2(),y=y0+j*(ch+gy)+(ch-h)*R2();if(okC(x,y,w,h))add(x,y,w,h)}}
+    for(let k=0,n=5+(R2()*6|0),m=0;k<120&&m<n;k++){const w=.5+R2()*.35,h=.45+R2()*.3,x=T.x0+.3+R2()*(T.x1-T.x0-1),y=T.y0+.3+R2()*(T.y1-T.y0-1);if(!okC(x,y,w,h))continue;const b0=blocks.length;add(x,y,w,h);if(blocks.length>b0)m++}
     // a few signs that fit the neighborhood, and one building going up a little further each chapter
     {const lk=lookFor(T),D=lk.d||'old',W_={old:['DINER','BAR','HOTEL','PAWN','CAFE','BOOKS'],yard:['MOTEL','DINER','24H','TIRES','FUEL','SCRAP'],port:['FISH','BAIT','CRAB','ROPE','PIER 9','ICE'],mill:['STEEL','UNION','LUNCH','TOOLS','WORKS'],down:['HOTEL','RAMEN','CLUB','JAZZ','SUSHI','ARCADE']}[D],cols=['pink','cyan','amber'];
       const F=blocks.filter(b=>b.fill).map(b=>[R2(),b]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]),st=chapOf(T),stage=T.endless?(R2()*4|0):[0,0,1,1,2,2,3][st]??3;
@@ -3552,7 +3575,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='146';
+const BUILD='147';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
