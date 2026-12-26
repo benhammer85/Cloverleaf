@@ -1459,10 +1459,10 @@ function trainPix2(kind,loco,ci){const key='tr2'+kind+loco+ci;let sp=spriteCache
       cc=v===2?'#6a6680':v<=1?'#3a3650':v>=W-2?'#0e0c18':'#22202e';if((u===L/2-1||u===L/2)&&(v===3||v===4))cc='#8a86a0';if(u===0||u===L-1)cc='#0e0c18'}
     else{if((u===0||u===L-1)&&(v===0||v===W-1))continue;
       // boxcar: one colour per car, ribs down the side, a darker roof walk
-      const b=BOXC[ci];cc=v===0?shade(b,1.35):v===W-1?shade(b,.5):b;if(u%4===0&&v>0&&v<W-1)cc=shade(b,.75);if(v===3||v===4)cc=shade(b,.85);if(u===0||u===L-1)cc='#14101c'}
+      const b=BOXC[ci];cc=v===0?mulC(b,1.35):v===W-1?mulC(b,.5):b;if(u%4===0&&v>0&&v<W-1)cc=mulC(b,.75);if(v===3||v===4)cc=mulC(b,.85);if(u===0||u===L-1)cc='#14101c'}
     x.fillStyle=cc;x.fillRect(u,v,1,1)}
   spriteCache.set(key,sp=c);return sp}
-function shade(h,f){const n=parseInt(h.slice(1),16),r=Math.min(255,(n>>16)*f|0),g_=Math.min(255,(n>>8&255)*f|0),b=Math.min(255,(n&255)*f|0);return'#'+((1<<24)|(r<<16)|(g_<<8)|b).toString(16).slice(1)}
+function mulC(h,f){const n=parseInt(h.slice(1),16),r=Math.min(255,(n>>16)*f|0),g_=Math.min(255,(n>>8&255)*f|0),b=Math.min(255,(n&255)*f|0);return'#'+((1<<24)|(r<<16)|(g_<<8)|b).toString(16).slice(1)}
 function trainPix(loco){const key='train'+loco;let sp=spriteCache.get(key);if(sp)return sp;const L=loco?22:22,W=8,c=mkC(L,W),x=c.getContext('2d');
   for(let u=0;u<L;u++)for(let v=0;v<W;v++){if((u===0||u===L-1)&&(v===0||v===W-1))continue;
     let cc=v===0?'#6a6488':v===W-1?'#1c1830':'#3c3658';
@@ -1866,7 +1866,7 @@ function update(dt){
 /* ================= levels ================= */
 function enter(id){failSpot=null;
   clearTimeout(winT);$('end').classList.remove('on');speed=1;$('spdv').textContent='1×';
-  T=TILES[id];if(T.endless){edges=new Set();const sd=T.daily?today():(Math.random()*1e9)|0;T.L=genEndless(sd);T.L.rand=T.daily?rng(sd^0x5bd1e995):Math.random}else if(T.L)setTerrain(T.L);setMood(T.L?.mood);S=tileSetup(T);
+  T=TILES[id];if(T.endless){edges=new Set();const sd=T.daily?today():(Math.random()*1e9)|0;T.L=genEndless(sd);T.L.rand=T.daily?rng(sd^0x5bd1e995):Math.random}else if(T.L)setTerrain(T.L);setLook(T);S=tileSetup(T);
   const rec=T.endless?{net:null}:tileRec(id);if(!T.endless)store.cur=id;nextPair=45;pending=null;ease=0;
   deser(rec.net);oldBuild();buildEnds();mwayBuild();clearTraffic();
   trips=[];lost=0;lostToast=0;follow=null;
@@ -1989,7 +1989,87 @@ const RAMPS=[
  ['#05040a','#100c1e','#2a2440','#3e3560','#5a4c80'],
  ['#fff0c0'],['#45e8ff'],['#ff3040'],['#4a4460','#7a7494','#b8b2d0','#f0ecff']].map(r=>r.map(hexI));
 const RAMPS0=RAMPS.map(r=>r.slice());
-const MOODS={night:null,dusk:['#2a1030',.22],sodium:['#2a1a06',.24],neon:['#24082c',.2],cold:['#04182c',.28],harbor:['#03222a',.3],dust:['#2a160c',.28]};
+const MOODS={smog:['#1a1e08',.24],small:['#040a26',.32],predawn:['#3a1a34',.3],night:null,dusk:['#2a1030',.22],sodium:['#2a1a06',.24],neon:['#24082c',.2],cold:['#04182c',.28],harbor:['#03222a',.3],dust:['#2a160c',.28]};
+/* ---- each chapter is its own part of town, and the night wears on as you go ---- */
+// d: the neighborhood (roof colours and rooftop clutter), mood: the colour cast, hour: how light it is, wx: the weather
+const LOOKS=[
+  {d:'old',mood:'dusk',hour:.45,wx:'rain'},      // Streets: old town at dusk
+  {d:'yard',mood:'sodium',hour:.12,wx:'clear'},   // The Ground: rail yards under sodium lamps
+  {d:'port',mood:'harbor',hour:0,wx:'fog'},       // Water and Rails: the waterfront, fog off the water
+  {d:'mill',mood:'smog',hour:0,wx:'smoke'},       // Heavy Traffic: the mill district
+  {d:'down',mood:'neon',hour:0,wx:'rain'},        // Downtown: towers, rain and steam
+  {d:null,mood:null,hour:0,wx:null},              // Weather: each job brings its own
+  {d:'down',mood:'small',hour:0,wx:'clear'}];     // Last Job: the small hours
+const JOBLOOK={'Flood Zone':{wx:'downpour'},'Black Ice':{wx:'snow'},'Demolition':{wx:'clear'},'Cloverleaf':{d:'yard',mood:'predawn',hour:.7,wx:'clear'},'Game Night':{wx:'clear'},'Siren':{wx:'rain'}};
+const DROOF={old:['#140a0c','#22100f','#341816','#4a2420','#663228','#8a4634','#a85e44'],yard:['#0e0c10','#18151a','#26201f','#383028','#4e4232','#6a5a40','#86744e'],
+  port:['#071014','#0c1a20','#13282e','#1d3a40','#2a5056','#3e6a6e','#58888a'],mill:['#0c0d0c','#151714','#20231e','#2e322a','#42473a','#5c624e','#787e66'],
+  down:['#080a18','#0e1228','#161c3a','#222a52','#323e70','#4a5a94','#6a7ab8']};
+let LOOK={d:null,mood:null,hour:0,wx:'rain'},puffs=[];
+function lookFor(T){if(T.endless){const R_=rng((T.L?.seed||7)*31+5),ks=['old','yard','port','mill','down'];return{d:ks[R_()*5|0],mood:T.L?.mood,hour:0,wx:['rain','clear','fog'][R_()*3|0]}}
+  const i=T.id,CH=CHAPTERS.map(([n])=>LEVELS.findIndex(L=>L.name===n));let c=0;for(let k=0;k<CH.length;k++)if(CH[k]>=0&&i>=CH[k])c=k;
+  const b=LOOKS[c],j=JOBLOOK[T.L?.name]||{};return{d:j.d!==undefined?j.d:b.d,mood:j.mood||b.mood||T.L?.mood,hour:j.hour??b.hour,wx:j.wx||b.wx||'rain'}}
+function setLook(T){LOOK=lookFor(T);setMood(LOOK.mood);RAMPS[M_ROOF]=(DROOF[LOOK.d]||[]).length?DROOF[LOOK.d].map(hexI):RAMPS0[M_ROOF].slice()}
+// rooftops by neighborhood. Returns true when the style replaces the plain roof clutter
+function roofStyle(b,fx,fy,fw,fh){const D=LOOK.d;if(!D)return false;fx=Math.round(fx);fy=Math.round(fy);fw=Math.round(fw);fh=Math.round(fh);
+  const R_=rng(Math.round(b.x*131+b.y*977)),inside=(x,y)=>x>0&&y>0&&x<fw-1&&y<fh-1,px=(x,y,m,l)=>setPx(fx+x,fy+y,m,l),hz=fw>=fh;
+  if(D==='old'){// pitched roofs: a lit slope, a shaded slope, a ridge down the long side, and brick chimneys
+    const mid=hz?fh/2:fw/2;for(let y=1;y<fh-1;y++)for(let x=1;x<fw-1;x++){const q=hz?y:x;px(x,y,M_ROOF,Math.abs(q-mid)<.6?5:q<mid?3:1)}
+    const nc=1+(R_()*2|0);for(let k=0;k<nc;k++){const cx=2+R_()*(fw-6)|0,cy=2+R_()*(fh-6)|0,cs=Math.max(2,Math.round(PPU*.14));for(let y=0;y<cs;y++)for(let x=0;x<cs;x++)px(cx+x,cy+y,M_YEL,x===0||y===0?1:0);if(R_()<.5)puffs.push({x:b.x+(cx+1)/PPU,y:b.y+(cy+1)/PPU,k:'chim'})}
+    return true}
+  if(D==='yard'){// sawtooth workshop roofs: a strip of skylight glass, then a slope down to the next tooth
+    const st=Math.max(4,Math.round(PPU*.34));for(let y=1;y<fh-1;y++)for(let x=1;x<fw-1;x++){const q=(hz?x:y)%st;px(x,y,M_ROOF,q===0?0:q===1?5:q<st*.45?4:q<st*.75?2:1);if(q===1&&((hz?y:x)%3===1)&&R_()<.04)px(x,y,M_LAMP,0)}
+    return true}
+  if(D==='port'){if(!b.fill)return false;// a yard of shipping containers stacked in rows
+    const CS=[[M_YEL,1],[M_YEL,2],[M_PARK,3],[M_ARROW,2],[M_BANK,3],[M_RED,0]],cl=Math.max(6,Math.round(PPU*.62)),cw=Math.max(3,Math.round(PPU*.26));
+    for(let y=0;y<fh;y++)for(let x=0;x<fw;x++)px(x,y,M_CURB,1);
+    for(let y=1;y+cw<fh;y+=cw+1)for(let x=1;x+cl<fw;x+=cl+1){if(R_()<.15)continue;const[m,l]=CS[R_()<.08?5:R_()*5|0];
+      for(let yy=0;yy<cw;yy++)for(let xx=0;xx<cl;xx++)px(x+xx,y+yy,m,m===M_RED?0:(xx%2===0&&xx>0&&xx<cl-1)?Math.max(0,l-1):yy===0?l+1:l)}
+    return true}
+  if(D==='mill'){// mill buildings: big roof vents, pipes, and a smokestack on some
+    for(let k=0;k<2+(R_()*2|0);k++){const w=Math.max(3,Math.round(PPU*.3)),cx=2+R_()*(fw-w-4)|0,cy=2+R_()*(fh-w-4)|0;for(let y=0;y<w;y++)for(let x=0;x<w;x++)px(cx+x,cy+y,M_ROOF,(x+y)%2?4:0)}
+    {const yy=Math.round(fh*(.3+R_()*.4));for(let x=2;x<fw-2;x++)px(x,yy,M_RAIL,3)}
+    if(R_()<.6){const r=Math.max(2,Math.round(PPU*.2)),cx=Math.round(fw*(.25+R_()*.5)),cy=Math.round(fh*(.25+R_()*.5));
+      for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=Math.hypot(x,y);if(d<=r+.2)px(cx+x,cy+y,M_ROOF,d>r-.8?5:d<r*.5?0:2)}
+      setPx(fx+cx-r+1,fy+cy-r,M_RED,0);puffs.push({x:b.x+cx/PPU,y:b.y+cy/PPU,k:'smoke'})}
+    return false}
+  if(D==='down'){// a block of towers: split into a few roofs of different heights, each with a lit parapet,
+    // a band of lit windows on the face that leans toward you, plant on the roof, and a red light on the tallest
+    const parts=[[1,1,fw-2,fh-2]];for(let k=0;k<5;k++){const i_=parts.findIndex(q=>q[2]>PPU*.9||q[3]>PPU*.9);if(i_<0||R_()<.15)break;const[x,y,w,h]=parts.splice(i_,1)[0];
+      if(w>=h){const c=Math.round(w*(.35+R_()*.3));parts.push([x,y,c-1,h],[x+c,y,w-c,h])}else{const c=Math.round(h*(.35+R_()*.3));parts.push([x,y,w,c-1],[x,y+c,w,h-c])}}
+    for(let y=0;y<fh;y++)for(let x=0;x<fw;x++)px(x,y,M_ROOF,0);
+    let top=null,th=-1;
+    for(const[x,y,w,h]of parts){const ht=R_(),lv=ht>.66?3:ht>.33?2:1,fb=Math.max(3,Math.round(PPU*(.22+ht*.3)));if(ht>th){th=ht;top=[x,y,w,h]}
+      for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){const X=x+xx,Y=y+yy;
+        if(yy>=h-fb){const wl=xx%2===1&&(h-yy)%2===0&&xx<w-1;px(X,Y,wl&&h3(X+fx,Y+fy)<.42?M_LAMP:M_ROOF,yy===h-fb?lv+1:0);continue}
+        const sb=ht>.5&&xx>2&&yy>2&&xx<w-3&&yy<h-fb-3&&(xx===3||yy===3||xx===w-4||yy===h-fb-4);
+        px(X,Y,M_ROOF,(xx===0||yy===0||xx===w-1||yy===h-fb-1)?lv+3:sb?lv+2:lv)}
+      if(w>PPU*.7&&h>PPU*.7&&R_()<.7){const u=Math.max(2,Math.round(PPU*.18)),cx=x+2+(R_()*(w-u-4)|0),cy=y+2+(R_()*(h-fb-u-4)|0);for(let a=0;a<u;a++)for(let c=0;c<u;c++)px(cx+a,cy+c,M_ROOF,a===0||c===0?lv+2:Math.max(0,lv-1));if(R_()<.5)puffs.push({x:b.x+(cx+1)/PPU,y:b.y+(cy+1)/PPU,k:'steam'})}}
+    if(top){const[x,y,w,h]=top;if(b.fill&&w>PPU*1.2&&h>PPU*1.2&&R_()<.5){const r=Math.round(Math.min(w,h)*.26),cx=x+(w/2|0),cy=y+(h/2|0)-2;
+        for(let yy=-r;yy<=r;yy++)for(let xx=-r;xx<=r;xx++){const d=Math.hypot(xx,yy);if(Math.abs(d-r)<.6)px(cx+xx,cy+yy,M_WHT,1)}
+        const hh=Math.max(2,r*.5|0);for(let yy=-hh;yy<=hh;yy++){px(cx-hh+1,cy+yy,M_WHT,2);px(cx+hh-1,cy+yy,M_WHT,2)}for(let xx=-hh+1;xx<=hh-1;xx++)px(cx+xx,cy,M_WHT,2)}
+      px(x+w-3,y+2,M_RED,0)}
+    return true}
+  return false}
+// fog banks drift in off the water, snow falls slow and sideways, smokestacks and steam vents breathe
+let fogC=null,fogKey='',snow=[];
+function drawWeather(d,now,wx){
+  // smoke, chimney smoke and steam rise from the rooftops in every neighborhood that has them
+  for(const p of puffs){const[ox,oy]=toO(p.x,p.y),sm=p.k==='smoke',st=p.k==='steam',n=sm?7:4,life=sm?4.5:2.6;
+    d.fillStyle=sm?'#5e5a66':st?'#c8cce0':'#6a6070';
+    for(let k=0;k<n;k++){const u=((now+k*life/n+(p.x*7.3+p.y*3.1))%life)/life,r=(sm?.16+u*.7:.1+u*.36)*OPU,x=ox+u*OPU*(sm?1.1:.4)+Math.sin(now*1.3+k)*OPU*.05,y=oy-u*OPU*(sm?.9:.7);
+      d.globalAlpha=(sm?.5:st?.3:.35)*(1-u)*Math.min(1,u*6)*(1-dawn*.6);
+      for(let yy=-r;yy<=r;yy+=1)for(let xx=-r;xx<=r;xx+=1)if(xx*xx+yy*yy<=r*r&&((Math.round(x+xx)+Math.round(y+yy))&1)===0)d.fillRect(Math.round(x+xx),Math.round(y+yy),1,1)}}
+  d.globalAlpha=1;
+  if(wx==='fog'){
+    // a coarse noise field, scaled up blocky and dithered, sliding slowly across the map in two layers
+    const k=Ow+'x'+Oh+T.id;if(fogKey!==k){fogKey=k;const FS=2,fw=Math.ceil(Ow/FS)+160,fh=Math.ceil(Oh/FS)+12;fogC=mkC(fw,fh);const x=fogC.getContext('2d'),R_=rng(T.id*91+3),G=[];
+      const CEL=34,gw=Math.ceil(fw/CEL)+2,gh=Math.ceil(fh/CEL)+2;for(let i=0;i<gw*gh;i++)G.push(R_());const v=(a,b)=>{const i=a/CEL|0,j=b/CEL|0,u=a/CEL-i,w=b/CEL-j,s_=t=>t*t*(3-2*t),q=(p,q_)=>G[(q_%gh)*gw+(p%gw)];return(q(i,j)*(1-s_(u))+q(i+1,j)*s_(u))*(1-s_(w))+(q(i,j+1)*(1-s_(u))+q(i+1,j+1)*s_(u))*s_(w)};
+      for(let y=0;y<fh;y++)for(let xx=0;xx<fw;xx++){const a=Math.max(0,v(xx,y)-.45)*1.8;if(a>BAY[(y&3)*4+(xx&3)]*.9){x.fillStyle='#8a9ab4';x.fillRect(xx,y,1,1)}}}
+    d.save();d.imageSmoothingEnabled=false;const FS=2,sp=fogC.width-Ow/FS-2,off=(now*2.2)%sp;d.globalAlpha=.2*(1-dawn);d.drawImage(fogC,-off*FS,0,fogC.width*FS,fogC.height*FS);
+    d.globalAlpha=.12*(1-dawn);d.drawImage(fogC,-((off*1.6+60)%sp)*FS,-10,fogC.width*FS,fogC.height*FS);d.restore();d.globalAlpha=1}
+  if(wx==='snow'){const want=Math.round(Ow*Oh/700*(1-dawn));while(snow.length<want)snow.push([Math.random()*Ow,Math.random()*Oh,.5+Math.random(),Math.random()*6]);if(snow.length>want)snow.length=want;
+    d.fillStyle='#e8eeff';for(const f of snow){f[1]+=.45*f[2];f[0]+=Math.sin(now*.9+f[3])*.35-.15;if(f[1]>Oh){f[1]=-2;f[0]=Math.random()*Ow}if(f[0]<0)f[0]+=Ow;d.globalAlpha=.45+.4*(f[2]-.5);const z=f[2]>1.2?2:1;d.fillRect(Math.round(f[0]),Math.round(f[1]),z,z)}d.globalAlpha=1}
+}
 function setMood(m){const md=MOODS[m];for(let k=0;k<RAMPS.length;k++)RAMPS[k]=RAMPS0[k].slice();if(!md)return;const t=parseInt(md[0].slice(1),16),tr=t>>16,tg=(t>>8)&255,tb=t&255;
   for(const k of[M_GROUND,M_PARK,M_BANK,M_ASPH,M_CURB])RAMPS[k]=RAMPS0[k].map((c,j)=>{const s_=md[1]*(1-j/(RAMPS0[k].length+1)),r=c&255,g_=(c>>8)&255,b=(c>>16)&255,mx=(a,b2)=>Math.round(a*(1-s_)+b2*s_);return((255<<24)|(mx(b,tb)<<16)|(mx(g_,tg)<<8)|mx(r,tr))>>>0})}
 const LIT_OK=new Uint8Array(16);[M_GROUND,M_PARK,M_BANK,M_ASPH,M_CURB,M_ARROW,M_WATER,M_RAIL].forEach(m=>LIT_OK[m]=1);
@@ -2156,8 +2236,10 @@ function buildLayers(){
   const roofM=M(c=>{for(const b of blockVis)c.fillRect(b.x,b.y,b.w,b.h)});
   for(let i=0;i<N;i++)if(roofM[i]){const x=i%W,y=i/W|0;const L_=x>0&&roofM[i-1],U=y>0&&roofM[i-W],R_=x<W-1&&roofM[i+1],D_=y<H-1&&roofM[i+W];MAT[i]=M_ROOF;LVL[i]=(!L_||!U)?3:(!R_||!D_)?1:2}
   {const sh=Math.max(2,Math.round(PPU*.14));for(let i=0;i<N;i++)if(roofM[i])for(let k=1;k<=sh;k++){const j=i+k*W+k;if(j<N&&!roofM[j]&&MAT[j]===M_GROUND)LVL[j]=0}}
+  puffs=[];
   for(const b of blockVis){
     const[fx,fy]=toF(b.x,b.y),fw=b.w*PPU,fh=b.h*PPU,n=1+(b.s*3|0);
+    if(roofStyle(b,fx,fy,fw,fh))continue;
     for(let k=0;k<n;k++){const ax=fx+3+hsh(k,b.x*9)*(fw-7),ay=fy+3+hsh(b.y*9,k)*(fh-7);setPx(ax,ay,M_ROOF,4);setPx(ax+1,ay,M_ROOF,3);setPx(ax,ay+1,M_ROOF,3);setPx(ax+1,ay+1,M_ROOF,0)}
     if(b.s>.55&&!b.fill)setPx(fx+fw-3,fy+2,M_RED,0);
     if(b.fill){const r_=Math.max(2,Math.round(PPU*.16));
@@ -2511,7 +2593,7 @@ function carLights(list){
   }
 }
 function compose(){
-  const N=Fw*Fh,boost=dawn*2.6;
+  const N=Fw*Fh,boost=dawn*2.6+(LOOK.hour||0);
   for(let i=0;i<N;i++){
     const m=MAT[i],ramp=RAMPS[m],b=BAY[((i/Fw|0)&3)*4+(i%Fw&3)];
     let lv=LVL[i]+Math.floor((SL[i]+DL[i])*3+boost+b*.999);if(lv>=ramp.length)lv=ramp.length-1;if(lv<0)lv=0;
@@ -2716,13 +2798,14 @@ function draw(){
   const d=octx;d.setTransform(1,0,0,1,0,0);d.clearRect(0,0,Ow,Oh);
   // rain: short diagonal streaks and splashes, gone by dawn
   // rain comes in passing showers: dry for a while, then a shower rolls in and out
-  const ph=(now+T.id*23)%95,shower=Math.max(0,Math.min(1,(ph-55)/6,(92-ph)/6));
+  const wx=LOOK.wx,ph=(now+T.id*23)%95,shower=wx==='downpour'?1.8:wx==='rain'?Math.max(0,Math.min(1,(ph-55)/6,(92-ph)/6)):0;
   const want=Math.round(Ow*Oh/420*(1-dawn)*shower);
   while(rain.length<want)rain.push([Math.random()*Ow,Math.random()*Oh,.8+Math.random()*.6]);
   if(rain.length>want)rain.length=want;
   d.fillStyle='#4a5a90';d.globalAlpha=.55;
   for(const r of rain){r[0]-=1.5*r[2];r[1]+=4.5*r[2];if(r[1]>Oh){r[1]=-6;r[0]=Math.random()*(Ow+20)}if(r[0]<0)r[0]+=Ow;const x=Math.round(r[0]),y=Math.round(r[1]);for(let q=0;q<4;q++)d.fillRect(x+(q>>1),y-q*2,1,2)}
   d.globalAlpha=1;
+  drawWeather(d,now,wx);
   // unconnected towns get a quiet dotted ring so you know where roads must go
   if(state==='build'||state==='run')for(const en of ends)for(const pn of en.ia?[]:[en.n]){if(pn.adj.length>(en.ia?1:0)||pn.round)continue;
     const[cx,cy]=toO(pn.x,pn.y),R0=(en.kind==='town'?.95:.42)*OPU+3;d.fillStyle=en.col;
@@ -2736,7 +2819,7 @@ function draw(){
     for(let q=0;q<Wb;q+=1)if((q+now*4)%6<3){d.fillRect(Math.round(X+q),Math.round(Y),1,1);d.fillRect(Math.round(X+Wb-q),Math.round(Y+Hb),1,1)}
     for(let q=0;q<Hb;q+=1)if((q+now*4)%6<3){d.fillRect(Math.round(X+Wb),Math.round(Y+q),1,1);d.fillRect(Math.round(X),Math.round(Y+Hb-q),1,1)}}
   // after a shower the street stays wet for a while: each sign smears a faint reflection below it
-  {const wet=dawn>.5?0:ph>=55?Math.min(1,(ph-55)/8):Math.max(0,1-ph/26);
+  {const wet=dawn>.5||!(wx==='rain'||wx==='downpour')?0:wx==='downpour'?1:ph>=55?Math.min(1,(ph-55)/8):Math.max(0,1-ph/26);
     if(wet>.02)for(const sg of signList){const L_=Math.round(Math.max(8,OPU*1.1));d.fillStyle=sg.col;
       for(let x=0;x<sg.w;x++){if(sg.off===(x/4|0))continue;const sh=Math.round(Math.sin(now*1.3+x*.7+sg.x)*.8);
         for(let q=0;q<L_;q+=2){const a=.22*wet*(1-q/L_);if(a<.01)break;d.globalAlpha=a;d.fillRect(sg.x+x+(q>4?sh:0),sg.y+9+q,1,1+(q>3))}}
@@ -2908,7 +2991,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='118';
+const BUILD='119';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
