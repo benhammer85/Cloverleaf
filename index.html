@@ -1493,7 +1493,7 @@ function replayFrame(now){const u=now-replay.t0;if(u<0)return null;const n=runTa
   if(u<RW_BACK)return{back:1,i:(n-1)*(1-u/RW_BACK),p:1-u/RW_BACK};
   const p=Math.min(1,(u-RW_BACK)/RW_PLAY);return{back:0,i:(n-1)*p,p}}
 function drawReplay(now,z=0){const fr=replayFrame(now);const f=runTape[fr?Math.round(fr.i):runTape.length-1]||[];const G=g,[A,B,C,Dd,E,Fq]=FM;
-  for(const[px,py,ux,uy,col,k,zz]of f){if(zz!==z)continue;const[fx,fy]=toF(px,py),sp=k===3?ambPix(0):k===4?motoPix(col,false):k===2?busPix(col,false):carPix(col,k===1||k===5,false,k===5),
+  for(const[px,py,ux,uy,col,k,zz]of f){if(zz!==z)continue;if(!k){const[fx,fy]=toF(px,py),sp=carSpr(0,col,false,dir16(ux,uy));G.setTransform(...FM);G.drawImage(sp,Math.round(fx)-sp.R,Math.round(fy)-sp.R);continue}const[fx,fy]=toF(px,py),sp=k===3?ambPix(0):k===4?motoPix(col,false):k===2?busPix(col,false):carPix(col,k===1||k===5,false,k===5),
     L=(k===1||k===5?.98:k===2?1.12:k===3?.62:k===4?.46:.56)*PPU,W=L*sp.height/sp.width,a=A*ux+C*uy,b=B*ux+Dd*uy,cc=-A*uy+C*ux,d=-B*uy+Dd*ux,ex=A*fx+C*fy+E,fy2=B*fx+Dd*fy+Fq;
     G.setTransform(a,b,cc,d,ex,fy2);G.drawImage(sp,-L/2,-W/2,L,W)}
   G.setTransform(...FM)}
@@ -2044,7 +2044,7 @@ function roofStyle(b,fx,fy,fw,fh){const D=LOOK.d;if(!D)return false;fx=Math.roun
   const R_=rng(Math.round(b.x*131+b.y*977)),inside=(x,y)=>x>0&&y>0&&x<fw-1&&y<fh-1,px=(x,y,m,l)=>setPx(fx+x,fy+y,m,l),hz=fw>=fh;
   if(D==='old'){// pitched roofs: a lit slope, a shaded slope, a ridge down the long side, and brick chimneys
     const mid=hz?fh/2:fw/2;for(let y=1;y<fh-1;y++)for(let x=1;x<fw-1;x++){const q=hz?y:x;px(x,y,M_ROOF,Math.abs(q-mid)<.6?5:q<mid?3:1)}
-    const nc=1+(R_()*2|0);for(let k=0;k<nc;k++){const cx=2+R_()*(fw-6)|0,cy=2+R_()*(fh-6)|0,cs=Math.max(2,Math.round(PPU*.14));for(let y=0;y<cs;y++)for(let x=0;x<cs;x++)px(cx+x,cy+y,M_YEL,x===0||y===0?1:0);if(R_()<.5)puffs.push({x:b.x+(cx+1)/PPU,y:b.y+(cy+1)/PPU,k:'chim'})}
+    const nc=1+(R_()*2|0);for(let k=0;k<nc;k++){const at_=stampRoof(fx,fy,fw,fh,['chim'],R_,1);if(at_&&R_()<.5)puffs.push({x:b.x+(at_[0]+2)/PPU,y:b.y+(at_[1]+2)/PPU,k:'chim'})}
     return true}
   if(D==='yard'){// sawtooth workshop roofs: a strip of skylight glass, then a slope down to the next tooth
     const st=Math.max(4,Math.round(PPU*.34));for(let y=1;y<fh-1;y++)for(let x=1;x<fw-1;x++){const q=(hz?x:y)%st;px(x,y,M_ROOF,q===0?0:q===1?5:q<st*.45?4:q<st*.75?2:1);if(q===1&&((hz?y:x)%3===1)&&R_()<.04)px(x,y,M_LAMP,0)}
@@ -2056,7 +2056,7 @@ function roofStyle(b,fx,fy,fw,fh){const D=LOOK.d;if(!D)return false;fx=Math.roun
       for(let yy=0;yy<cw;yy++)for(let xx=0;xx<cl;xx++)px(x+xx,y+yy,m,m===M_RED?0:(xx%2===0&&xx>0&&xx<cl-1)?Math.max(0,l-1):yy===0?l+1:l)}
     return true}
   if(D==='mill'){// mill buildings: big roof vents, pipes, and a smokestack on some
-    for(let k=0;k<2+(R_()*2|0);k++){const w=Math.max(3,Math.round(PPU*.3)),cx=2+R_()*(fw-w-4)|0,cy=2+R_()*(fh-w-4)|0;for(let y=0;y<w;y++)for(let x=0;x<w;x++)px(cx+x,cy+y,M_ROOF,(x+y)%2?4:0)}
+    stampRoof(fx,fy,fw,fh,['fan','fan','ac','vent'],R_,2+(R_()*2|0));
     {const yy=Math.round(fh*(.3+R_()*.4));for(let x=2;x<fw-2;x++)px(x,yy,M_RAIL,3)}
     if(R_()<.6){const r=Math.max(2,Math.round(PPU*.2)),cx=Math.round(fw*(.25+R_()*.5)),cy=Math.round(fh*(.25+R_()*.5));
       for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=Math.hypot(x,y);if(d<=r+.2)px(cx+x,cy+y,M_ROOF,d>r-.8?5:d<r*.5?0:2)}
@@ -2073,7 +2073,7 @@ function roofStyle(b,fx,fy,fw,fh){const D=LOOK.d;if(!D)return false;fx=Math.roun
         if(yy>=h-fb){const wl=xx%2===1&&(h-yy)%2===0&&xx<w-1;px(X,Y,wl&&h3(X+fx,Y+fy)<.42?M_LAMP:M_ROOF,yy===h-fb?lv+1:0);continue}
         const sb=ht>.5&&xx>2&&yy>2&&xx<w-3&&yy<h-fb-3&&(xx===3||yy===3||xx===w-4||yy===h-fb-4);
         px(X,Y,M_ROOF,(xx===0||yy===0||xx===w-1||yy===h-fb-1)?lv+3:sb?lv+2:lv)}
-      if(w>PPU*.7&&h>PPU*.7&&R_()<.7){const u=Math.max(2,Math.round(PPU*.18)),cx=x+2+(R_()*(w-u-4)|0),cy=y+2+(R_()*(h-fb-u-4)|0);for(let a=0;a<u;a++)for(let c=0;c<u;c++)px(cx+a,cy+c,M_ROOF,a===0||c===0?lv+2:Math.max(0,lv-1));if(R_()<.5)puffs.push({x:b.x+(cx+1)/PPU,y:b.y+(cy+1)/PPU,k:'steam'})}}
+      if(w>PPU*.7&&h>PPU*.7&&R_()<.8){const put_=stampRoof(fx+x,fy+y,w,h-fb,['ac','door','vent','ac'],R_,1+(R_()*2|0),lv-2);if(put_&&R_()<.5)puffs.push({x:b.x+(x+put_[0]+2)/PPU,y:b.y+(y+put_[1]+2)/PPU,k:'steam'})}}
     if(top){const[x,y,w,h]=top;if(b.fill&&w>PPU*1.2&&h>PPU*1.2&&R_()<.5){const r=Math.round(Math.min(w,h)*.26),cx=x+(w/2|0),cy=y+(h/2|0)-2;
         for(let yy=-r;yy<=r;yy++)for(let xx=-r;xx<=r;xx++){const d=Math.hypot(xx,yy);if(Math.abs(d-r)<.6)px(cx+xx,cy+yy,M_WHT,1)}
         const hh=Math.max(2,r*.5|0);for(let yy=-hh;yy<=hh;yy++){px(cx-hh+1,cy+yy,M_WHT,2);px(cx+hh-1,cy+yy,M_WHT,2)}for(let xx=-hh+1;xx<=hh-1;xx++)px(cx+xx,cy,M_WHT,2)}
@@ -2088,7 +2088,7 @@ function drawWeather(d,now,wx){
     d.fillStyle=sm?'#5e5a66':st?'#c8cce0':'#6a6070';
     for(let k=0;k<n;k++){const u=((now+k*life/n+(p.x*7.3+p.y*3.1))%life)/life,r=(sm?.16+u*.7:.1+u*.36)*OPU,x=ox+u*OPU*(sm?1.1:.4)+Math.sin(now*1.3+k)*OPU*.05,y=oy-u*OPU*(sm?.9:.7);
       d.globalAlpha=(sm?.5:st?.3:.35)*(1-u)*Math.min(1,u*6)*(1-dawn*.6);
-      for(let yy=-r;yy<=r;yy+=1)for(let xx=-r;xx<=r;xx+=1)if(xx*xx+yy*yy<=r*r&&((Math.round(x+xx)+Math.round(y+yy))&1)===0)d.fillRect(Math.round(x+xx),Math.round(y+yy),1,1)}}
+      d.globalAlpha*=.55;for(let yy=-r;yy<=r;yy+=1)for(let xx=-r;xx<=r;xx+=1)if(xx*xx+yy*yy<=r*r)d.fillRect(Math.round(x+xx),Math.round(y+yy),1,1)}}
   d.globalAlpha=1;
   if(wx==='fog'){
     // thin banks of fog drift across slowly: soft and see-through, never hiding the roads
@@ -2182,9 +2182,21 @@ function updateTrees(){
   treeVis=S.trees.filter(tr=>{for(const n of nodes)if(n.round&&Math.hypot(n.x-tr.x,n.y-tr.y)<n.round+RW)return false;return!nearestOnEdges(tr.x,tr.y,RW/2+tr.r+.08,true)});
   blockVis=S.blocks.filter(b=>b.solid||!rectHit(b,RW/2+.05)&&!(b.fill&&ends.some(en=>Math.hypot(en.x-b.x-b.w/2,en.y-b.y-b.h/2)<2.2)));
 }
+/* rooftop equipment, drawn pixel by pixel: digits are roof shades (5 lit, 0 deep shadow), L a lit lamp, R a red warning light */
+const STAMPS={ac:['555554','521213','512123','521213','333331'],tank:['.4554.','455543','455432','454332','343321','.3221.'],door:['5555554','5444443','5444443','4333332','222LL22'],
+  chim:['5554','5003','5003','3321'],sky:['555554','514113','541113','333332'],vent:['.5.','513','.3.'],fan:['.555.','52125','51013','52123','.333.']};
+// set a few pieces on a roof, clear of the edges and of each other, each with a one-pixel shadow; returns where the first went
+function stampRoof(fx,fy,fw,fh,kinds,R_,n,dl=0){fx=Math.round(fx);fy=Math.round(fy);fw=Math.round(fw);fh=Math.round(fh);const sc=PPU>=28?2:1,occ=[];let first=null;
+  for(let k=0;k<n;k++){const st=STAMPS[kinds[Math.floor(R_()*kinds.length)]],sw=st[0].length*sc,sh=st.length*sc;if(sw+6>fw||sh+6>fh)continue;
+    for(let t=0;t<8;t++){const x=3+((R_()*(fw-sw-6))>>1<<1),y=3+((R_()*(fh-sh-6))>>1<<1);if(occ.some(([a,b,c,d])=>x<a+c+2&&x+sw+2>a&&y<b+d+2&&y+sh+2>b))continue;
+      occ.push([x,y,sw,sh]);if(!first)first=[x,y];
+      for(let yy=0;yy<sh;yy++)for(let xx=0;xx<sw;xx++){const ch=st[(yy/sc)|0][(xx/sc)|0];if(ch==='.')continue;const ny=yy+sc,nx=xx+sc,c2=ny<sh&&nx<sw?st[(ny/sc)|0][(nx/sc)|0]:'.';if(c2==='.'||ny>=sh||nx>=sw)setPx(fx+x+xx+sc,fy+y+yy+sc,M_ROOF,0)}
+      for(let yy=0;yy<sh;yy++)for(let xx=0;xx<sw;xx++){const ch=st[(yy/sc)|0][(xx/sc)|0];if(ch==='.')continue;setPx(fx+x+xx,fy+y+yy,ch==='L'?M_LAMP:ch==='R'?M_RED:M_ROOF,ch==='L'||ch==='R'?0:Math.max(0,+ch+dl))}
+      break}}
+  return first}
 // a building site behind a chain-link fence: bare dirt, then a dug foundation, then a steel frame
 function drawSite(b,fx,fy,fw,fh){fx=Math.round(fx);fy=Math.round(fy);fw=Math.round(fw);fh=Math.round(fh);const st=b.site,k=Math.max(4,Math.round(PPU*.3));
-  for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){let m=M_BANK,l=hsh((fx+x)>>1,((fy+y)>>1)+5)<.25?2:1;
+  for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){let m=M_BANK,l=hsh((fx+x)>>1,((fy+y)>>1)+5)<.1?2:1;
     if(x===0||y===0||x===fw-1||y===fh-1){m=M_CURB;l=(x+y)%4===0?4:1}
     else if(st===1&&x>2&&y>2&&x<fw-3&&y<fh-3){l=hsh(x,y)<.2?1:0;if((x-3)%k===0&&(y-3)%k===0){m=M_RAIL;l=3}}
     else if(st===2&&x>1&&y>1&&x<fw-2&&y<fh-2){m=M_CURB;l=2;const gx=(x-2)%k===0,gy=(y-2)%k===0;if(gx||gy){m=M_RAIL;l=gx&&gy?4:2}}
@@ -2304,19 +2316,16 @@ function buildLayers(){
   terrainC={key:tKey,MAT:MAT.slice(),LVL:LVL.slice(),tideQ,iceM}}
   // rooftops: light top-left edge, dark bottom-right edge, vents and warning lights
   const roofM=M(c=>{for(const b of blockVis)c.fillRect(b.x,b.y,b.w,b.h)});
-  for(let i=0;i<N;i++)if(roofM[i]){const x=i%W,y=i/W|0;const L_=x>0&&roofM[i-1],U=y>0&&roofM[i-W],R_=x<W-1&&roofM[i+1],D_=y<H-1&&roofM[i+W];MAT[i]=M_ROOF;LVL[i]=(!L_||!U)?3:(!R_||!D_)?1:2}
+  for(let i=0;i<N;i++)if(roofM[i]){const x=i%W,y=i/W|0;const L_=x>0&&roofM[i-1],U=y>0&&roofM[i-W],R_=x<W-1&&roofM[i+1],D_=y<H-1&&roofM[i+W];MAT[i]=M_ROOF;const L2=x>1&&roofM[i-2],U2=y>1&&roofM[i-2*W];LVL[i]=(!L_||!U)?3:(!R_||!D_)?1:(!L2||!U2)?1:2}
   {const sh=Math.max(2,Math.round(PPU*.14));for(let i=0;i<N;i++)if(roofM[i])for(let k=1;k<=sh;k++){const j=i+k*W+k;if(j<N&&!roofM[j]&&MAT[j]===M_GROUND)LVL[j]=0}}
   puffs=[];
   for(const b of blockVis){
     const[fx,fy]=toF(b.x,b.y),fw=b.w*PPU,fh=b.h*PPU,n=1+(b.s*3|0);
     if(b.site!=null&&b.site<3){drawSite(b,fx,fy,fw,fh);continue}
     if(roofStyle(b,fx,fy,fw,fh))continue;
-    for(let k=0;k<n;k++){const ax=fx+3+hsh(k,b.x*9)*(fw-7),ay=fy+3+hsh(b.y*9,k)*(fh-7);setPx(ax,ay,M_ROOF,4);setPx(ax+1,ay,M_ROOF,3);setPx(ax,ay+1,M_ROOF,3);setPx(ax+1,ay+1,M_ROOF,0)}
+    stampRoof(fx,fy,fw,fh,b.fill?['tank','door','ac','vent','sky']:['ac','vent','sky','fan','ac'],rng(Math.round(b.x*53+b.y*91)),b.fill?2:1+(b.s*3|0));
     if(b.s>.55&&!b.fill)setPx(fx+fw-3,fy+2,M_RED,0);
-    if(b.fill){const r_=Math.max(2,Math.round(PPU*.16));
-      // a water tank on some roofs, a lit stairwell door on a few
-      if(b.s<.35){const cx=Math.round(fx+fw*.7),cy=Math.round(fy+fh*.62);for(let y=-r_;y<=r_;y++)for(let x=-r_;x<=r_;x++){const d=Math.hypot(x,y);if(d<=r_+.2)setPx(cx+x,cy+y,M_ROOF,d>r_-.8?0:(x+y)<0?4:3)}}
-      if(b.s>.8){const dx=Math.round(fx+fw*.25),dy=Math.round(fy+fh-3);setPx(dx,dy,M_LAMP,0);setPx(dx+1,dy,M_LAMP,0)}
+    if(b.fill){
       if(b.s>.45&&b.s<.6)setPx(fx+2,fy+fh-3,M_RED,0)}
   }
   // roads
@@ -2660,6 +2669,41 @@ function carPix(col,truck,brake,tall){
   }
   sp=c;spriteCache.set(key,sp);return sp;
 }
+/* ---- cars: five body types drawn pixel by pixel at two sizes, turned to 16 headings ahead of time and set on whole pixels ---- */
+// R rear bumper, T trunk, B pickup bed, w rear window, r roof, W windscreen, H hood, F front
+const CARS={S:{h:6,types:[['R1','T2','w1','r3','W2','H2','F1'],['R1','w1','r3','W2','H3','F1'],['R1','T1','w1','r5','W2','H2','F1'],['R1','T2','w1','r2','W2','H3','F1'],['R1','B4','w1','r2','W2','H2','F1']]},
+  M:{h:8,types:[['R1','T3','w1','r5','W3','H3','F1'],['R1','T1','w1','r5','W3','H4','F1'],['R1','T1','w1','r7','W3','H3','F1'],['R1','T3','w1','r3','W3','H5','F1'],['R1','B6','w1','r3','W3','H3','F1']]}};
+// sedan, hatchback, wagon, coupe, pickup
+const CARMIX=[0,0,0,1,1,2,3,4];
+function carGrid(sz,ty){const D=CARS[sz],H=D.h,seg=D.types[ty],cols=[];
+  for(const sg of seg){const k=sg[0],n=+sg.slice(1);for(let j=0;j<n;j++){const col=[];for(let i=0;i<H;i++){let c;
+    if(i===0||i===H-1){c=(k==='R'||k==='F')?'.':k==='B'?'b':k==='W'||k==='w'?'b':'b'}
+    else{const lamp=i===1||i===H-2||(H>6&&(i===2||i===H-3));
+      c=k==='R'?(lamp?'t':'n'):k==='F'?(lamp?'w':'n'):k==='T'?'b':k==='B'?(j===0||j===n-1||i===1||i===H-2?'b':'k'):k==='w'?(i===1?'h':'g'):k==='r'?(i===1&&H>6?'q':'r'):k==='W'?(j+i<=n?'h':'g'):(H>6&&j===n-2&&(i===3||i===4)?'l':'b')}
+    col.push(c)}cols.push(col)}}
+  return{L:cols.length,H,at:(x,y)=>cols[x]?.[y]??'.'}}
+// scale2x twice: smooth diagonal edges before turning, so a turned car keeps clean lines
+function epx(get,w,h){const W=w*2,H=h*2,o=new Array(W*H);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const P=get(x,y),A=get(x,y-1),B=get(x+1,y),C=get(x-1,y),D_=get(x,y+1);
+  o[(2*y)*W+2*x]=C===A&&C!==D_&&A!==B?A:P;o[(2*y)*W+2*x+1]=A===B&&A!==C&&B!==D_?B:P;o[(2*y+1)*W+2*x]=D_===C&&D_!==B&&C!==A?C:P;o[(2*y+1)*W+2*x+1]=B===D_&&B!==A&&D_!==C?D_:P}
+  return{w:W,h:H,get:(x,y)=>x<0||y<0||x>=W||y>=H?'.':o[y*W+x]}}
+function carSpr(ty,col,brake,dir,emg){const L_=.56*PPU,sz=L_<14.5?'S':L_<21?'M':'S',s=L_>=21?2:1,key='cs'+sz+s+ty+col+brake+dir+rot;let sp=spriteCache.get(key);if(sp)return sp;
+  const g0=carGrid(sz,ty),e1=epx(g0.at,g0.L,g0.H),e2=epx(e1.get,e1.w,e1.h);
+  const pal={l:shade(col,.4),b:col,q:shade(col,.3),r:shade(col,.16),d:shade(col,-.38),n:shade(col,-.68),k:shade(col,-.55),g:'#10152c',h:'#3a4f86',t:brake?'#ff4050':'#9a1c2c',w:'#fff6d0'};
+  const a=dir/16*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a),R=Math.ceil(Math.hypot(g0.L,g0.H)*s/2)+2,N=R*2+1,c=mkC(N,N),x=c.getContext('2d'),im=x.createImageData(N,N),hit=new Uint8Array(N*N);
+  const put=(i,hex,al)=>{const v=parseInt(hex.slice(1),16);im.data[i*4]=v>>16;im.data[i*4+1]=(v>>8)&255;im.data[i*4+2]=v&255;im.data[i*4+3]=al};
+  const e3=epx(e2.get,e2.w,e2.h),CH=new Array(N*N).fill('.');
+  for(let y=0;y<N;y++)for(let xx=0;xx<N;xx++){const dx=(xx-R)/s,dy=(y-R)/s,u=dx*ca+dy*sa,v=-dx*sa+dy*ca,sx=Math.floor((u+g0.L/2)*8),sy=Math.floor((v+g0.H/2)*8);CH[y*N+xx]=e3.get(sx,sy)}
+  // light always comes from the top left of the screen, whichever way the car faces: the body's edge toward it is lit, the far edge is in shade
+  const up=[0,-1],lf=[-1,0],em=(x_,y_)=>x_<0||y_<0||x_>=N||y_>=N||CH[y_*N+x_]==='.',BODY={b:1,r:1,q:1};
+  const C2=CH.slice();for(let y=0;y<N;y++)for(let xx=0;xx<N;xx++){const ch=CH[y*N+xx];if(!BODY[ch])continue;
+    if(em(xx+up[0],y+up[1])||em(xx+lf[0],y+lf[1]))C2[y*N+xx]='l';else if(em(xx-up[0],y-up[1])||em(xx-lf[0],y-lf[1]))C2[y*N+xx]='d'}
+  for(let i=0;i<N*N;i++)if(C2[i]!=='.'){hit[i]=1;put(i,pal[C2[i]],255)}
+  // a small shadow down and to the right on screen, whichever way the map is turned
+  const so=Math.max(1,Math.round(PPU*.04)),ox_=so,oy_=so;
+  for(let y=0;y<N;y++)for(let xx=0;xx<N;xx++){const j=(y-oy_)*N+(xx-ox_);if(!hit[y*N+xx]&&y-oy_>=0&&xx-ox_>=0&&y-oy_<N&&xx-ox_<N&&hit[j])put(y*N+xx,'#030208',150)}
+  x.putImageData(im,0,0);c.R=R;c.s=s;c.len=g0.L;c.wid=g0.H;spriteCache.set(key,c);return c}
+const carType=c=>CARMIX[Math.floor(h3(c.id||0,77)*CARMIX.length)];
+const dir16=(ux,uy)=>((Math.round(Math.atan2(uy,ux)/(Math.PI*2)*16)%16)+16)%16;
 function carLights(list){
   for(const i of touched){DL[i]=0;DT[i]=0;DS[i]=0}touched=[];
   const r=1.45*PPU,rr=Math.ceil(r);
@@ -2698,6 +2742,16 @@ function drawCars(list){
     const[fx,fy]=toF(px-uy*lo,py+ux*lo);
     if(window.__rec)__rec(c,px-uy*lo,py+ux*lo,ux,uy,e);
     if(c.yaw){const ag=c.yaw*(.25+(c.stop||0)),ca=Math.cos(ag),sa=Math.sin(ag);[ux,uy]=[ux*ca-uy*sa,ux*sa+uy*ca]}
+    if(!c.emg&&!c.moto&&!c.bus&&!c.truck){const col=ends[c.dest]?.col||'#888',sp=carSpr(carType(c),col,c.stop>.5,dir16(ux,uy)),X=Math.round(fx),Y=Math.round(fy);
+      if(following&&!follow&&c.pos<1)follow=c;if(c===follow)followXY=[px,py,c];
+      G.setTransform(...FM);G.drawImage(sp,X-sp.R,Y-sp.R);
+      if(c.tsE!==e&&!(c.vis>0)){c.tsE=null;c.turn=0}
+      if(c.tsE!==e&&e.len-c.pos<1.5){const to=other(e,from);c.turn=0;
+        if(!to.gate&&to!==ends[c.dest]?.m&&to.adj.length>=3){const ne=pick(to,c.dest,e,0);
+          if(ne){const u1=at(e,from,e.len),u2=at(ne,to,Math.min(.6,ne.len)),dt_=u1[2]*u2[2]+u1[3]*u2[3];c.turn=dt_<.8?Math.sign(u1[2]*u2[3]-u1[3]*u2[2]):0}}c.tsE=e}
+      if(c.turn&&((performance.now()/1000+(c.id%7)*.11)%.7)<.36){const hl=(sp.len/2-.5)*sp.s,hw=(sp.wid/2-.5)*sp.s*c.turn;G.fillStyle='#ffb43c';
+        for(const f of[1,-1])G.fillRect(Math.round(X+ux*hl*f-uy*hw),Math.round(Y+uy*hl*f+ux*hw),sp.s,sp.s)}
+      continue}
     const sp=c.emg?ambPix((performance.now()/140|0)%2):c.moto?motoPix(ends[c.dest]?.col||'#888',c.stop>.5):c.bus?busPix(ends[c.dest]?.col||'#888',c.stop>.5||c.dw>0&&!c.bsd):carPix(ends[c.dest]?.col||'#888',c.truck,c.stop>.5,c.tall);
     const L=(c.truck?.98:c.bus?1.12:c.emg?.62:c.moto?.46:.56)*PPU,W=L*sp.height/sp.width;
     if(following&&!follow&&c.pos<1&&!c.truck&&!c.bus)follow=c;if(c===follow)followXY=[px,py,c];
@@ -3085,7 +3139,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='125';
+const BUILD='127';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
