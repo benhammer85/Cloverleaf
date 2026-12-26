@@ -3640,7 +3640,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='161';
+const BUILD='162';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -3750,17 +3750,25 @@ function cityLayout(){
     if(row.C!=null){const rv=cityRiv(LEVELS[row.C])[0],rx=(rv.A.x+rv.B.x)/2;cM=put(row.C,-rx);cM.riv=rv;lEdge=cM.x-CG;rEdge=cM.x+cM.w+CG}
     const left=[];for(const i of[...row.L].reverse()){const d=dim(i),m=put(i,lEdge-d.w);left.unshift(m);lEdge=m.x-CG}
     const right=[];for(const i of row.R||[]){const m=put(i,rEdge);right.push(m);rEdge=m.x+m.w+CG}
+    for(const m of left)m.side='L';for(const m of right)m.side='R';if(cM)cM.side='C';
     rows.push({ms:left.concat(cM?[cM]:[],right),h,C:cM,lEnd:left.length?left[left.length-1]:null,rStart:right.length&&!cM?right[0]:null,min:lEdge+CG,max:rEdge-CG})}
   const minX=Math.min(...rows.map(r=>r.min)),maxX=Math.max(...rows.map(r=>r.max)),sx=CG-minX,W=maxX+sx+CG,XR=sx;
-  let y=CG;const conns=[],stubs=[];
-  for(const r of rows){r.y=y;for(const m of r.ms){m.x+=sx}
+  // the two banks stack their neighborhoods separately, so blocks on one side don't line up with the other.
+  // They meet again only at the districts that span the river
+  let curL=CG,curR=CG+4.5,flip=0;const conns=[],stubs=[];
+  for(const r of rows){for(const m of r.ms){m.x+=sx}
+    const Ls=r.ms.filter(m=>m.side==='L'),Rs=r.ms.filter(m=>m.side==='R'),hL=Ls.length?Math.max(...Ls.map(m=>m.h)):0,hR=Rs.length?Math.max(...Rs.map(m=>m.h)):0;
+    if(r.C){const y0=Math.max(curL,curR);r.yL=r.yR=y0;r.hL=r.hR=r.h}else{r.yL=curL;r.yR=curR;r.hL=hL;r.hR=hR}
+    r.y=Math.min(r.yL,r.yR);
+    const band=m=>r.C?[r.yL,r.h]:m.side==='R'?[r.yR,r.hR]:[r.yL,r.hL];
     // each district slides up or down so its exits meet the one before it
-    r.ms.forEach((m,k)=>{const slack=r.h-m.h;let dy=Math.round(slack/2);
-      if(k){const p=r.ms[k-1],E=p.g.filter(g=>g.ox>0),Wg=m.g.filter(g=>g.ox<0);let best=null;
+    r.ms.forEach((m,k)=>{const[y0,hh]=band(m),slack=hh-m.h;let dy=Math.round(slack/2);
+      const p=k?r.ms[k-1]:null;if(p&&band(p)[0]===y0){const E=p.g.filter(g=>g.ox>0),Wg=m.g.filter(g=>g.ox<0);let best=null;
         for(const e of E)for(const w of Wg){const c=p.dy+e.ly-w.ly;if(c<-.01||c>slack+.01)continue;const n=E.filter(e2=>Wg.some(w2=>Math.abs(p.dy+e2.ly-(c+w2.ly))<.3)).length,sc=n*10-Math.abs(c-slack/2)*.1;if(!best||sc>best.sc)best={c,sc}}
         if(best)dy=best.c}
-      m.dy=dy;m.y=y+dy;D.push(m)});
-    y+=r.h+CG}
+      m.dy=dy;m.y=y0+dy;D.push(m)});
+    if(r.C){curL=curR=r.yL+r.h+CG;if(flip)curL+=4.5;else curR+=4.5;flip=!flip}else{curL=r.yL+r.hL+CG;curR=r.yR+r.hR+CG}}
+  const y=Math.max(curL,curR);
   const H=y,G=m=>m.g.map(g=>({...g,x:m.x+g.lx,y:m.y+g.ly,m}));
   // exits that face each other across a gap join directly; the rest run out to the nearest street
   const used=new Set(),pair=(A,B,tol,ax)=>{const P=[];for(const a of A)for(const b of B){const d=Math.abs(ax?a.x-b.x:a.y-b.y);if(d<=tol)P.push([d,a,b])}P.sort((p,q)=>p[0]-q[0]);
@@ -3768,7 +3776,9 @@ function cityLayout(){
   rows.forEach((r,k)=>{for(let j=1;j<r.ms.length;j++)pair(G(r.ms[j-1]).filter(g=>g.ox>0),G(r.ms[j]).filter(g=>g.ox<0),2.6,0);
     if(rows[k+1])pair(r.ms.flatMap(G).filter(g=>g.oy>0),rows[k+1].ms.flatMap(G).filter(g=>g.oy<0),2.6,1)});
   // no street boxes round the districts: gently curving avenues between the neighborhoods, and side streets only where an exit needs one
-  const streets=[],bY=(k,x)=>(k<rows.length?rows[k].y:H)-CG/2+.42*Math.sin(x*.31+k*1.7)+.2*Math.sin(x*.83+k*2.9);
+  const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t),endL=Math.max(...rows.map(r=>r.yL+(r.C?r.h:r.hL)))+CG,endR=Math.max(...rows.map(r=>r.yR+(r.C?r.h:r.hR)))+CG;
+  // an avenue on a staggered row crosses the river on a slant to meet its other half
+  const streets=[],bY=(k,x)=>{const yl=(k<rows.length?rows[k].yL:endL)-CG/2,yr=(k<rows.length?rows[k].yR:endR)-CG/2,t=sm((x-(XR-RG/2+.3))/(RG-.6));return yl+(yr-yl)*t+.42*Math.sin(x*.31+k*1.7)+.2*Math.sin(x*.83+k*2.9)};
   rows.forEach((r,k)=>{for(const m of r.ms)for(const g of G(m)){if(used.has(g))continue;
     if(g.oy){const kk=g.oy<0?k:k+1,p=[[g.x,g.y]];for(let t=1;t<=6;t++){const yy=g.y+(bY(kk,g.x)-g.y)*t/6;p.push([g.x,yy])}stubs.push({p,w:.8});continue}
     // a side exit steps out into the gap, then turns for the nearer avenue
@@ -3785,11 +3795,17 @@ function cityLayout(){
   const water=[];const piece=(a,b,wa,wb)=>{const p=[];for(let t=0;t<=1.001;t+=.04){const u=1-t,dy=(b[1]-a[1])*.5,x=u*u*u*a[0]+3*u*u*t*a[0]+3*u*t*t*b[0]+t*t*t*b[0],yy=u*u*u*a[1]+3*u*u*t*(a[1]+dy)+3*u*t*t*(b[1]-dy)+t*t*t*b[1];p.push([x,yy,wa+(wb-wa)*t])}water.push(p)};
   let prev=[XR,0,2.2];
   for(const r of rows){if(r.C){const m=r.C,rv=m.riv,T=rv.A.s==='N'?rv.A:rv.B,B=rv.A.s==='N'?rv.B:rv.A;piece(prev,[m.x+T.x,m.y],prev[2],rv.w);prev=[m.x+B.x,m.y+m.h,rv.w]}
-    else{const mid=[XR+.6*Math.sin(r.y),r.y+r.h/2];piece(prev,mid,prev[2],2.2);prev=[mid[0],mid[1],2.2]}}
+    else{const mid=[XR+.6*Math.sin(r.y),(r.yL+r.hL/2+r.yR+r.hR/2)/2];piece(prev,mid,prev[2],2.2);prev=[mid[0],mid[1],2.2]}}
   piece(prev,[XR,H],prev[2],2.2);
   for(const m of D){if(m.i===rows.find(r=>r.C===m)?.C?.i)continue;for(const rv of cityRiv(LEVELS[m.i]))for(const q of[rv.A,rv.B]){const x=m.x+q.x,y=m.y+q.y;
     if(q.s==='E'&&x<XR)water.push([[x,y,rv.w],[x+.8,y,rv.w],[XR,y+.6,rv.w]]);else if(q.s==='W'){const p=[[x,y,rv.w]];for(let xx=x-1;xx>-.5;xx-=1)p.push([xx,y+.5*Math.sin(xx*.7),rv.w]);water.push(p)}}}
-  return{D,rows,streets,stubs,water,W,H,XR}}
+  // two elevated expressways sweep across the whole city on the diagonal, over the districts like the stacks in the jobs
+  const bz=(a,b,c_,d)=>{const p=[];for(let t=0;t<=1.0001;t+=.01){const u=1-t;p.push([u*u*u*a[0]+3*u*u*t*b[0]+3*u*t*t*c_[0]+t*t*t*d[0],u*u*u*a[1]+3*u*u*t*b[1]+3*u*t*t*c_[1]+t*t*t*d[1]])}return p};
+  // try a handful of sweeps and keep the pair that crosses the fewest districts, and whose crossing lands on open city
+  const inDist=([x,y])=>D.some(m=>x>m.x-.3&&x<m.x+m.w+.3&&y>m.y-.3&&y<m.y+m.h+.3),Rx=rng(808);let xway=null,bestS=1e9;
+  for(let k=0;k<160;k++){const j=()=>(Rx()-.5)*.24,A=bz([-1,H*(.08+j()/2)],[W*(.38+j()),H*(.02+j()/2)],[W*(.5+j()),H*(.98+j()/2)],[W+1,H*(.9+j()/2)]),B=bz([W*(.06+j()/2),H+1],[W*(.22+j()),H*(.42+j())],[W*(.72+j()),H*(.6+j())],[W*(.94+j()/2),-1]);
+    let sc=A.filter(inDist).length+B.filter(inDist).length,X=null,dm=1e9;for(const a of A)for(const b of B){const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d<dm){dm=d;X=a}}if(X&&inDist(X))sc+=60;if(sc<bestS){bestS=sc;xway=[A,B]}}
+  return{D,rows,streets,stubs,water,W,H,XR,xway}}
 // colors: [lit, dark]
 const CC={ground:['#171323','#0e0c15'],ground2:['#1a1628','#100e18'],snow:['#3a4460','#1b1f2c'],sand:['#2e241f','#16110f'],water:['#16295a','#0f1c40'],rip:['#24448a','#16285a'],bank:['#0c1634','#080f24'],
   road:['#2b2640','#1d1a2a'],line:['#c99a3a','#3e3628'],deck:['#4e4870','#2c2840'],tun:['#6a5c96','#3a3456'],rail:['#6e6a88','#3a3650'],tie:['#3a3456','#221e32'],rock:['#2a2440','#17141f'],park:['#1c3a30','#0f1f1a'],
@@ -3820,9 +3836,9 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
   M.rail=mask(()=>{for(const m of L.D)inD(m,L_=>{for(const r of L_.rails||[])line(catmull(r.p,12),.34)})});
   M.road=mask(()=>{glob(()=>{for(const s of L.streets)line(s.p,s.w);for(const s of L.stubs)if(!s.conn)line(s.p,s.w)});U();for(const s of L.stubs)if(s.conn)line(s.p,s.w);
     for(const m of L.D)inD(m,(L_,rec)=>{gates(L_,.42);net(rec,L_,f=>!f);if(L_.mway){const G=levelGates(L_);for(const[i,j]of L_.mway)if(G[i]&&G[j])line([[G[i].bx,G[i].by],[G[j].bx,G[j].by]],.9)}})});
-  M.line=mask(()=>{glob(()=>{for(const s of L.streets)line(s.p,.14)})});
+  M.line=mask(()=>{glob(()=>{for(const s of L.streets)line(s.p,.14)});U();for(const p of L.xway)line(p,.14)});
   M.tun=mask(()=>{for(const m of L.D)inD(m,(L_,rec)=>{c.setLineDash([.3,.3]);net(rec,L_,f=>f===2);c.setLineDash([])})});
-  M.deck=mask(()=>{for(const m of L.D)inD(m,(L_,rec)=>net(rec,L_,f=>f===1))});
+  M.deck=mask(()=>{for(const m of L.D)inD(m,(L_,rec)=>net(rec,L_,f=>f===1));U();for(const p of L.xway)line(p,1.1)});
   // district of each pixel
   const dist=new Int16Array(N).fill(-1);for(const m of L.D){const x0=Math.floor(m.x*CPU),y0=Math.floor(m.y*CPU),x1=Math.ceil((m.x+m.w)*CPU),y1=Math.ceil((m.y+m.h)*CPU);for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)dist[y*Wp+x]=m.i}
   const R=rng(5150),litF=ndone/LEVELS.length;
@@ -3849,10 +3865,10 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
     else k=['','','road','deck','rail','rock','park','ice','lot','','tun'][m];
     B[i]=col[k][lt];
     if(m===4&&(x+y)%3===0)B[i]=col.tie[lt];
-    if(m===2&&M.line[i]&&((x+y)>>1)%3===0)B[i]=col.line[lt];
+    if((m===2||m===3)&&M.line[i]&&((x+y)>>1)%3===0)B[i]=col.line[lt];
     if(m===6&&hsh(x,y)<.18)B[i]=lt?0xff1a3426:0xff2a5a40}
   // a shadow under each deck, and railings where a road crosses water
-  for(let i=Wp+1;i<N-Wp-1;i++){if(MAT[i]===3&&MAT[i+Wp+1]!==3&&MAT[i+Wp+1]!==2)B[i+Wp+1]=0xff0a0810;if(MAT[i]===2&&[1,-1,Wp,-Wp].some(o=>MAT[i+o]===1))B[i]=col.par[litAt(i)?0:1]}
+  for(let i=Wp+1;i<N-Wp-1;i++){if(MAT[i]===2&&[1,-1,Wp,-Wp].some(o=>MAT[i+o]===1))B[i]=col.par[litAt(i)?0:1]}
   // buildings fill open ground: dense where the job has a downtown, sparse elsewhere
   const roofL=['#2c2644','#332b4e','#262040','#3a3050'].map(hexA),roofD=['#17141f','#1a1724','#15121c'].map(hexA),snowL=hexA('#c2cee2'),snowD=hexA('#3e465e'),sandL=hexA('#4a3a30'),sandD=hexA('#221a15'),edgeL=hexA('#1a1428'),edgeD=hexA('#0c0a12'),winC=['#ffc457','#7fd8ff','#ff5ca8','#ffe2a8'].map(hexA),dimW=hexA('#3a3450');
   const free=(x,y,w,h)=>{for(let j=-1;j<=h;j++)for(let i=-1;i<=w;i++){const X=x+i,Y=y+j;if(X<0||Y<0||X>=Wp||Y>=Hp)return false;const q=Y*Wp+X;if(MAT[q]!==0)return false}return true};
@@ -3860,6 +3876,9 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
     const Lv=styleAt(q),lt=litAt(q);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const p=(y+j)*Wp+x+i,edge=!i||!j||i===w-1||j===h-1;MAT[p]=9;
       B[p]=edge?(lt?edgeL:edgeD):Lv?.winter?(lt?snowL:snowD):Lv?.desert?(lt?sandL:sandD):(lt?roofL[(x*3+y)%4]:roofD[(x+y)%3]);
       if(!edge&&!Lv?.winter&&(lt?R()<.13:R()<.01))B[p]=lt?winC[(R()*4)|0]:dimW}}
+  // decks stand up off the ground: a shadow down and to the right, and a light railing along each edge
+  for(let i=2*Wp+2;i<N-2*Wp-2;i++){if(MAT[i]!==3)continue;for(const o of[Wp+1,2*Wp+2]){const q=i+o;if(MAT[q]!==3)B[q]=(B[q]&0xff000000)|((B[q]&0xfefefe)>>1&0x7f7f7f)}
+    if([1,-1,Wp,-Wp].some(o=>MAT[i+o]!==3))B[i]=litAt(i)?hexA('#7a74a0'):hexA('#3e3a58')}
   // cranes on the dark districts' empty lots
   const cranes=[];for(const m of L.D){if(done(m.i))continue;for(let k=0;k<2;k++){const x=Math.round((m.x+1+R()*(m.w-4))*CPU),y=Math.round((m.y+1+R()*(m.h-3))*CPU);if(MAT[y*Wp+x]!==0)continue;
     for(let i=0;i<12;i++)B[y*Wp+x+i]=hexA('#6a5a2a');for(let j=0;j<6;j++)B[(y+j)*Wp+x+3]=hexA('#6a5a2a');cranes.push([x+11,y+1])}}
@@ -3867,7 +3886,7 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
   // light: lamps along lit roads, neon on the signed roofs, a soft glow over the lit blocks
   const G2=2,gl=mkC(Wp*G2,Hp*G2),g=gl.getContext('2d');g.globalCompositeOperation='lighter';
   const glow=(x,y,r,cl,a)=>{const gr=g.createRadialGradient(x*G2,y*G2,0,x*G2,y*G2,r*G2);gr.addColorStop(0,cl);gr.addColorStop(1,'rgba(0,0,0,0)');g.globalAlpha=a;g.fillStyle=gr;g.fillRect((x-r)*G2,(y-r)*G2,2*r*G2,2*r*G2)};
-  const lamp=[];for(let y=2;y<Hp-2;y+=10)for(let x=2;x<Wp-2;x+=10){let q=-1;for(let k=0;k<10&&q<0;k++){const i=(y+((k*7)%10))*Wp+x+((k*3)%10);if(MAT[i]===2&&litAt(i))q=i}if(q>=0)lamp.push(q)}
+  const lamp=[];for(let y=2;y<Hp-2;y+=10)for(let x=2;x<Wp-2;x+=10){let q=-1;for(let k=0;k<10&&q<0;k++){const i=(y+((k*7)%10))*Wp+x+((k*3)%10);if((MAT[i]===2||MAT[i]===3)&&litAt(i))q=i}if(q>=0)lamp.push(q)}
   for(const q of lamp){const x=q%Wp,y=(q/Wp)|0;glow(x+.5,y+.5,dawn?3:5,'#ffb050',dawn?.1:.22);base.getContext('2d').fillStyle='#e8c070';base.getContext('2d').fillRect(x,y,1,1)}
   const NEON={amber:'#ffc457',pink:'#ff5ca8',cyan:'#45e8ff',green:'#7dff6a'},bc=base.getContext('2d');
   for(const m of L.D){if(!done(m.i))continue;for(const dc of LEVELS[m.i].deco||[]){if(dc[0]!=='roof'||!dc[5])continue;const cl=NEON[dc[6]]||NEON.amber,x=Math.round((m.x+dc[1]-m.fx)*CPU),y=Math.round((m.y+dc[2]-m.fy)*CPU),w=Math.max(6,Math.round(dc[3]*CPU)),h=4;
@@ -3876,7 +3895,7 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
   for(let i=0;i<N;i+=7){if(MAT[i]!==1||!litAt(i))continue;const x=i%Wp,y=(i/Wp)|0;if(hsh(x,y)<.5)continue;bc.fillStyle=hsh(y,x)<.5?'rgba(255,92,168,.45)':'rgba(69,232,255,.4)';bc.fillRect(x,y,1,2)}
   // car routes for the animation: every street and exit road, and the roads the player built in lit districts
   const routes=[];const toPx=p=>p.map(([x,y])=>[x*CPU,y*CPU]);
-  for(const s of L.streets.concat(L.stubs))routes.push({p:toPx(s.p),lit:true});
+  for(const s of L.streets.concat(L.stubs))routes.push({p:toPx(s.p),lit:true});for(const p of L.xway)routes.push({p:toPx(p),lit:true});
   for(const m of L.D){const rec=store.tiles[m.i];if(!done(m.i)||!rec?.net?.E)continue;for(const[,,f,P]of rec.net.E){if(f===2)continue;const p=[];for(let k=0;k<P.length;k+=2){const x=m.x+P[k]-m.fx,y=m.y+P[k+1]-m.fy;if(x>=m.x&&x<=m.x+m.w&&y>=m.y&&y<=m.y+m.h)p.push([x*CPU,y*CPU])}if(p.length>1)routes.push({p,lit:true})}}
   for(const r of routes){let s=0;r.cum=[0];for(let k=1;k<r.p.length;k++){s+=Math.hypot(r.p[k][0]-r.p[k-1][0],r.p[k][1]-r.p[k-1][1]);r.cum.push(s)}r.len=s}
   return{base,gl,G2,Wp,Hp,routes:routes.filter(r=>r.len>4),cranes,dawn,litAt,MAT}}
