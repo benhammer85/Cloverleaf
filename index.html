@@ -338,7 +338,7 @@ const LEVELS=[
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:290,goal:80,R:3.0,rail:{every:6},
   target:{a:180,c:1.5}},
  {name:'The Piers',mood:'harbor',deco:[['lot',.9,.9,2.2,1.2],['tower',22.9,12.9]],twist:'Roads over water cost triple.',
-  towns:[[7.4,4.1,'Gull'],[16.9,4.3,'Kelp'],[16.9,10.5,'Reef'],[7.3,10.4,'Shell']],gates:[['W',7.3,6],['E',7.3,6]],
+  towns:[[7.4,4.1,'Pier 2'],[16.9,4.3,'Pier 4'],[16.9,10.5,'Pier 3'],[7.3,10.4,'Pier 1']],gates:[['W',7.3,6],['E',7.3,6]],
   lakes:[[12,7.2,9.6,6.2]],islands:[[7.4,4.2,1.6],[16.9,4.35,1.6],[16.9,10.4,1.6],[7.3,10.3,1.6],[12,7.4,1.9,'pier']],
   routes:[[4,5],[5,4],[0,2],[2,0],[1,3],[3,1]],fly:1,tun:false,budget:330,goal:90,R:2.4,
   target:{a:300,c:1.7}},
@@ -527,7 +527,7 @@ function endlessOver(en,why0){
   state='fail';paused=true;setTimeout(()=>sfx.fail(),460);cv.classList.remove('shake');void cv.offsetWidth;cv.classList.add('shake');
   const{b,nb}=keepBest();
   setHead('Gridlock','#ff3b30');$('endstars').innerHTML='';
-  $('endp').innerHTML=`<p>${why0||`Backed up ${en.kind==='town'?'in '+en.name:'at '+exitName(en,'a')}.`}</p><div class="scores"><div class="score ok"><span>Trips</span><b>${delivered}</b><small>${nb?'<span class="nb">new best</span>':`best ${b.cars}`}</small><i></i></div><div class="score"><span>Lasted</span><b>${Math.round(t)} min</b><small>${pairList.length} routes</small><i></i></div></div>`;
+  $('endp').innerHTML=`<p>${why0||`Backed up ${en.kind==='town'?'at '+en.name:'at '+exitName(en,'a')}.`}</p><div class="scores"><div class="score ok"><span>Trips</span><b>${delivered}</b><small>${nb?'<span class="nb">new best</span>':`best ${b.cars}`}</small><i></i></div><div class="score"><span>Lasted</span><b>${Math.round(t)} min</b><small>${pairList.length} routes</small><i></i></div></div>`;
   const sk=T.daily?streakUp():0;
   if(T.daily)$('endp').innerHTML+=`<p class="lost" style="color:var(--dim)">${sk>1?`${sk} days in a row`:'New city tomorrow'}</p>`;
   failHint=null;$('endrow').innerHTML=`<button class="pri" id="enew">${T.daily?'Try again':'New city'}</button>${T.daily?'<button id="eshare">Copy result</button>':''}<button id="emap">Jobs</button>`;
@@ -2972,7 +2972,7 @@ function drawTown(c,en){
   c.fillStyle=edge;const step=Math.max(4,B>>2);for(let i=x+1;i<x+B-1;i+=step)c.fillRect(i,y+B+t,t+1,t+1);
   c.fillStyle=en.col;for(const[i,j]of[[x,y],[x+B-t,y],[x,y+B-t],[x+B-t,y+B-t]])c.fillRect(i,j,t,t);
   const word=(en.name||'').toUpperCase(),w=tinyW(word),X=Math.round(fx-w/2);
-  const opts=[y-9,y+B+t+3];let Y=opts.find(v=>v>1&&v<Oh-8&&!clash([X-2,v-2,w+4,9]))??opts[0];
+  const ring=Math.ceil(.85*OPU+4),opts=[fy-ring-9,fy+ring+4];let Y=opts.find(v=>v>1&&v<Oh-8&&!clash([X-2,v-2,w+4,9]))??opts[0];
   if(word){tiny(c,word,X,Y+1,shade(en.col,-.45));tiny(c,word,X,Y,en.col);taken.push([X-2,Y-2,w+4,9]);signList.push({x:X,y:Y,w,word,col:en.col})}
   en.box=[x-1,y-1,B+2,B+2];en.qy=Y>fy?Y+9:y+B+t+3;taken.push([x-2,y-2,B+4,B+4+t]);
 }
@@ -3712,7 +3712,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='175';
+const BUILD='176';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
