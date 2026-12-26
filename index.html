@@ -713,10 +713,10 @@ function splitAt(e,k,u){
   else for(const c of e.B){if(c.pos<e2.len)e2.B.push(c);else{c.pos-=e2.len;e1.B.push(c)}}
   return n;
 }
-function nearestOnEdges(x,y,maxd,groundOnly){
+function nearestOnEdges(x,y,maxd,groundOnly,only){
   let best=null;
   for(const e of edges){
-    if(e.stub||(groundOnly&&e.f))continue;const[x0,y0,x1,y1]=e.bb;if(x<x0-maxd||x>x1+maxd||y<y0-maxd||y>y1+maxd)continue;
+    if(e.stub||(groundOnly&&e.f)||only&&!only(e))continue;const[x0,y0,x1,y1]=e.bb;if(x<x0-maxd||x>x1+maxd||y<y0-maxd||y>y1+maxd)continue;
     const P=e.pts;
     for(let k=0;k<P.length/2-1;k++){
       const ax=P[2*k],ay=P[2*k+1],dx=P[2*k+2]-ax,dy=P[2*k+3]-ay,l=dx*dx+dy*dy||1e-9;
@@ -1036,7 +1036,9 @@ function findSnap(x,y){
   if(best)return best;
   bd=Infinity;
   for(const n of nodes){if(n.src||n.sink)continue;const d=Math.hypot(n.x-x,n.y-y),lim=n.round?n.round+.5:looseEnd(n)?1.2:.8;if(d<lim&&d-(n.round||0)<bd){bd=d-(n.round||0);best={n}}}
-  const h=nearestOnEdges(x,y,.6,true);
+  let h=nearestOnEdges(x,y,.6,true);
+  // a wide road is wider: a road ending anywhere on its pavement joins it, unless it ends right on a narrower road
+  {const hw=nearestOnEdges(x,y,1.1,true,e=>e.wide);if(hw&&(!h||!h.e.wide&&h.d>.3))h=hw}
   /* a road ending right on another road joins that road, not a corner or ramp foot a little way off */
   if(best&&!(!best.n.round&&h&&bd>.45&&h.d+.3<bd))return best;
   return h?{x:h.e.pts[2*h.k]+(h.e.pts[2*h.k+2]-h.e.pts[2*h.k])*h.u,y:h.e.pts[2*h.k+1]+(h.e.pts[2*h.k+3]-h.e.pts[2*h.k+1])*h.u}:null;
@@ -1142,6 +1144,8 @@ function makeRing(L){
   if(S.rules?.noRing){toast('No roundabouts here');return}
   const{P}=L,flat=P.flat(),an=analyze(flat,0),R_=S.rules||{};
   for(const en of ends)if([en.n,en.ia||en.n].some(n=>inPoly(n.x,n.y,P))){toast('Keep exits outside the loop');return}
+  // the old street is part of the job: a loop may cross it but not swallow it
+  for(const e of edges)if(e.old){let k=0;for(let i=0;i<e.pts.length;i+=2)if(inPoly(e.pts[i],e.pts[i+1],P))k++;if(k*2>e.pts.length/2){toast('Keep the old street outside the loop');return}}
   {const an_=analyze(P.flat(),0);if(crossings(P.flat(),an_,e=>e.stub&&!e.ferry).length){toast('Start or end at the arrows');return}if(crossings(P.flat(),an_,e=>e.ferry).length){toast('Can\'t cross the ferry lane');return}}
   if(R_.box){const[a,b,c,d]=R_.box;for(const[x,y]of P)if(x<a-.05||x>c+.05||y<b-.05||y>d+.05){toast('Build inside the box');return}}
   for(const[x,y]of P){if(inRock(x,y,-.15)){toast('Roundabouts can\'t cross tracks');return}if(inPark(x,y)){toast('No roads in parks');return}}
@@ -3701,7 +3705,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='171';
+const BUILD='172';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
