@@ -293,13 +293,13 @@ const LEVELS=[
   routes:[[0,1],[1,0],[2,3],[3,2],[0,2],[2,0],[1,3],[3,1]],fly:0,tun:false,budget:160,goal:80,R:2.8,
   target:{a:65,c:2.1}},
  {name:'Four Corners',mood:'night',deco:[['roof',4.6,2,2,1.3,'TAXI','amber'],['lot',16.6,10.6,2.6,1.3],['tower',18.9,2.7]],twist:'',cap:'Every exit to every other.',
-  towns:[],gates:[['W',7,1],['E',7,2],['N',12,3],['S',12,4]],frame:[4,1.5,20,12.5],uniq:1,
+  towns:[],gates:[['W',7,1],['E',7,2],['N',12,3],['S',12,4]],frame:[6,.5,18,13.5],uniq:1,
   routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2]],fly:1,tun:false,budget:260,goal:80,R:1.6,
   target:{a:90,c:1.95}},
  {name:'Main Drag',mood:'sodium',deco:[['roof',10.6,1.9,2.8,1.2,'FACTORY','amber'],['lot',4.6,10.9,2.6,1.3],['tower',18.9,11.4]],twist:'',cap:'One heavy flow and two light ones.',
-  towns:[],gates:[['W',7,1,2.6],['E',7,1,2.6],['N',8,2,.55],['S',16,2,.55],['N',16,3,.55],['S',8,3,.55]],frame:[4,1.5,20,12.5],
+  towns:[],gates:[['W',7,1,2.6],['E',7,1,2.6],['N',7,2,.55],['S',17,2,.55],['N',17,3,.55],['S',7,3,.55]],frame:[0,3,24,11],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:240,goal:90,R:2.6,
-  target:{a:140,c:1.3}},
+  target:{a:160,c:1.3}},
  {name:'Swap Sides',fin:1,mood:'neon',deco:[['roof',.6,.6,2.4,1.4,'HOTEL','pink'],['lot',20.8,12.1,2.6,1.3],['tower',22.9,1.1]],twist:'',cap:'Two streams that have to swap sides.',
   towns:[],gates:[['W',4,1],['W',10,9],['E',4,9],['E',10,1],['N',12,12],['S',12,12]],
   routes:[[0,3],[3,0],[1,2],[2,1],[4,5],[5,4]],fly:2,tun:false,budget:300,goal:90,R:2.4,
@@ -352,7 +352,7 @@ const LEVELS=[
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],freight:[4,5],tall:1,fly:1,tun:true,budget:320,goal:90,R:2.8,
   target:{a:260,c:1.4}},
  {name:'Siren',mood:'night',deco:[['roof',13.3,1.9,3,1.3,'HOSPITAL','pink'],['lot',5,10.9,2.6,1.3]],twist:'Ambulances can\'t wait long. Keep them moving.',cap:'Ambulances heading to the hospital.',
-  towns:[],gates:[['W',5,2],['E',5,2],['W',9.5,4],['E',9.5,4],['N',12,6],['S',12,6]],frame:[4,1.5,20,12.5],
+  towns:[],gates:[['W',4.5,2],['E',4.5,2],['W',9.5,4],['E',9.5,4],['N',12,6],['S',12,6]],frame:[7,0,17,14],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],emg:{every:9,from:[4,5],first:5},fly:1,tun:true,budget:260,goal:90,R:3.5,
   target:{a:130,c:1.3}},
  {name:'Game Night',fin:1,mood:'neon',deco:[['roof',16.8,1.9,2.8,1.3,'HOSPITAL','pink'],['lot',4.6,10.9,2.6,1.3]],twist:'Fans arrive together and leave together.',cap:'A full stadium, and ambulances.',
@@ -397,9 +397,9 @@ const LEVELS=[
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:260,goal:80,R:2.75,
   target:{a:150,c:1.6}},
  {name:'Black Ice',mood:'cold',deco:[['roof',.8,.8,2.4,1.2,'SKATES','cyan'],['lot',20.6,12,2.6,1.3]],twist:'Ice roads are cheap, but drivers leave extra room.',cap:'A frozen lake with roads across it.',
-  towns:[],gates:[['W',7,2,1.7],['E',7,2,1.7],['N',8,4,.9],['S',16,4,.9],['N',16,6,1.1],['S',8,6,1.1]],ice:[[12,7,6.2,3.4]],
+  towns:[],gates:[['W',8.5,2,1.7],['E',8.5,2,1.7],['N',10,4,.9],['S',20,4,.9],['N',20,6,1.1],['S',10,6,1.1]],frame:[0,0,30,17],ice:[[15,8.5,8.4,4.3]],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],freight:[4,5],fly:1,tun:true,budget:300,goal:90,R:2.6,
-  target:{a:200,c:1.2}},
+  target:{a:240,c:1.25}},
  {name:'Demolition',fin:1,mood:'dust',deco:[['roof',4.8,10.8,2,1.2,'SCRAP','pink'],['depot',16.4,10.9,2.6,1.2]],twist:'Dust storms bury roads out in the open. Tunnels and the dotted strips beside the rail lines stay clear. Tap the sweeper yard to buy trucks that dig roads out.',cap:'A demolition site, rail lines and dust.',
   towns:[],gates:[['W',7.1,2,1.7],['E',7.1,2,1.7],['N',8,4],['S',8,4],['N',16,4],['S',16,4]],frame:[4,1.5,20,12.5],
   rocks:[[3,4.1,11,5.5],[13,4.1,21,5.5]],storm:{every:26,first:14,speed:3.6,w:1.4,linger:14},
@@ -3584,7 +3584,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='148';
+const BUILD='149';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
