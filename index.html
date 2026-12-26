@@ -930,8 +930,10 @@ function loopOf(raw){
   for(let r=0;r<2;r++){const m=P.length-1;P=P.slice(0,m).map((p,i)=>{const a=P[(i-1+m)%m],b=P[(i+1)%m];return[(a[0]+2*p[0]+b[0])/4,(a[1]+2*p[1]+b[1])/4]});P.push(P[0].slice())}
   // traffic circles the way the loop was drawn
   let cx=0,cy=0;for(const p of P){cx+=p[0];cy+=p[1]}cx/=P.length;cy/=P.length;
-  const inner=Math.min(...P.map(p=>Math.hypot(p[0]-cx,p[1]-cy)));
-  if(inner<RW*.95)return{tight:1};
+  // any shape goes, as long as the road doesn't run into itself: no two stretches of the loop,
+  // far apart along it, may come closer than a road and a sliver of island
+  {const m=P.length-1,ds=plen(P)/m,gap=Math.ceil((RW*2+.4)/ds);
+    for(let i=0;i<m;i++)for(let j=i+gap;j<m;j++){if(m-(j-i)<gap)continue;if(Math.hypot(P[i][0]-P[j][0],P[i][1]-P[j][1])<RW*1.3)return{tight:1}}}
   return{P,cx,cy};
 }
 function inPoly(x,y,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
@@ -946,13 +948,13 @@ function loopCross(flat,cum){
   return out.filter((c,i)=>(i===0||c.s-out[i-1].s>.7)&&!(i===out.length-1&&out.length>1&&L-c.s+out[0].s<.7));
 }
 function makeRing(L){
-  if(L.tight){toast('Draw the loop a bit bigger to make a roundabout');return}
+  if(L.tight){toast('The loop runs into itself. Leave room for an island in the middle');return}
   if(S.rules?.noRing){toast('No roundabouts on this job. Join the freeways with ramps');return}
   const{P}=L,flat=P.flat(),an=analyze(flat,0),R_=S.rules||{};
   for(const en of ends)if([en.n,en.ia||en.n].some(n=>inPoly(n.x,n.y,P))){toast('Keep exits outside the roundabout. Draw a smaller loop');return}
   {const an_=analyze(P.flat(),0);if(crossings(P.flat(),an_,e=>e.stub&&!e.ferry).length){toast('That crosses an exit\'s lanes. Start or end the road at its arrows');return}if(crossings(P.flat(),an_,e=>e.ferry).length){toast('That\'s the ferry lane. Roads can\'t cross it');return}}
   if(R_.box){const[a,b,c,d]=R_.box;for(const[x,y]of P)if(x<a-.05||x>c+.05||y<b-.05||y>d+.05){toast('This job only lets you build inside the marked box');return}}
-  for(const[x,y]of P){if(inRock(x,y)){toast('Rail line up top. Go under');return}if(inPark(x,y)){toast("Roads can't go through parks");return}}
+  for(const[x,y]of P){if(inRock(x,y,-.15)){toast('A roundabout can\'t cross the tracks. Draw it clear of them');return}if(inPark(x,y)){toast("Roads can't go through parks");return}}
   const cost=an.cost+demoCount(flat)*DEMO;
   if(cost>budgetLeft()){toast(`That roundabout costs ${money(cost)}. You have ${money(Math.max(0,budgetLeft()))}`);outFlash();return}
   pushHist();
@@ -1499,13 +1501,29 @@ function replayOSD(d,now){if(!replay)return;const fr=replayFrame(now);if(!fr)ret
 let ebTrains=[],ebT=5,ebLast=0;
 function embTrack(r){const hz=r[2]-r[0]>=r[3]-r[1],wd=hz?r[3]-r[1]:r[2]-r[0],nt=wd>2.4?3:2,sp=Math.min(.62,wd*.24);
   return{hz,mid:hz?(r[1]+r[3])/2:(r[0]+r[2])/2,offs:[...Array(nt)].map((_,k)=>(k-(nt-1)/2)*sp),a0:hz?r[0]:r[1],a1:hz?r[2]:r[3]}}
-function drawEmbTrains(now){const RK=WORLD.rocks;if(!RK?.length||S.L?.storm){ebTrains=[];return}
+// embankment pieces that line up are one railway: the gaps between them are steel bridges over the street
+let embL=null,embLK='';
+function embLines(){const RK=WORLD.rocks||[],k=JSON.stringify(RK);if(embLK===k)return embL;embLK=k;const L=[];
+  for(let i=0;i<RK.length;i++){const t=embTrack(RK[i]);let l=L.find(l=>l.hz===t.hz&&Math.abs(l.mid-t.mid)<.4&&(t.a0-l.a1<6&&l.a0-t.a1<6));
+    if(!l){L.push({hz:t.hz,mid:t.mid,offs:t.offs,a0:t.a0,a1:t.a1,ps:[i],segs:[[t.a0,t.a1]]});continue}
+    l.ps.push(i);l.segs.push([t.a0,t.a1]);l.a0=Math.min(l.a0,t.a0);l.a1=Math.max(l.a1,t.a1);if(t.offs.length<l.offs.length)l.offs=t.offs}
+  for(const l of L){l.segs.sort((a,b)=>a[0]-b[0]);l.gaps=[];for(let k=1;k<l.segs.length;k++)if(l.segs[k][0]>l.segs[k-1][1])l.gaps.push([l.segs[k-1][1],l.segs[k][0]]);l.hw=Math.max(...l.offs.map(Math.abs))+.32}
+  return embL=L}
+const nearEmbGap=(wx,wy)=>embLines().some(l=>l.gaps.some(([g0,g1])=>{const a=l.hz?wx:wy,c=l.hz?wy:wx;return Math.abs(c-l.mid)<l.hw+.5&&(Math.abs(a-g0)<.7||Math.abs(a-g1)<.7)}));
+// the bridge: a shadow on the street well below it, two girders with bracing, and the tracks across
+function drawEmbBridges(){const G=g;G.setTransform(...FM);const px=Math.max(1,Math.round(PPU/24));
+  for(const l of embLines())for(const[g0,g1]of l.gaps){const P=(a,c)=>toF(...(l.hz?[a,l.mid+c]:[l.mid+c,a])),sh=.5;
+    const q=(a0,a1,c0,c1,col,dx=0,dy=0)=>{const[x0,y0]=P(a0,c0),[x1,y1]=P(a1,c1);G.fillStyle=col;G.fillRect(Math.min(x0,x1)+dx,Math.min(y0,y1)+dy,Math.max(px,Math.abs(x1-x0)),Math.max(px,Math.abs(y1-y0)))};
+    const so=sh*PPU;G.globalAlpha=.35;q(g0,g1,-l.hw,l.hw,'#03020a',so*.5,so);G.globalAlpha=1;
+    for(const o of l.offs){for(let a=g0;a<g1;a+=.22)q(a,a+.06,o-.17,o+.17,'#2a2232');q(g0,g1,o-.1,o-.1,'#8a86a0');q(g0,g1,o+.1,o+.1,'#8a86a0')}
+    for(const sd of[-1,1]){const c=sd*l.hw;q(g0,g1,c-.05,c+.05,'#6a6088');q(g0,g1,c-.05,c-.05,'#b8b0d8');for(let a=g0;a<=g1+.01;a+=.35)q(a,a+.05,c-.12,c+.12,'#4a4060')}}}
+function drawEmbTrains(now){if(WORLD.rocks?.length)drawEmbBridges();const RK=WORLD.rocks;if(!RK?.length||S.L?.storm){ebTrains=[];return}
   const dt=Math.min(.1,Math.max(0,now-(ebLast||now)));ebLast=now;ebT-=dt;
-  if(ebT<=0&&!ebTrains.length){ebT=16+Math.random()*20;const ri=Math.floor(Math.random()*RK.length),tk=embTrack(RK[ri]);
+  if(ebT<=0&&!ebTrains.length){ebT=16+Math.random()*20;const LS=embLines(),ri=Math.floor(Math.random()*LS.length),tk=LS[ri];
     ebTrains.push({ri,k:Math.floor(Math.random()*tk.offs.length),dir:Math.random()<.5?1:-1,u:0,cars:3+Math.floor(Math.random()*3),v:1.8})}
   const G=g,[A,B,C,Dd,E,Fq]=FM;
-  for(const o of ebTrains){const r=RK[o.ri],tk=embTrack(r),span=tk.a1-tk.a0;o.u+=o.v*dt;
-    G.save();G.setTransform(...FM);G.transform(PPU,0,0,PPU,-T.x0*PPU,-T.y0*PPU);rockPath(G,r);G.clip();
+  for(const o of ebTrains){const tk=embLines()[o.ri];if(!tk){o.done=1;continue}const span=tk.a1-tk.a0;o.u+=o.v*dt;
+    G.save();G.setTransform(...FM);G.transform(PPU,0,0,PPU,-T.x0*PPU,-T.y0*PPU);G.beginPath();tk.hz?G.rect(tk.a0,tk.mid-tk.hw,span,tk.hw*2):G.rect(tk.mid-tk.hw,tk.a0,tk.hw*2,span);G.clip();
     const pos=u=>{const a=o.dir>0?tk.a0+u:tk.a1-u,c=tk.mid+tk.offs[o.k];return tk.hz?[a,c]:[c,a]},ux=tk.hz?o.dir:0,uy=tk.hz?0:o.dir;
     for(let k=0;k<o.cars;k++){const u=o.u-.2-k*1.3;if(u<-1||u>span+1)continue;const[fx,fy]=toF(...pos(u));
       const sp=trainPix(k===0),L=1.22*PPU,Wd=L*sp.height/sp.width,a=A*ux+C*uy,b=B*ux+Dd*uy,cc=-A*uy+C*ux,d=-B*uy+Dd*ux,ex=A*fx+C*fy+E,fy2=B*fx+Dd*fy+Fq;
@@ -2215,7 +2233,7 @@ function buildLayers(){
       const wd=hz?r[3]-r[1]:r[2]-r[0],cr=hz?wy-(r[1]+r[3])/2:wx-(r[0]+r[2])/2,al=hz?x:y,nt=wd>2.4?3:2,sp=Math.min(.62,wd*.24),g=.2;
       MAT[i]=M_BANK;LVL[i]=d===3?1:hsh(x,y)<.35?1:2;
       const st_=hz?1:W;let endA=0;for(let k=1;k<=4;k++)if(!rm[i-k*st_]||!rm[i+k*st_]){endA=1;break}
-      if(endA&&(()=>{for(let k=0;k<nt;k++)if(Math.abs(cr-(k-(nt-1)/2)*sp)<g/2+.1)return true;return false})()){MAT[i]=M_RAIL;LVL[i]=0;continue}
+      if(endA&&!nearEmbGap(wx,wy)&&(()=>{for(let k=0;k<nt;k++)if(Math.abs(cr-(k-(nt-1)/2)*sp)<g/2+.1)return true;return false})()){MAT[i]=M_RAIL;LVL[i]=0;continue}
       if(d===1){MAT[i]=M_CURB;LVL[i]=1;continue}
       if(d===2){MAT[i]=M_CURB;LVL[i]=3;continue}
       for(let k=0;k<nt;k++){const t=Math.abs(cr-(k-(nt-1)/2)*sp);
@@ -2991,7 +3009,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='120';
+const BUILD='122';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
