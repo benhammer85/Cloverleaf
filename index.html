@@ -228,6 +228,15 @@ const PAL=['#ff4f9a','#45e8ff','#ffc457','#7dff6a','#b48cff','#ff8a3d','#5af0c0'
 // terrain for the current stop (set by setTerrain)
 const WORLD={rivers:[],lakes:[],islands:[],parks:[],rocks:[],flats:[],ice:[]};
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// rivers wander: a seeded bend between each pair of points, gentler near anything fixed across the water
+// (a historic bridge, a ferry line) so those still meet the banks. The same river every visit
+function meander(L,r,ri){const R=seedR('river|'+(L.name||'')+'|'+ri),P=r.p,pin=(L.old||[]).flatMap(o=>o.p).concat(L.ferry?.p||[]);
+  const damp=(x,y)=>{let d=9;for(const[a,b]of pin)d=Math.min(d,Math.hypot(a-x,b-y));return Math.min(1,d/3.5)**2};
+  const out=[P[0]];let sg=R()<.5?1:-1;
+  for(let i=1;i<P.length;i++){const[a,b]=P[i-1],[c,d]=P[i],l=Math.hypot(c-a,d-b)||1,nx=-(d-b)/l,ny=(c-a)/l;
+    {const u=.38+.24*R(),x=a+(c-a)*u,y=b+(d-b)*u,m=Math.min(1.2,l*(.07+.13*R()))*sg*damp(x,y);out.push([x+nx*m,y+ny*m])}
+    if(R()<.75)sg=-sg;if(i<P.length-1){const j=(R()-.5)*.7*damp(c,d);out.push([c+nx*j,d+ny*j])}else out.push([c,d])}
+  return{w:r.w*(.9+.25*R()*(pin.length?.4:1)),p:out}}
 function catmull(p,steps){
   const out=[];
   for(let i=0;i<p.length-1;i++){
@@ -316,7 +325,7 @@ const LEVELS=[
  {name:'Drawbridge',mood:'cold',deco:[['roof',10.9,1.9,2,1.3,'DOCK','amber'],['lot',10.6,10.9,2.6,1.3],['tower',18.9,2.6]],twist:'Tap the drawbridge to raise it for boats.',cap:'A river, and boats waiting on you.',
   towns:[],gates:[['N',8,2],['S',8,2],['N',16,4],['S',16,4],['W',4.2,6],['E',4.2,6]],frame:[4,1.5,20,12.5],rivers:[{w:2,p:[[3,7.6],[8,6.7],[13,7.7],[21,6.9]]}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:0,tun:false,budget:220,goal:80,R:2.6,boats:{every:10,mode:'manual'},
-  target:{a:115,c:2.1}},
+  target:{a:125,c:2.1}},
  {name:'Railroad Crossing',mood:'sodium',deco:[['roof',4.6,2,2.1,1.2,'DEPOT','amber'],['lot',10.6,10.9,2.6,1.3],['tower',18.9,2.6]],twist:'Trains never stop. Go over or under.',cap:'A railroad cuts across town.',
   towns:[],gates:[['N',8,2],['S',8,2],['N',16,4],['S',16,4],['W',4.5,6],['E',10.5,6]],frame:[4,1.5,20,12.5],rails:[{w:.9,p:[[2.5,10.6],[8,8.4],[13,6.6],[17,5.2],[21.5,3.4]]}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:260,goal:80,R:3.0,rail:{every:6},
@@ -501,7 +510,7 @@ function endlessOver(en,why0){
       $('eshare').textContent=ok?'Copied':'Copy failed'}}
   $('end').classList.add('on');$('end').classList.remove('strip','top','side','left');hud()}
 function setTerrain(L){
-  WORLD.rivers=(L.rivers||[]).map(r=>{const s_=catmull(r.p,12),cum=[0];for(let i=1;i<s_.length;i++)cum.push(cum[i-1]+Math.hypot(s_[i][0]-s_[i-1][0],s_[i][1]-s_[i-1][1]));return{w:r.w,p:r.p,s:s_,cum,len:cum[cum.length-1]}});
+  WORLD.rivers=(L.rivers||[]).map((r0,ri)=>{const r=meander(L,r0,ri),s_=catmull(r.p,12),cum=[0];for(let i=1;i<s_.length;i++)cum.push(cum[i-1]+Math.hypot(s_[i][0]-s_[i-1][0],s_[i][1]-s_[i-1][1]));return{w:r.w,p:r.p,s:s_,cum,len:cum[cum.length-1]}});
   WORLD.rails=(L.rails||[]).map(r=>{const s_=catmull(r.p,12),cum=[0];for(let i=1;i<s_.length;i++)cum.push(cum[i-1]+Math.hypot(s_[i][0]-s_[i-1][0],s_[i][1]-s_[i-1][1]));return{w:r.w||.9,p:r.p,s:s_,cum,len:cum[cum.length-1]}});
   WORLD.lakes=L.lakes||[];WORLD.islands=L.islands||[];WORLD.parks=L.parks||[];WORLD.rocks=L.rocks||[];WORLD.flats=L.flats||[];WORLD.ice=L.ice||[];WORLD.city=(L.city||[]).concat((L.lots||[]).map(r=>r.slice(0,4)));
 }
@@ -3575,7 +3584,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='147';
+const BUILD='148';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -3617,7 +3626,7 @@ function thumb(cv_,L,rec){
   c.fillStyle='#3a3456';for(const[cx,cy,rx,ry]of L.flats||[]){blobPath(c,cx,cy,rx,ry,0);c.fill()}
   c.fillStyle='#1d3a78';for(const[cx,cy,rx,ry]of L.lakes||[]){blobPath(c,cx,cy,rx,ry,0);c.fill()}
   for(const r of L.rails||[]){const P_=catmull(r.p,12);c.strokeStyle='#8a86a0';c.lineWidth=.25;c.setLineDash([.25,.18]);c.beginPath();P_.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();c.setLineDash([])}
-  for(const r of L.rivers||[]){const P_=catmull(r.p,12);c.strokeStyle='#1d3a78';c.lineWidth=r.w;c.lineCap='round';c.lineJoin='round';c.beginPath();P_.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()}
+  for(const[ri,r0]of(L.rivers||[]).entries()){const r=meander(L,r0,ri),P_=catmull(r.p,12);c.strokeStyle='#1d3a78';c.lineWidth=r.w;c.lineCap='round';c.lineJoin='round';c.beginPath();P_.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()}
   c.fillStyle='#24574c';for(const[cx,cy,r,kd]of L.islands||[]){if(kd==='pier'){const h=.9*r;c.fillRect(cx-h,cy-h,2*h,2*h)}else{blobPath(c,cx,cy,r,r,0);c.fill()}}
   c.fillStyle='#3c6296';for(const[cx,cy,rx,ry]of L.ice||[]){blobPath(c,cx,cy,rx,ry,0);c.fill()}
   // a prebuilt freeway between its two gates
