@@ -314,7 +314,7 @@ const LEVELS=[
   towns:[],gates:[['N',8,2],['S',8,2],['N',16,4],['S',16,4],['W',4.5,6],['E',10.5,6]],frame:[4,1.5,20,12.5],rails:[{w:.9,p:[[2.5,10.6],[8,8.4],[13,6.6],[17,5.2],[21.5,3.4]]}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:260,goal:80,R:3.0,rail:{every:6},
   target:{a:150,c:1.5}},
- {name:'The Piers',mood:'harbor',deco:[['lot',.9,.9,2.2,1.2],['tower',22.9,12.9]],twist:'Water costs triple. Hop pier to pier.',cap:'Five piers and one budget.',
+ {name:'The Piers',mood:'harbor',deco:[['lot',.9,.9,2.2,1.2],['tower',22.9,12.9]],twist:'Connect matching colors. Roads over water cost triple, so go through the middle pier.',cap:'Five piers and one budget.',
   towns:[[7.4,4.1,'Gull'],[16.9,4.3,'Kelp'],[16.9,10.5,'Reef'],[7.3,10.4,'Shell']],gates:[['W',7.3,6],['E',7.3,6]],
   lakes:[[12,7.2,9.6,6.2]],islands:[[7.4,4.1,1.5],[16.9,4.3,1.45],[16.9,10.5,1.4],[7.3,10.4,1.4],[12,7.4,1.9]],
   routes:[[4,5],[5,4],[0,2],[2,0],[1,3],[3,1]],fly:1,tun:false,budget:330,goal:90,R:2.4,
@@ -384,7 +384,7 @@ const LEVELS=[
   towns:[],gates:[['W',7,2,1.7],['E',7,2,1.7],['N',8,4,.9],['S',16,4,.9],['N',16,6,1.1],['S',8,6,1.1]],ice:[[12,7,6.2,3.4]],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],freight:[4,5],fly:1,tun:true,budget:300,goal:90,R:2.6,
   target:{a:200,c:1.2}},
- {name:'Demolition',fin:1,mood:'dust',deco:[['roof',4.8,10.8,2,1.2,'SCRAP','pink'],['lot',16.4,10.9,2.6,1.2]],twist:'Dust off the demo site buries open roads. Hide behind the rail lines.',cap:'A demolition site, rail lines and dust.',
+ {name:'Demolition',fin:1,mood:'dust',deco:[['roof',4.8,10.8,2,1.2,'SCRAP','pink'],['lot',16.4,10.9,2.6,1.2]],twist:'Dust storms bury open roads. Build in the shelter of the rail lines.',cap:'A demolition site, rail lines and dust.',
   towns:[],gates:[['W',7.1,2,1.7],['E',7.1,2,1.7],['N',8,4],['S',8,4],['N',16,4],['S',16,4]],frame:[4,1.5,20,12.5],
   rocks:[[3,4.1,11,5.5],[13,4.1,21,5.5]],storm:{every:26,first:14,speed:3.6,w:1.4,linger:3},
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:300,goal:90,R:2.7,
@@ -1889,11 +1889,13 @@ function postcard(){try{msg=null;intro=null;draw();const[a,b]=fToS(0,0),[c2,d2]=
   if(rot){c.imageSmoothingEnabled=false;c.drawImage(F,0,0,Wp,Hp);for(let z=1;z<=3;z++){if(flyS?.[z])c.drawImage(flyS[z],0,0,Wp,Hp);if(flyL?.[z])c.drawImage(flyL[z],0,0,Wp,Hp)}}
   else{c.setTransform(k,0,0,k,0,0);c.drawImage(cv,x*dpr,y*dpr,ws*dpr,hs*dpr,0,0,ws,hs)}return pc.toDataURL('image/jpeg',.78)}catch(e){return null}}
 function win(){
-  const card=postcard();
-  state='win';paused=true;dawnOn=true;celebrate();
   const cm=commute();
   const tg=S.L?.target,mA=Math.round(spent),mC=Math.round(cm*100)/100,mS=mphOf(cm),tS=mphOf(tg?.c),met=tg?[mA<=tg.a,mS>=tS]:null;
-  // one star for solving it, one for thrift with asphalt, one for keeping traffic moving
+  // everyone home isn't enough: the job is only done if traffic kept up the speed it asks for
+  if(tg&&!met[1]){tooSlow(mS,tS);return}
+  const card=postcard();
+  state='win';paused=true;dawnOn=true;celebrate();
+  // a pass earns the trips and speed stars; staying inside the cost target earns the third
   const st=tg?1+met.filter(Boolean).length:spent<=S.par?3:spent<=S.par*1.35?2:1,eff=netEff();
   const rec=tileRec(T.id),prevStars=rec.done?rec.stars:-1,b0=rec.best;rec.done=true;if(card&&st>=prevStars)rec.card=card;rec.stars=Math.max(rec.stars,st);rec.eff=Math.max(rec.eff,eff);
   if(tg){const b=rec.best||{};rec.best={a:Math.min(b.a??1e9,mA),r:Math.min(b.r??1e9,mC)}}saveTile();
@@ -1943,6 +1945,15 @@ function ledHead(txt,col){
   x.fillStyle=col;x.shadowColor=col;x.shadowBlur=6;for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)if(px[(yy*w+xx)*4+3]>0)x.fillRect(xx*S_,yy*S_,3,3);
   c.style.width=Math.min(c.width,520)+'px';
 }
+function tooSlow(mS,tS){
+  state='fail';paused=true;sfx.fail();
+  setHead('Too slow','#ff3b30');$('endstars').innerHTML='';
+  const lit=nodes.some(isCross),rl=xings.length>0,db=bridges.length>0;
+  const why=rl&&!lit?' Waiting at the rail gates cost the most.':db&&!lit?' Waiting for the drawbridge cost the most.':lit?' Waiting at crossings cost the most.':'';
+  $('endp').textContent=`Everyone made it, but traffic averaged ${mS} mph. This job needs ${tS}.${why}`;
+  failSpot=null;failHint=lit?(S.fly?'fly':S.tun?'tun':'road'):null;
+  $('endrow').innerHTML='<button class="pri" id="ekeep">Fix my roads</button><button id="erestart">Start over</button><button id="emap">Jobs</button>';
+  endBtns();$('end').classList.add('on');$('end').classList.remove('strip','top','side','left');hud()}
 function setHead(t_,col){$('endh').textContent=t_;ledHead(t_.toUpperCase(),col)}
 function endBtns(){
   const b=(id,f)=>{const x=$(id);if(x)x.onclick=f};
@@ -2717,6 +2728,10 @@ function draw(){
     const[cx,cy]=toO(pn.x,pn.y),R0=(en.kind==='town'?.95:.42)*OPU+3;d.fillStyle=en.col;
     for(let k=0;k<12;k++){const a=k/12*Math.PI*2;d.fillRect(Math.round(cx+Math.cos(a)*R0)-1,Math.round(cy+Math.sin(a)*R0)-1,2,2)}
     }
+  // piers out on the water: a faint dotted line to the pier of the same colour, until a road links them
+  if(state==='build'){const seen=new Set();for(const q of pairList){const A_=ends[q.a],B_=ends[q.b];if(A_?.kind!=='town'||B_?.kind!=='town'||routeOK(q))continue;
+    const k=Math.min(q.a,q.b)+'-'+Math.max(q.a,q.b);if(seen.has(k))continue;seen.add(k);const[x1,y1]=toO(A_.x,A_.y),[x2,y2]=toO(B_.x,B_.y),L=Math.hypot(x2-x1,y2-y1),R1=.95*OPU+8;
+    d.fillStyle=A_.col;d.globalAlpha=.4;for(let s_=R1;s_<L-R1;s_+=6){const f=s_/L;d.fillRect(Math.round(x1+(x2-x1)*f)-1,Math.round(y1+(y2-y1)*f)-1,2,2)}d.globalAlpha=1}}
   if(S.rules?.box){const[a,b,c2,d2]=S.rules.box,[x1,y1]=toO(a,b),[x2,y2]=toO(c2,d2),X=Math.min(x1,x2),Y=Math.min(y1,y2),Wb=Math.abs(x2-x1),Hb=Math.abs(y2-y1);d.fillStyle='rgba(5,4,10,.62)';d.fillRect(0,0,Ow,Y);d.fillRect(0,Y+Hb,Ow,Oh-Y-Hb);d.fillRect(0,Y,X,Hb);d.fillRect(X+Wb,Y,Ow-X-Wb,Hb);d.fillStyle='#45e8ff';
     for(let q=0;q<Wb;q+=1)if((q+now*4)%6<3){d.fillRect(Math.round(X+q),Math.round(Y),1,1);d.fillRect(Math.round(X+Wb-q),Math.round(Y+Hb),1,1)}
     for(let q=0;q<Hb;q+=1)if((q+now*4)%6<3){d.fillRect(Math.round(X+Wb),Math.round(Y+q),1,1);d.fillRect(Math.round(X),Math.round(Y+Hb-q),1,1)}}
@@ -2824,7 +2839,7 @@ function hud(){for(const el of document.querySelectorAll('.m .k:not(#effk)'))pxT
   $('budtick').hidden=!!EL;$('budtick').style.left=Math.max(0,Math.min(100,(tot-S.par)/tot*100))+'%';$('budstat').title=`Budget left. Spend ${money(S.par)} or less for the star`;
   const tg=S.L.target,m3=$('mthird');
   if(state==='build'){const ok=pairList.filter(routeOK).length;pxText($('effk'),'Routes');$('eff').textContent=`${ok}/${pairList.length}`;m3.className='m'+(ok===pairList.length?' ok':'');m3.title='Tap to see which routes are missing'}
-  else{const cm=commute();{const nar=matchMedia('(max-width:700px)').matches;pxText($('effk'),nar?'Speed, mph':'Speed');/* on a phone the unit moves up into the label so the number always fits */const h=cm?(nar?String(mphOf(cm)):`${mphOf(cm)}<small>mph</small>`):'–',el=$('eff');if(el.innerHTML!==h)el.innerHTML=h}m3.className='m'+(cm?(mphOf(cm)>=mphOf(tg.c)?' ok':' bad'):'');m3.title=`Average speed as the crow flies: straight-line distance over trip time. Target ${mphOf(tg.c)} mph or more`;}
+  else{const cm=commute();{const nar=matchMedia('(max-width:700px)').matches;pxText($('effk'),nar?`mph, need ${mphOf(tg.c)}`:`Speed, need ${mphOf(tg.c)}+`);/* on a phone the unit moves up into the label so the number always fits */const h=cm?(nar?String(mphOf(cm)):`${mphOf(cm)}<small>mph</small>`):'–',el=$('eff');if(el.innerHTML!==h)el.innerHTML=h}m3.className='m'+(cm?(mphOf(cm)>=mphOf(tg.c)?' ok':' bad'):'');m3.title=`Average speed as the crow flies: straight-line distance over trip time. Target ${mphOf(tg.c)} mph or more`;}
   const pl=state!=='build'&&!paused;$('playv').textContent=state==='build'?'Start':paused?'Resume':'Pause';
   $('play').classList.toggle('ready',state==='build'&&pairList.length>0&&pairList.every(routeOK));
   const pi=$('play').querySelector('[data-ico]');if(pi.dataset.ico!==(pl?'pause':'play')){pi.dataset.ico=pl?'pause':'play';pi.innerHTML=ico(pi.dataset.ico)}
@@ -2893,7 +2908,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='116';
+const BUILD='118';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
