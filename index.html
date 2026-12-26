@@ -806,6 +806,15 @@ function mktStep(){const M=S.L.market;if(!M){mktShut=false;return}const u=t-M.fi
   if(!mktWarned&&u>-6&&state==='run'){mktWarned=true;toast('Crew\'s on the way. The patched street closes soon','#ffc457')}
   if(was!==mktShut)dirty=1}
 // cars underground: only their headlights show, a soft pair moving along the shadow
+// tunnels show their way underground as a soft dashed line, over the embankments too. While building, open tunnel mouths pulse so a road can find them
+function drawTunnelLines(now){let any=0;for(const e of edges)if(e.f===2){any=1;break}if(!any)return;
+  const k=Math.max(1,Math.round(PPU/16)),bld=state==='build'&&tool!=='erase';g.save();g.globalCompositeOperation='source-over';
+  g.lineWidth=k;g.setLineDash([3*k,3*k]);g.strokeStyle='#b8b2d0';g.globalAlpha=bld?.75:.45;
+  for(const e of edges){if(e.f!==2)continue;const P=e.pts;g.beginPath();for(let i=0;i<P.length;i+=2){const[fx,fy]=toF(P[i],P[i+1]);i?g.lineTo(fx,fy):g.moveTo(fx,fy)}g.stroke()}
+  g.setLineDash([]);
+  if(bld)for(const e of edges){if(e.f!==2)continue;for(const n of[e.a,e.b]){if(!looseEnd(n))continue;const[fx,fy]=toF(n.x,n.y),p=.5+.5*Math.sin(now*4);
+    g.globalAlpha=.35+.45*p;g.strokeStyle='#ffc457';g.lineWidth=k*2;g.beginPath();g.arc(fx,fy,(.42+.08*p)*PPU,0,7);g.stroke()}}
+  g.restore()}
 function drawTunnelCars(){for(const e of edges){if(e.f!==2)continue;for(const[ln,from,sd]of lanesOf(e))for(const c of ln){const[px,py,ux,uy]=pose(c,e,from,sd*sdW(e,c)),[fx,fy]=toF(px+ux*.22,py+uy*.22);
   g.fillStyle='rgba(255,226,168,.22)';g.fillRect(Math.round(fx+ux*4)-2,Math.round(fy+uy*4)-2,5,5);g.fillStyle='#ffe2a8';for(const s of[-1,1])g.fillRect(Math.round(fx-uy*s*2),Math.round(fy+ux*s*2),2,2)}}}
 function drawBusStops(){let any=0;for(const e of edges)if(e.bus?.length){any=1;break}if(!any)return;g.setTransform(...FM);g.globalAlpha=1;g.globalCompositeOperation='source-over';
@@ -970,7 +979,7 @@ function findSnap(x,y){
     if(!en.ia){const d=Math.hypot(en.n.x-x,en.n.y-y);if(d<bd){bd=d;best={n:en.n}}}}
   if(best)return best;
   bd=Infinity;
-  for(const n of nodes){if(n.src||n.sink)continue;const d=Math.hypot(n.x-x,n.y-y),lim=n.round?n.round+.5:.8;if(d<lim&&d-(n.round||0)<bd){bd=d-(n.round||0);best={n}}}
+  for(const n of nodes){if(n.src||n.sink)continue;const d=Math.hypot(n.x-x,n.y-y),lim=n.round?n.round+.5:looseEnd(n)?1.2:.8;if(d<lim&&d-(n.round||0)<bd){bd=d-(n.round||0);best={n}}}
   const h=nearestOnEdges(x,y,.6,true);
   /* a road ending right on another road joins that road, not a corner or ramp foot a little way off */
   if(best&&!(!best.n.round&&h&&bd>.45&&h.d+.3<bd))return best;
@@ -1155,8 +1164,20 @@ function easeJoins(raw){
     if(!atExit)for(let d=.3;d<=1.8;d+=.15){const px=h.x-h.tx*d*sgn,py=h.y-h.ty*d*sgn,g=near(px,py);if(!g||g.e!==h.e&&Math.hypot(g.tx-h.tx,g.ty-h.ty)>.3)break;if(ang(px,py,P[i0])<.5)return[[px,py]].concat(P.slice(i0))}
     return P};
   let P=raw.map(p=>[p[0],p[1]]);P=fix(P,1);P=fix(P.slice().reverse(),-1).reverse();return P}
+// an open end: a road or tunnel with nothing joined to it yet
+let tunHintL=-1;
+const looseEnd=n=>n.adj.length===1&&!n.src&&!n.sink&&!n.round&&!n.rj&&!n.adj[0].stub&&n.end<0;
+const tunMid=(x,y)=>{for(const e of edges){if(e.f!==2)continue;const P=e.pts;for(let k=0;k<P.length/2-1;k++){const ax=P[2*k],ay=P[2*k+1],dx=P[2*k+2]-ax,dy=P[2*k+3]-ay,l=dx*dx+dy*dy||1e-9,u=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l));
+  if(Math.hypot(x-ax-u*dx,y-ay-u*dy)<.45&&Math.hypot(x-e.a.x,y-e.a.y)>1.2&&Math.hypot(x-e.b.x,y-e.b.y)>1.2)return true}}return false};
 function commitRoad(raw,mode){
   if(raw.length<2)return;
+  /* a road drawn right across an open tunnel mouth joins it there */
+  if(!mode&&!loopOf(raw)&&raw.length>4){let hit=null;
+    for(const n of nodes){if(!looseEnd(n)||n.adj[0].f!==2)continue;
+      for(let i=2;i<raw.length-2;i++){const d=Math.hypot(raw[i][0]-n.x,raw[i][1]-n.y);if(d<.6&&(!hit||d<hit.d))hit={n,i,d}}}
+    if(hit&&plen(raw.slice(0,hit.i+1))>.8&&plen(raw.slice(hit.i))>.8){const q=[hit.n.x,hit.n.y],h0=hist.length;
+      commitRoad(raw.slice(0,hit.i).concat([q]),0);commitRoad([q].concat(raw.slice(hit.i+1)),0);
+      if(hist.length>h0+1)hist.splice(h0+1);return}}
   if(S.rules?.noJ&&!mode&&!loopOf(raw))raw=easeJoins(raw);
   if(!mode&&loopOf(raw))return commitRoad0(raw,mode);
   const p0=raw[0],p1=raw[raw.length-1],eA=exitAt(...p0),eB=exitAt(...p1);
@@ -1174,6 +1195,7 @@ function commitRoad0(raw,mode){
   if(plen(P)<1)return;
   let sA=forceSnap?.A?{n:forceSnap.A}:findSnap(...P[0]);let sB=forceSnap?.B?{n:forceSnap.B}:findSnap(...P[P.length-1]);
   let A=snapXY(sA,P[0]);let B=snapXY(sB,P[P.length-1]);
+  if(mode!==2&&tunHintL!==T.id&&[[sA,P[0]],[sB,P[P.length-1]]].some(([s_,q])=>!s_&&tunMid(...q))&&tunHintL!==T.id){tunHintL=T.id;toast('Tunnels only join at their ends. Start from the mouth','#b8b2d0')}
   // on a freeway job the raised part of a freeway has no on- or off-ramps: ramps join it where it runs on the ground
   if(T.L?.stack){const up=q=>q&&(q.n?q.n.adj.length&&q.n.adj.every(e=>e.stub||e.f===1&&e.pre):nearestOnEdges(q.x,q.y,.05,true)?.e?.f===1&&nearestOnEdges(q.x,q.y,.05,true).e.pre);
     if(up(sA)||up(sB)){toast('The freeway is up on a bridge there. Join it where it runs on the ground');return}}
@@ -3360,6 +3382,7 @@ function draw(){
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
   drawSnowOn(ground);if(replay)drawReplay(now);else{drawBusStops();drawQueues(ground);drawCars(ground);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
   if(S.L?.rail)drawTrains();
+  g.setTransform(...FM);drawTunnelLines(now);
   g.restore();
   for(let z=1;z<=3;z++)if(flyL&&flyL[z]){g.setTransform(...FM);g.drawImage(flyL[z],0,0);drawSnowOn([...edges].filter(e=>e.f===1&&(e.z||1)===z));if(replay)drawReplay(now,z);else{const L_=fly.filter(e=>(e.z||1)===z);drawQueues(L_);drawCars(L_)}}
   if(drag&&drag.tool!=='erase'&&drag.w.length>1){const pv=previewBand();if(pv){g.setTransform(...FM);g.drawImage(pv,0,0)}}
@@ -3588,7 +3611,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='156';
+const BUILD='157';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
