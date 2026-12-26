@@ -406,11 +406,11 @@ const LEVELS=[
   mway:[[0,1],[1,0],[2,3,1],[3,2,1]],
   routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2],[0,3],[1,2],[2,0],[3,1],[0,3],[1,2],[2,0],[3,1]],noJ:true,noRing:true,fly:1,tun:false,budget:200,goal:120,R:3.0,
   target:{a:115,c:1.7}},
- {name:'The Stack',fin:1,mood:'dust',deco:[['roof',19.8,1,2.6,1.2,'FUEL','amber'],['lot',1,11.4,2.6,1.3]],twist:'Most drivers are turning left. Loop ramps crawl. Fly the left turns over each other.',cap:'Two freeways meet in the desert.',
-  towns:[],gates:[['W',7,1,1.6],['E',7,2,1.6],['N',12,3,1.6],['S',12,4,1.6]],uniq:1,
+ {name:'The Stack',fin:1,mood:'dust',frame:[0,0,32,18],deco:[['roof',26.2,1.4,2.6,1.2,'FUEL','amber'],['lot',26,2.9,2.8,1.3],['roof',2.4,14.6,2.4,1.2,'DINER','pink']],twist:'Most drivers are turning left. Loop ramps crawl. Fly the left turns over each other.',cap:'Two freeways meet in the desert.',
+  towns:[],gates:[['W',9,1,1.6],['E',9,2,1.6],['N',16,3,1.6],['S',16,4,1.6]],uniq:1,
   mway:[[0,1],[1,0],[2,3,1],[3,2,1]],
   routes:[[0,2],[1,3],[2,1],[3,0],[0,2],[1,3],[2,1],[3,0],[0,2],[1,3],[2,1],[3,0],[0,3],[1,2],[2,0],[3,1],[0,1],[1,0],[2,3],[3,2]],noJ:true,noRing:true,fly:3,tun:false,budget:240,goal:120,R:3.0,desert:1,sunset:1,
-  target:{a:200,c:1.6}}
+  target:{a:200,c:1.55}}
 ];
 // a stop with a build box frames just the box, so the camera zooms in on it
 LEVELS.forEach((L,i)=>{const m=.35,b=L.box||L.frame;TILES.push({id:i,c:i,r:0,x0:b?b[0]-m:0,y0:b?b[1]-m:0,x1:b?b[2]+m:TW,y1:b?b[3]+m:TH,name:L.name,k:i,d:i,L})});
@@ -517,7 +517,7 @@ function tileSetup(T){
   const R=rng(1000+T.id*31),LV=T.L,gates=levelGates(LV);
   const towns=LV.towns.map(([x,y,name])=>({x,y,name}));
   const blocks=(LV.deco||[]).filter(d=>d[0]==='roof').map(([,x,y,w,h,word,col])=>({x,y,w,h,s:R(),sign:{word,col},deco:1})).concat((LV.city||[]).map(([a,b,c,d])=>({x:a+.08,y:b+.08,w:c-a-.16,h:d-b-.16,s:R(),deco:1,solid:1}))).concat((LV.lots||[]).map(([a,b,c,d,k])=>({x:a+.08,y:b+.08,w:c-a-.16,h:d-b-.16,s:R(),deco:1,solid:1,lot:k||1}))),props=(LV.deco||[]).filter(d=>d[0]!=='roof'),trees=[];const onDeco=(x,y)=>(LV.deco||[]).some(([k,a,b,w=.8,h=.8])=>k==='tower'?Math.hypot(x-a,y-b)<.8:x>a-.3&&x<a+w+.3&&y>b-.3&&y<b+h+.3);
-    for(let cl=0;cl<9;cl++){const cx=T.x0+1+R()*(TW-2),cy=T.y0+1+R()*(TH-2),n=4+R()*7|0;
+    for(let cl=0;cl<9;cl++){const cx=T.x0+1+R()*(T.x1-T.x0-2),cy=T.y0+1+R()*(T.y1-T.y0-2),n=4+R()*7|0;
       for(let q=0;q<n;q++){const x=cx+(R()-.5)*2.2,y=cy+(R()-.5)*1.6;if(waterDist(x,y)<.4||inRock(x,y,.3)||inCity(x,y,.2)||inIce(x,y)||inFlat(x,y)||(LV.old||[]).some(o=>o.p.some(([a,b])=>Math.hypot(a-x,b-y)<1))||onDeco(x,y)||towns.some(o=>Math.hypot(o.x-x,o.y-y)<1.4)||gates.some(o=>Math.hypot(o.x-x,o.y-y)<1.4))continue;trees.push({x,y,r:.16+R()*.14,s:R()})}}
   for(const[cx,cy,r]of WORLD.islands)for(let q=0;q<Math.round(r*4);q++){const an=R()*6.283,dd=Math.sqrt(R())*r*.72,x=cx+Math.cos(an)*dd,y=cy+Math.sin(an)*dd;void({x,y,r:.18+R()*.16,s:R()})}
   for(const[a,b,c,d]of WORLD.parks)for(let x=a+.5;x<c;x+=.9)for(let y=b+.5;y<d;y+=.9){if(R()<.42)trees.push({x:x+(R()-.5)*.4,y:y+(R()-.5)*.4,r:.3+R()*.25,s:R(),park:1})}
@@ -802,19 +802,33 @@ function resize(){
   const VW=T?T.x1-T.x0:TW,VH=T?T.y1-T.y0:TH;
   rot=Math.min(chh/VW,cwF/VH)>Math.min(cwF/VW,chh/VH)*1.05;
   const aw=rot?chh:cwF,ah=rot?cwF:chh;
-  // each city pixel is a whole number of device pixels (3 on retina, 2 otherwise)
-  Sc=(dpr>=2?3:2)/dpr;PPU=Math.min(44,aw/Sc/VW,ah/Sc/VH);
+  // each city pixel is a whole number of device pixels (3 on retina, 2 otherwise). The detail is set by a view of at most
+  // 24 by 14: a bigger map opens zoomed out to fit, and zooming steps through whole device pixels so the art stays sharp
+  const dB=dpr>=2?3:2,big=VW>24.8||VH>14.8,d0=big?dB-1:dB;PPU=Math.min(44,aw*dpr/d0/VW,ah*dpr/d0/VH);
   Fw=Math.round(VW*PPU);Fh=Math.round(VH*PPU);
   F=document.createElement('canvas');F.width=Fw;F.height=Fh;fctx=F.getContext('2d');fctx.imageSmoothingEnabled=false;
   Dw=rot?Fh:Fw;Dh=rot?Fw:Fh;
-  // signs and text live on a chunkier upright overlay
-  K=Math.round(Math.max(2,Math.min(4,Math.min(cw,chh)/165))*dpr)/dpr;K=Sc*Math.max(2,Math.round(K/Sc));OPU=PPU*Sc/K;Ow=Math.ceil(Dw*Sc/K);Oh=Math.ceil(Dh*Sc/K);
-  O=document.createElement('canvas');O.width=Ow;O.height=Oh;octx=O.getContext('2d');octx.imageSmoothingEnabled=false;
-  const dw=Dw*Sc,dh=Dh*Sc;ox=Math.round((cw-dw)/2*dpr)/dpr;oy=Math.round((chh-dh)/2*dpr)/dpr;
-  FM=rot?[0,dpr*Sc,-dpr*Sc,0,dpr*(ox+Fh*Sc),dpr*oy]:[dpr*Sc,0,0,dpr*Sc,dpr*ox,dpr*oy];
-  spriteCache.clear();treesDirty=1;
+  CAM.fit=Math.max(1,Math.min(d0,Math.floor(Math.min(aw*dpr/(VW*PPU),ah*dpr/(VH*PPU))+1e-3)));CAM.max=dB*2;CAM.mX=mX;
+  const keep=CAM.key===(T?.id)+'|'+Fw+'|'+Fh&&CAM.dpp;CAM.key=(T?.id)+'|'+Fw+'|'+Fh;
+  setZoom(keep?CAM.dpp:CAM.fit,cw/2,chh/2,!keep);
   if($('menu').classList.contains('on'))drawMap();
 }
+// the camera: zoom is whole device pixels per city pixel; panning moves the map, never past its edges
+const CAM={dpp:0,fit:1,max:6,key:'',mX:0};
+function clampView(){const dw=Dw*Sc,dh=Dh*Sc,r=v=>Math.round(v*dpr)/dpr;
+  ox=dw<=cw?r((cw-dw)/2):r(Math.min(0,Math.max(cw-dw,ox)));oy=dh<=chh?r((chh-dh)/2):r(Math.min(0,Math.max(chh-dh,oy)));
+  FM=rot?[0,dpr*Sc,-dpr*Sc,0,dpr*(ox+Fh*Sc),dpr*oy]:[dpr*Sc,0,0,dpr*Sc,dpr*ox,dpr*oy]}
+// put city point (fx,fy) under screen point (sx,sy)
+function pinView(fx,fy,sx,sy){if(rot){ox=sx-(Fh-fy)*Sc;oy=sy-fx*Sc}else{ox=sx-fx*Sc;oy=sy-fy*Sc}clampView()}
+function setZoom(d,ax,ay,center){d=Math.max(CAM.fit,Math.min(CAM.max,Math.round(d)));const[fx,fy]=center||!CAM.dpp?[Fw/2,Fh/2]:sToF(ax,ay),changed=d!==CAM.dpp||!O;
+  CAM.dpp=d;Sc=d/dpr;
+  // signs and text live on a chunkier upright overlay
+  K=Math.round(Math.max(2,Math.min(4,Math.min(cw,chh)/165))*dpr)/dpr;K=Sc*Math.max(2,Math.round(K/Sc));OPU=PPU*Sc/K;
+  const ow_=Math.ceil(Dw*Sc/K),oh_=Math.ceil(Dh*Sc/K);if(!O||ow_!==Ow||oh_!==Oh){Ow=ow_;Oh=oh_;O=document.createElement('canvas');O.width=Ow;O.height=Oh;octx=O.getContext('2d');octx.imageSmoothingEnabled=false}
+  pinView(fx,fy,center?cw/2:ax,center?chh/2:ay);
+  if(changed){spriteCache.clear();treesDirty=1}}
+const zoomed=()=>Dw*Sc>cw+1||Dh*Sc>chh+1;
+function panBy(dx,dy){ox+=dx;oy+=dy;clampView()}
 const toF=(x,y)=>[(x-T.x0)*PPU,(y-T.y0)*PPU];
 const fromF=(x,y)=>[x/PPU+T.x0,y/PPU+T.y0];
 const fToS=(fx,fy)=>rot?[ox+(Fh-fy)*Sc,oy+fx*Sc]:[ox+fx*Sc,oy+fy*Sc];
@@ -1285,8 +1299,34 @@ const ptr=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cw/(r
 const inTile=([x,y])=>x>=T.x0&&x<=T.x1&&y>=T.y0&&y<=T.y1;
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',()=>{if(intro&&!intro.out)intro.out=performance.now()/1000;if(replay)skipReplay()});
+// two fingers pinch to zoom and move the map; the middle button, or Space held down, drags it on a desktop
+const touches=new Map();let pinch=null,panDrag=null,spaceDown=false;
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&T&&!e.target.closest?.('input,textarea')){spaceDown=true;if(zoomed())cv.style.cursor='grab'}});
+addEventListener('keyup',e=>{if(e.code==='Space'){spaceDown=false;cv.style.cursor=''}});
+const pinchStart=()=>{const[a,b]=[...touches.values()],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];pinch={d0:Math.hypot(a[0]-b[0],a[1]-b[1])||1,z0:CAM.dpp,f:sToF(...mid)}};
+cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!T)return;touches.set(e.pointerId,ptr(e));
+  if(touches.size===2&&(!drag||drag.scr.length<8)){
+    // a second finger soon after the first turns the touch into a pinch: the half-drawn road is dropped
+    if(drag){if(drag.tool==='erase'){if(drag.erased){recompute();saveTile();hud()}else hist.pop()}drag=null;hud()}
+    pinchStart()}},true);
+const touchEnd=e=>{if(!touches.delete(e.pointerId))return;if(pinch){pinch=null;if(touches.size===2)pinchStart()}};
+cv.addEventListener('pointerup',touchEnd,true);cv.addEventListener('pointercancel',touchEnd,true);
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&touches.has(e.pointerId))touches.set(e.pointerId,ptr(e));
+  if(pinch&&touches.size===2){const[a,b]=[...touches.values()],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2],d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const want=Math.round(pinch.z0*d/pinch.d0);if(want!==CAM.dpp)setZoom(want,...mid);pinView(...pinch.f,...mid);e.stopImmediatePropagation()}
+  else if(panDrag&&e.pointerId===panDrag.pid){const p=ptr(e);panBy(p[0]-panDrag.p[0],p[1]-panDrag.p[1]);panDrag.p=p;e.stopImmediatePropagation()}},true);
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&(e.button===1||spaceDown&&e.button===0)&&T){e.preventDefault();e.stopImmediatePropagation();cv.setPointerCapture(e.pointerId);panDrag={pid:e.pointerId,p:ptr(e)};cv.style.cursor='grabbing'}},true);
+const panEnd=e=>{if(panDrag&&e.pointerId===panDrag.pid){panDrag=null;cv.style.cursor=spaceDown&&zoomed()?'grab':'';e.stopImmediatePropagation()}};
+cv.addEventListener('pointerup',panEnd,true);cv.addEventListener('pointercancel',panEnd,true);
+// the wheel zooms at the cursor; a trackpad pinch zooms, a two-finger scroll pans
+let wheelAcc=0;
+cv.addEventListener('wheel',e=>{if(!T||drag)return;e.preventDefault();const p=ptr(e),px=e.deltaMode===1?16:e.deltaMode===2?chh:1;
+  if(e.ctrlKey){wheelAcc+=e.deltaY;if(Math.abs(wheelAcc)>=24){setZoom(CAM.dpp+(wheelAcc<0?1:-1),...p);wheelAcc=0}return}
+  if(e.deltaMode===0&&(Math.abs(e.deltaX)>0||Math.abs(e.deltaY)<40)&&zoomed()){panBy(-e.deltaX*px,-e.deltaY*px);return}
+  setZoom(CAM.dpp+(e.deltaY<0?1:-1),...p)},{passive:false});
 cv.addEventListener('pointerdown',e=>{
   if(!T||state==='win'||state==='fail')return;
+  if(pinch||touches.size>1)return;
   // one finger draws: a second touch (a thumb, a palm) is ignored instead of hijacking the road
   if(drag&&performance.now()-drag.t<1500)return;
   audioInit();cv.setPointerCapture(e.pointerId);
@@ -3211,6 +3251,10 @@ function draw(){
     if(en.pat<1&&Math.sin(now*(en.pat<.5?14:7))>0){const bw=w;d.fillStyle='#ff3040';d.fillRect(x-3,y-3,bw+6,2);d.fillRect(x-3,y+bh+1,bw+6,2);d.fillRect(x-3,y-3,2,bh+6);d.fillRect(x+bw+1,y-3,2,bh+6)}
   }
   if(S.L?.endless)drawEndlessLive(d,now);
+  // zoomed in, the camera keeps the driver you follow in view
+  if(following&&followXY&&state==='run'&&zoomed()&&!pinch&&!panDrag){const[fx_,fy_]=toF(followXY[0],followXY[1]),[sx,sy]=fToS(fx_,fy_);panBy((cw/2-sx)*.08,(chh/2-sy)*.08)}
+  // drawing near the edge of a zoomed view slides the map along
+  if(drag&&zoomed()){const p=drag.scr.at(-1),m=28,v=6;let dx=0,dy=0;if(p[0]<m)dx=v;else if(p[0]>cw-m)dx=-v;if(p[1]<m)dy=v;else if(p[1]>chh-m)dy=-v;if(dx||dy)panBy(dx,dy)}
   if(following&&followXY&&state==='run'){const[wx,wy,fc]=followXY,[cx,cy]=toO(wx,wy),r=4+Math.round(Math.sin(now*6)+1);d.fillStyle='#f0ecff';
     for(let k=0;k<16;k++){const a=k/16*Math.PI*2;d.fillRect(Math.round(cx+Math.cos(a)*r),Math.round(cy+Math.sin(a)*r),1,1)}
     tagF(cx,cy-r-14,`To ${exitName(ends[fc.dest])}, ${Math.round(t-fc.t0)} min`,ends[fc.dest].col)}
@@ -3370,7 +3414,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='135';
+const BUILD='136';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -3406,7 +3450,7 @@ function signs(now){
 }
 const starHTML=n=>[0,1,2].map(i=>`<span class="${i<n?'':'off'}">★</span>`).join('');
 function thumb(cv_,L,rec){
-  const w=TW*8,h=TH*8;cv_.width=w;cv_.height=h;const c=cv_.getContext('2d');c.fillStyle='#111830';c.fillRect(0,0,w,h);
+  const mw=L.frame&&L.frame[2]>TW?L.frame[2]:TW,mh=L.frame&&L.frame[3]>TH?L.frame[3]:TH,w=mw*8,h=mh*8;cv_.width=w;cv_.height=h;const c=cv_.getContext('2d');c.fillStyle='#111830';c.fillRect(0,0,w,h);
   c.save();c.scale(8,8);
   c.fillStyle='#173a3a';for(const[a,b,cc,d]of L.parks||[])c.fillRect(a,b,cc-a,d-b);
   c.fillStyle='#3a3456';for(const[cx,cy,rx,ry]of L.flats||[]){blobPath(c,cx,cy,rx,ry,0);c.fill()}
