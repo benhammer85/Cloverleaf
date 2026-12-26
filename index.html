@@ -2206,7 +2206,10 @@ function drawSite(b,fx,fy,fw,fh){fx=Math.round(fx);fy=Math.round(fy);fw=Math.rou
 function parkCar(cx,cy,w,h,hz,seed){const ch=h3(seed,9),cm=ch<.5?M_ROOF:M_WHT,cl=cm===M_ROOF?(ch<.25?3:2):0;
   for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){const a=hz?xx:yy,L=hz?w:h,o=hz?yy:xx,O=hz?h:w,glass=(a===1||a===L-2)&&o>0&&o<O-1;setPx(cx+xx,cy+yy,glass?M_ROOF:cm,glass?0:cl)}}
 // parking lots fill up as the job goes on: the stalls are found once the roads are drawn
-let lotSt=[],lotK=-1;
+let lotSt=[],lotK=-1,curbCars=[];
+// parked cars are in quiet colors, so they never read as traffic bound for an exit
+const PARKC=['#6a6478','#4a5468','#7a5a50','#3e4a44','#8a8478','#5a4a6a','#6a5040'];
+function drawParked(){g.setTransform(...FM);for(const c of curbCars){const sp=carSpr(c.ty,c.col,false,c.dir);g.drawImage(sp,c.X-sp.R,c.Y-sp.R)}}
 function findStalls(){lotSt=[];lotK=-1;for(const[k,a,b,w,h]of S.props||[]){if(k!=='lot')continue;const[fx,fy]=toF(a,b),fw=Math.round(w*PPU),fh=Math.round(h*PPU),st=Math.max(5,Math.round(PPU*.42)),ch=Math.round(fh*.26);
     for(let x=st;x<fw-st;x+=st)for(const top of[1,0]){const cx=Math.round(fx+x-st+2),cy=Math.round(top?fy+2:fy+fh-2-Math.round(fh*.28)),w_=st-3,i=(cy+(ch>>1))*Fw+cx+(w_>>1);
       if(cx<0||cy<0||cx+w_>=Fw||cy+ch>=Fh||MAT[i]!==M_ASPH||LVL[i]!==1)continue;const save=[];for(let yy=0;yy<ch;yy++)for(let xx=0;xx<w_;xx++){const j=(cy+yy)*Fw+cx+xx;save.push(MAT[j],LVL[j])}
@@ -2440,18 +2443,25 @@ function buildLayers(){
         for(let q=0;q<rr*rr*1.6;q++){const a=h3(k,q)*6.28,d=Math.sqrt(h3(q,k+50))*rr;setPx(Math.round(fx+Math.cos(a)*d),Math.round(fy+Math.sin(a)*d),M_BANK,2+Math.floor(h3(q*3,k+90)*3))}}}}
   for(const n of rings){const[fx,fy]=toF(n.x,n.y);tree(Math.round(fx),Math.round(fy),Math.max(2,Math.round(Math.min(.32,n.round*.3)*PPU)))}
   // cars parked along the fronts of buildings, on open ground only
-  {const cw=Math.max(5,Math.round(PPU*.5)),chh=Math.max(3,Math.round(PPU*.26));let n=0;
+  curbCars=[];{const tg=carSpr(0,'#808080',false,0),cw=tg.len*tg.s,chh=tg.wid*tg.s;let n=0;
     for(const b of blockVis){if(!b.fill||n>=7||h3(Math.round(b.x*9),Math.round(b.y*9)+T.id)<.45)continue;const[fx,fy]=toF(b.x,b.y),fw=b.w*PPU,fh=b.h*PPU,cx_=b.x+b.w/2-(T.x0+T.x1)/2,cy_=b.y+b.h/2-(T.y0+T.y1)/2;
       const hz=Math.abs(cy_)*(T.x1-T.x0)>Math.abs(cx_)*(T.y1-T.y0),w=hz?cw:chh,h=hz?chh:cw,px_=hz?Math.round(fx+fw*(.2+.5*h3(n,b.x*3|0))):cx_<0?Math.round(fx+fw+3):Math.round(fx-w-3),py_=hz?(cy_<0?Math.round(fy+fh+3):Math.round(fy-h-3)):Math.round(fy+fh*(.2+.5*h3(b.y*3|0,n)));
       let ok=true;for(let y=py_-2;y<py_+h+2&&ok;y++)for(let x=px_-2;x<px_+w+2;x++){if(x<0||y<0||x>=W||y>=H||MAT[y*W+x]!==M_GROUND){ok=false;break}}
-      if(ok){parkCar(px_,py_,w,h,hz,n*31+T.id);n++}}}
+      if(ok){const r_=h3(n*31+T.id,5);curbCars.push({X:px_+(w>>1),Y:py_+(h>>1),dir:hz?(r_<.5?0:8):(r_<.5?4:12),ty:CARMIX[Math.floor(h3(n,T.id+9)*CARMIX.length)],col:PARKC[Math.floor(r_*7*PARKC.length)%PARKC.length]});n++}}}
   findStalls();
   // street lamps every couple of units, alternating sides
   const amber=tintOf(P.amber);
   const lampsOn=(pts,len)=>{let side=1;for(let d=1.4;d<len-.8;d+=3.4){const e={pts,cum:null};side=-side;
       const[x,y,ux,uy]=atPts(pts,d),lx=x-uy*(RW/2+.2)*side,ly=y+ux*(RW/2+.2)*side,[fx,fy]=toF(lx,ly),i=Math.round(fy)*W+Math.round(fx);
       if(fx<0||fy<0||fx>=W||fy>=H||MAT[i]===M_WATER||MAT[i]===M_ROOF||MAT[i]===M_RAIL||MAT[i]===M_ASPH||MAT[i]===M_WHT)continue;
-      setPx(fx,fy,M_LAMP,0);if(PPU>=17){setPx(fx+1,fy,M_LAMP,0);setPx(fx,fy+1,M_LAMP,0);setPx(fx+1,fy+1,M_LAMP,0)}light(fx,fy,.9*PPU,.6,amber)}};
+      // a street lamp from above: the pole's cap on the verge, its shadow, an arm reaching over the curb, and the lit head
+      const k=PPU>=28?2:1,[bx,by]=toF(lx-uy*.14*side,ly+ux*.14*side),[hx,hy]=toF(x-uy*(RW/2+.04)*side,y+ux*(RW/2+.04)*side),bi=Math.round(by)*W+Math.round(bx);
+      if(MAT[bi]!==M_GROUND&&MAT[bi]!==M_PARK&&MAT[bi]!==M_CURB&&MAT[bi]!==M_BANK){light(fx,fy,.9*PPU,.6,amber);continue}
+      for(let q=1;q<=k*3;q++){const j=(Math.round(by)+q)*W+Math.round(bx)+q;if(j<N&&(MAT[j]===M_GROUND||MAT[j]===M_PARK))LVL[j]=0}
+      const n_=Math.max(2,Math.round(Math.hypot(hx-bx,hy-by)));for(let q=0;q<=n_;q++){const ax=Math.round(bx+(hx-bx)*q/n_),ay=Math.round(by+(hy-by)*q/n_);setPx(ax,ay,M_RAIL,3)}
+      for(let a=0;a<k;a++)for(let c=0;c<k;c++)setPx(Math.round(bx)+a,Math.round(by)+c,M_CURB,a+c===0?4:2);
+      for(let a=0;a<k;a++)for(let c=0;c<k;c++)setPx(Math.round(hx)+a,Math.round(hy)+c,M_LAMP,0);
+      light(hx,hy,.9*PPU,.6,amber)}};
   for(const e of ground)lampsOn(e.pts,e.len);
   for(const s of stubs)lampsOn(s.pts,Math.hypot(s.pts[2]-s.pts[0],s.pts[3]-s.pts[1]));
   // neon spill from signs and towns
@@ -2949,7 +2959,7 @@ function draw(){
       const wait=st===2&&state==='run'&&e.jam>.12;if(wait){const k=sz+4+(Math.sin(now*8)>0?2:0),o=Math.round((k-sz)/2);c.fillStyle='#ff3040';c.globalAlpha=.45;c.fillRect(Math.round(fx)-o,Math.round(fy)-o,k,k);c.globalAlpha=1}
       c.fillStyle=P.ink;c.fillRect(Math.round(fx)-1,Math.round(fy)-1,sz+2,sz+2);c.fillStyle=st===0?'#7dff6a':st===1?'#ffc457':'#ff3040';c.fillRect(Math.round(fx),Math.round(fy),sz,sz)}}
   g.imageSmoothingEnabled=false;
-  g.setTransform(...FM);g.drawImage(F,0,0);drawTide();if(flyS)for(let z=1;z<=3;z++)if(flyS[z])g.drawImage(flyS[z],0,0);
+  g.setTransform(...FM);g.drawImage(F,0,0);drawTide();drawParked();if(flyS)for(let z=1;z<=3;z++)if(flyS[z])g.drawImage(flyS[z],0,0);
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
@@ -3171,7 +3181,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='128';
+const BUILD='129';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
