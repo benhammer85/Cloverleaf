@@ -931,7 +931,7 @@ function lifeInit(){LIFE=[];if(!MAT||!S?.L||!T)return;const d=LOOK.d||'down',gr=
   if(d==='yard')kinds.push(['dog',1.4]);if(d==='mill')kinds.push(['worker',3]);if(park>3)kinds.push(['squirrel',2]);
   if(gr==='snow')kinds.push(['sled',2.5],['snowman',.8]);if(gr==='sand')kinds.push(['weed',3]);if(night)kinds.push(['raccoon',.6]);
   const tot=kinds.reduce((a,k)=>a+k[1],0),pick=()=>{let r=Math.random()*tot;for(const k of kinds)if((r-=k[1])<0)return k[0];return'ped'};
-  const n=Math.max(8,Math.min(26,Math.round(W*H/13))),CL=['#8a94d0','#c07ab0','#d0905a','#6ab09a','#d0c080','#b06a7a','#6a9ad0'],SK=['#c8a08a','#8a6048','#e0c0a0','#a07858'];
+  const n=Math.max(8,Math.min(26,Math.round(W*H/13))),CL=['#9aa8ff','#ff8ad0','#ffaa60','#70e0b8','#ffe080','#ff7a90','#70c0ff'],SK=['#f0c8a8','#b07a58','#ffd8b8','#c89070'];
   for(let q=0;q<n;q++){let k=pick();const air=k==='gull'||k==='weed';let x,y,ok=false;
     for(let t_=0;t_<60&&!ok;t_++){x=T.x0+Math.random()*W;y=T.y0+Math.random()*H;ok=air||LIFE_OK(matAt(x,y))}if(!ok)continue;
     const A={k,x,y,a:Math.random()*6.28,tm:Math.random()*3,st:0,ph:Math.random()*6,c:k==='worker'?'#ff8a3d':CL[q%CL.length],sk:SK[(q*3)%SK.length]};
@@ -958,21 +958,24 @@ function lifeStep(dt){const wx=T.x0,wy=T.y0,W=Fw/PPU,H=Fh/PPU;
 function drawLife(now){if(!S?.L||!MAT||PPU<9)return;const key=[T.id,Fw,Fh,PPU,LOOK.d,LOOK.g].join('|');if(key!==lifeKey){lifeKey=key;lifeInit()}
   const dt=Math.min(.1,Math.max(0,now-(lifeLast||now)));lifeLast=now;lifeStep(dt);
   g.save();g.setTransform(...FM);g.globalAlpha=.9;g.globalCompositeOperation='source-over';
-  const u=PPU>=26?2:1,thin=speed===3;
-  LIFE.forEach((A,i)=>{if(thin&&i%2)return;const[f0,f1]=toF(A.x,A.y),X=Math.round(f0),Y=Math.round(f1),k=A.k,step=(A.ph|0)%2,mv=A.st===0,lf=Math.cos(A.a)<0;
-    const P=(dx,dy,c,w=1,h=1)=>{g.fillStyle=c;g.fillRect(X+dx*u,Y+dy*u,w*u,h*u)},sh=(dx,w)=>P(dx,1,'rgba(5,4,10,.45)',w,1);
-    if(k==='ped'||k==='worker'||k==='walker'){sh(0,2);P(0,-1,A.c,2,2);P(mv&&step?1:0,1,'#14101e');P(0,-2,A.sk,2,1);if(k==='worker')P(0,-3,'#ffc457',2,1);
-      if(k==='walker'){const dx=Math.round(-Math.cos(A.a)*3),dy=Math.round(-Math.sin(A.a)*2);sh(dx,3);P(dx,dy,'#a07a50',3,1);P(dx+(lf?0:2),dy-1,'#a07a50');P(dx+(lf?2:0),dy-1,'#a07a50')}}
-    else if(k==='bike'){sh(-1,4);P(-1,0,'#2a2438');P(2,0,'#2a2438');P(0,0,'#5a5070',2,1);P(0,-1,A.c,2,1);P(0,-2,A.sk,2,1)}
-    else if(k==='dog'){sh(0,3);P(0,0,'#a07a50',3,1);P(lf?0:2,-1,'#a07a50');if(mv&&step)P(1,1,'#5a4a3a')}
-    else if(k==='cat'){P(0,0,'#2a2238',3,1);P(lf?0:2,-1,'#2a2238');P(lf?2:0,-1,'#2a2238');if(!mv&&Math.sin(now*.7+A.ph)>.85)P(lf?0:2,-1,'#ffc457')}
-    else if(k==='squirrel'){P(0,0,'#b07a4a',2,1);P(lf?2:-1,-1,'#c89060');P(lf?2:-1,-2,'#c89060')}
-    else if(k==='raccoon'){sh(0,3);P(0,0,'#7a7a8a',3,1);P(lf?0:1,-1,'#2a2430',2,1);if(Math.sin(now*.9+A.ph)>.5){P(lf?0:1,-1,'#f0ecff');P(lf?1:2,-1,'#f0ecff')}P(lf?3:-1,0,'#4a4a5a')}
-    else if(k==='sled'){P(-1,1,'#a04030',4,1);P(0,-1,'#e04848',2,2);P(0,-2,A.sk,2,1)}
-    else if(k==='snowman'){P(-1,-1,'#e8ecf4',4,3);P(0,-3,'#e8ecf4',2,2);P(2,-2,'#ff8a3d');P(0,-4,'#2a2438',2,1)}
-    else if(k==='weed'){const r=(A.ph*.6|0)%2;sh(-1,3);P(-1,-1+r,'#a0804a',2,1);P(1,-r,'#8a6a40');P(0,0,'#6a5030',2,1);P(-1+r*2,1,'#8a6a40');P(0,-2,'#b09058')}
-    else if(k==='gull'){P(4,5,'rgba(5,4,10,.45)',4,1);const fl=Math.sin(now*5+A.ph)>0;P(-2,fl?-1:0,'#e9e1cf',2,1);P(0,0,'#f8f4ea',1,1);P(1,fl?-1:0,'#e9e1cf',2,1)}
-    else if(k==='pigeons'){for(const[ox,oy]of A.fl){const dx=Math.round(ox*PPU/u),dy=Math.round(oy*PPU/u);if(A.st===1){const fl=Math.sin(now*14+ox*9)>0;P(dx-1,dy+(fl?-1:0),'#b4b4cc');P(dx,dy,'#9a9ab4');P(dx+1,dy+(fl?-1:0),'#b4b4cc')}else{P(dx,dy,'#9a9ab4',2,1);P(dx+((now*3+ox*7|0)%3===0?0:1),dy-1,'#6a6a84')}}}
+  const u=PPU>=26?2:1,thin=speed===3;g.globalAlpha=1;
+  // draw each sprite upright on the screen, whichever way the map is turned
+  const[ma,mb,mc,md]=FM,det=ma*md-mb*mc||1,sv=(x_,y_)=>[Math.round((md*x_-mc*y_)/det*Math.sqrt(Math.abs(det))),Math.round((-mb*x_+ma*y_)/det*Math.sqrt(Math.abs(det)))],RT=sv(1,0),DN=sv(0,1);
+  const RT0=RT[0],RT1=RT[1];LIFE.forEach((A,i)=>{if(thin&&i%2)return;const[f0,f1]=toF(A.x,A.y),X=Math.round(f0),Y=Math.round(f1),k=A.k,step=(A.ph|0)%2,mv=A.st===0,lf=(Math.cos(A.a)*RT0+Math.sin(A.a)*RT1)<0;
+    let pass=0;const M=(a,b)=>[X+(a*RT[0]+b*DN[0])*u,Y+(a*RT[1]+b*DN[1])*u],P=(dx,dy,c,w=1,h=1)=>{const[p0,p1]=M(dx,dy),[q0,q1]=M(dx+w,dy+h),x0=Math.min(p0,q0),y0=Math.min(p1,q1),W_=Math.abs(q0-p0),H_=Math.abs(q1-p1);if(pass===0){if(c[0]==='r')return;g.fillStyle='#05040a';g.fillRect(x0-1,y0-1,W_+2,H_+2)}else{g.fillStyle=c;g.fillRect(x0,y0,W_,H_)}},sh=(dx,w)=>P(dx,2,'rgba(5,4,10,.45)',w,1);
+    for(pass=0;pass<2;pass++){
+    if(k==='ped'||k==='worker'||k==='walker'){sh(0,2);P(0,-2,A.c,2,2);P(mv&&step?1:0,0,'#2a2438');P(0,-3,A.sk,2,1);if(k==='worker')P(0,-4,'#ffc457',2,1);
+      if(k==='walker'){const dx=lf?3:-4,dy=0;sh(dx,3);P(dx,dy-1,'#d0a070',3,1);P(dx+(lf?0:2),dy-2,'#d0a070',1,1)}}
+    else if(k==='bike'){sh(-1,5);P(-1,0,'#c8c0e0');P(2,0,'#c8c0e0');P(0,0,'#8a80a8',2,1);P(0,-2,A.c,2,2);P(0,-3,A.sk,2,1)}
+    else if(k==='dog'){sh(0,3);P(0,0,'#d0a070',3,1);P(lf?0:2,-1,'#d0a070');if(mv&&step)P(1,1,'#5a4a3a')}
+    else if(k==='cat'){P(0,0,'#e08a3a',3,1);P(lf?0:2,-1,'#e08a3a');P(lf?3:-1,-1,'#e08a3a');if(!mv&&Math.sin(now*.7+A.ph)>.85)P(lf?0:2,-1,'#ffc457')}
+    else if(k==='squirrel'){P(0,0,'#d08a50',2,1);P(lf?2:-1,-2,'#e8a870',1,2)}
+    else if(k==='raccoon'){sh(0,3);P(0,0,'#a0a0b4',3,1);P(lf?0:1,-1,'#2a2430',2,1);if(Math.sin(now*.9+A.ph)>.5){P(lf?0:1,-1,'#f0ecff');P(lf?1:2,-1,'#f0ecff')}P(lf?3:-1,0,'#4a4a5a')}
+    else if(k==='sled'){P(-1,1,'#d05040',4,1);P(0,-1,'#ff5a5a',2,2);P(0,-2,A.sk,2,1)}
+    else if(k==='snowman'){P(-1,-1,'#f4f6fc',4,3);P(0,-3,'#f4f6fc',2,2);P(2,-2,'#ff8a3d');P(0,-4,'#2a2438',2,1)}
+    else if(k==='weed'){const r=(A.ph*.6|0)%2;sh(-2,5);P(-2,-1+r,'#d0a860',2,2);P(1,-1-r,'#c09050',2,2);P(-1,0,'#a07a40',3,2);P(-1+r*2,1,'#c09050',2,1);P(0,-2,'#e0b870',2,1)}
+    else if(k==='gull'){P(5,6,'rgba(5,4,10,.45)',5,1);const fl=Math.sin(now*5+A.ph)>0;P(-3,fl?-1:0,'#f4efe6',3,1);P(0,0,'#ffffff',1,2);P(1,fl?-1:0,'#f4efe6',3,1)}
+    else if(k==='pigeons'){for(const[ox,oy]of A.fl){const dx=Math.round(ox*PPU/u),dy=Math.round(oy*PPU/u);if(A.st===1){const fl=Math.sin(now*14+ox*9)>0;P(dx-2,dy+(fl?-1:0),'#d0d0e8',2,1);P(dx,dy,'#b8b8d0',1,2);P(dx+1,dy+(fl?-1:0),'#d0d0e8',2,1)}else{P(dx,dy,'#b8b8d0',3,2);P(dx+((now*3+ox*7|0)%3===0?0:2),dy-1,'#8a8aa8')}}}}
   });g.restore()}
 function drawMeters(now){const L=S?.L;if(!L||!(L.meter||L.rev||WASH))return;g.setTransform(...FM);g.globalAlpha=1;g.globalCompositeOperation='source-over';
   const px=(x,y,c,w=2,h=2)=>{const[fx,fy]=toF(x,y);g.fillStyle=c;g.fillRect(Math.round(fx),Math.round(fy),w,h)},
@@ -3889,7 +3892,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='184';
+const BUILD='185';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
