@@ -1227,8 +1227,11 @@ function commitRoad(raw,mode){
   const p0=raw[0],p1=raw[raw.length-1],eA=exitAt(...p0),eB=exitAt(...p1);
   if(!eA&&!eB)return commitRoad0(raw,mode);
   // traffic always runs the way the road was drawn
-  const r=raw,s_=eA,e_=eB;
-  if(s_?.gt?.door==='in'||e_?.gt?.door==='out'){toast(s_?.gt?.door==='in'?'Cars leave by the OUT door':'Cars enter by the IN door');return}
+  let r=raw,s_=eA,e_=eB;
+  // a door only goes one way, so a road drawn the wrong way at a door is simply turned around
+  if(s_?.gt?.door==='in'||e_?.gt?.door==='out'){
+    if(e_?.gt?.door==='in'||s_?.gt?.door==='out'){toast('Doors only go one way');return}
+    r=raw.slice().reverse();[s_,e_]=[e_,s_]}
   const ow0=ow;ow=true;forceSnap={A:s_?s_.ia:null,B:e_?e_.oa:null};
   try{commitRoad0(r,mode)}finally{ow=ow0;forceSnap=null}
 }
@@ -3712,7 +3715,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='176';
+const BUILD='177';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
