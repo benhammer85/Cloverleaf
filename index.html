@@ -2175,7 +2175,7 @@ function win(){
     const row=(k,v,t,ok,key,num)=>`<div class="score ${ok?'ok':''}"><span>${k}</span><b>${v}</b><small>${t}${nb(num,key)}</small><i>${ok?'★':''}</i></div>`;
     $('endp').innerHTML=(card?`<img class="post" src="${card}" alt="Postcard of your roads at ${T.name}">`:'')+(tg?`<div class="scores"><div class="score ok"><span>Trips</span><b>${delivered}</b><small>all arrived</small><i>★</i></div>${row('Cost',money(mA),'target '+money(tg.a),met[0],'a',mA)}${row('Speed',mS+' mph','target '+tS+'+',met[1],'r',mS)}${lost?`<p class="lost">${lost} car${lost>1?'s':''} had no way through and gave up.</p>`:''}${desireNote()?`<p class="lost">${desireNote().trim()}</p>`:''}</div>`:'');
     const nx=TILES[T.id+1];
-    $('endrow').innerHTML=(nx?'<button class="pri" id="enext">Next job</button>':'')+'<button id="ekeep2">Keep watching</button>'+`<button ${nx?'':'class="pri" '}id="emap">Jobs</button>`;
+    $('endrow').innerHTML=(nx?'<button class="pri" id="enext">Next job</button>':'')+(T.id<LEVELS.length?'<button id="ecity">See the city</button>':'')+'<button id="ekeep2">Keep watching</button>'+`<button ${nx?'':'class="pri" '}id="emap">Jobs</button>`;
     setTimeout(()=>{const sp=[...$('endstars').children];sp.forEach((x,i)=>setTimeout(()=>{if(i<st){x.className='pop';tone(CH[i*2%CH.length]*2,{d:.35,v:.06,type:'triangle'})}},250+i*280))},50);
     endBtns();$('end').classList.add('on');$('end').classList.remove('strip','top','side','left');
   };
@@ -2225,6 +2225,7 @@ function setHead(t_,col){$('endh').textContent=t_;ledHead(t_.toUpperCase(),col)}
 function endBtns(){
   const b=(id,f)=>{const x=$(id);if(x)x.onclick=f};
   b('emap',menu);
+  b('ecity',()=>cityLight(T.id));
   b('enext',()=>enter(T.id+1));
   b('ekeep2',()=>{keepGoing=true;state='run';paused=false;$('end').classList.remove('on');hud()});
   b('erestart',()=>{failSpot=null;tileRec(T.id).net=null;enter(T.id)});
@@ -3640,7 +3641,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='162';
+const BUILD='163';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -3648,7 +3649,7 @@ function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.s
 freshen();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')freshen()});
 $('levels').onclick=menu;
 $('back').onclick=()=>{$('menu').classList.remove('on')};
-$('cityb').onclick=cityOpen;$('cback').onclick=()=>{$('city').classList.remove('on');cancelAnimationFrame(CITY.raf)};
+$('cityb').onclick=cityOpen;$('cback').onclick=()=>{$('city').classList.remove('on');CITY.anim=null;cancelAnimationFrame(CITY.raf)};
 // messages appear on a roadside sign at the foot of the map, never as web pop-ups
 let msg=null,intro=null;
 function toast(m,col){msg={m,t0:performance.now()/1000,col:col||'#ffb000'};$('say').textContent=m}
@@ -3730,7 +3731,7 @@ function renderAtlas(){
 // One river runs down through the city; The Crossing, Freight and Terminus are stacked so their rivers join it,
 // and Drawbridge and Snow Day sit on its bank so theirs flow in. Neighbors shift so their exits meet, and facing
 // exits join straight across. Finish everything and the sun comes up.
-const CITY={lay:null,st:null,gl:null,x:0,y:0,z:1,raf:0,cars:[],ptr:new Map(),mv:0,hov:-1,sel:-1};
+const CITY={off:-1,anim:null,lay:null,st:null,gl:null,x:0,y:0,z:1,raf:0,cars:[],ptr:new Map(),mv:0,hov:-1,sel:-1};
 const CG=3,RG=6,CPU=5;
 const CROWS=[{L:[0,1,2],R:[3,4,5]},{L:[9],R:[6,7,8]},{L:[10,11],C:12},{L:[14,15],C:13,R:[16]},{L:[17,18,19],R:[20,21,22]},{L:[26],R:[23,24,25]},{L:[28],C:27,R:[29]}];
 function cityRiv(L){const f=L.frame||[0,0,TW,TH],w=f[2]-f[0],h=f[3]-f[1];
@@ -3811,7 +3812,7 @@ const CC={ground:['#171323','#0e0c15'],ground2:['#1a1628','#100e18'],snow:['#3a4
   road:['#2b2640','#1d1a2a'],line:['#c99a3a','#3e3628'],deck:['#4e4870','#2c2840'],tun:['#6a5c96','#3a3456'],rail:['#6e6a88','#3a3650'],tie:['#3a3456','#221e32'],rock:['#2a2440','#17141f'],park:['#1c3a30','#0f1f1a'],
   ice:['#3c6296','#22385a'],lot:['#1d1b2e','#131120'],par:['#8a84a8','#4a4466']};
 const hexA=h=>{const n=parseInt(h.slice(1),16);return 0xff000000|((n&255)<<16)|(n&0xff00)|(n>>16)};
-function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CPU),N=Wp*Hp,done=i=>!!store.tiles[i]?.done,ndone=LEVELS.filter((_,i)=>done(i)).length,dawn=ndone===LEVELS.length;
+function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CPU),N=Wp*Hp,done=i=>i!==CITY.off&&!!store.tiles[i]?.done,ndone=LEVELS.filter((_,i)=>done(i)).length,dawn=ndone===LEVELS.length;
   // mask passes: draw each material as a shape, read it back as a bitmap
   const sc=mkC(Wp,Hp),c=sc.getContext('2d'),mask=draw=>{c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,Wp,Hp);c.fillStyle='#fff';c.strokeStyle='#fff';c.lineCap='round';c.lineJoin='round';draw();
     const d=c.getImageData(0,0,Wp,Hp).data,m=new Uint8Array(N);for(let i=0;i<N;i++)m[i]=d[4*i+3]>110;return m};
@@ -3836,9 +3837,10 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
   M.rail=mask(()=>{for(const m of L.D)inD(m,L_=>{for(const r of L_.rails||[])line(catmull(r.p,12),.34)})});
   M.road=mask(()=>{glob(()=>{for(const s of L.streets)line(s.p,s.w);for(const s of L.stubs)if(!s.conn)line(s.p,s.w)});U();for(const s of L.stubs)if(s.conn)line(s.p,s.w);
     for(const m of L.D)inD(m,(L_,rec)=>{gates(L_,.42);net(rec,L_,f=>!f);if(L_.mway){const G=levelGates(L_);for(const[i,j]of L_.mway)if(G[i]&&G[j])line([[G[i].bx,G[i].by],[G[j].bx,G[j].by]],.9)}})});
-  M.line=mask(()=>{glob(()=>{for(const s of L.streets)line(s.p,.14)});U();for(const p of L.xway)line(p,.14)});
+  M.line=mask(()=>{glob(()=>{for(const s of L.streets)line(s.p,.14)})});
   M.tun=mask(()=>{for(const m of L.D)inD(m,(L_,rec)=>{c.setLineDash([.3,.3]);net(rec,L_,f=>f===2);c.setLineDash([])})});
-  M.deck=mask(()=>{for(const m of L.D)inD(m,(L_,rec)=>net(rec,L_,f=>f===1));U();for(const p of L.xway)line(p,1.1)});
+  M.deck=mask(()=>{for(const m of L.D)inD(m,(L_,rec)=>net(rec,L_,f=>f===1))});
+  M.xw=mask(()=>{U();for(const p of L.xway)line(p,1.1)});M.xwl=mask(()=>{U();for(const p of L.xway)line(p,.14)});
   // district of each pixel
   const dist=new Int16Array(N).fill(-1);for(const m of L.D){const x0=Math.floor(m.x*CPU),y0=Math.floor(m.y*CPU),x1=Math.ceil((m.x+m.w)*CPU),y1=Math.ceil((m.y+m.h)*CPU);for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)dist[y*Wp+x]=m.i}
   const R=rng(5150),litF=ndone/LEVELS.length;
@@ -3848,8 +3850,10 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
   const vn=(x,y,sz)=>{const X=x/sz,Y=y/sz,x0=Math.floor(X),y0=Math.floor(Y),fx=X-x0,fy=Y-y0,sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy),h=(i,j)=>hsh(i+977,j+331);
     return h(x0,y0)*(1-sx)*(1-sy)+h(x0+1,y0)*sx*(1-sy)+h(x0,y0+1)*(1-sx)*sy+h(x0+1,y0+1)*sx*sy};
   const near=new Int16Array(N).fill(-1),nearD=new Float32Array(N).fill(1e9),litD=new Float32Array(N).fill(1e9);
-  for(let y=0;y<Hp;y++)for(let x=0;x<Wp;x++){const ux=x/CPU,uy=y/CPU,i=y*Wp+x;for(const m of L.D){const dx=Math.max(m.x-ux,0,ux-m.x-m.w),dy=Math.max(m.y-uy,0,uy-m.y-m.h),d=Math.hypot(dx,dy);
-    if(d<nearD[i]){nearD[i]=d;near[i]=m.i}if(done(m.i)&&d<litD[i])litD[i]=d}}
+  // only the ground within a few blocks of a district needs to know how far it is
+  for(const m of L.D){const e=3.6,dn=done(m.i),x0=Math.max(0,Math.floor((m.x-e)*CPU)),y0=Math.max(0,Math.floor((m.y-e)*CPU)),x1=Math.min(Wp,Math.ceil((m.x+m.w+e)*CPU)),y1=Math.min(Hp,Math.ceil((m.y+m.h+e)*CPU));
+    for(let y=y0;y<y1;y++){const uy=y/CPU,dy=Math.max(m.y-uy,0,uy-m.y-m.h),dy2=dy*dy;for(let x=x0;x<x1;x++){const ux=x/CPU,dx=Math.max(m.x-ux,0,ux-m.x-m.w),d=Math.sqrt(dx*dx+dy2),i=y*Wp+x;
+      if(d<nearD[i]){nearD[i]=d;near[i]=m.i}if(dn&&d<litD[i])litD[i]=d}}}
   const lit=new Uint8Array(N);for(let i=0;i<N;i++){const x=i%Wp,y=(i/Wp)|0,n=vn(x,y,7)*.65+vn(x,y,2.5)*.35;
     lit[i]=litD[i]<.05?1:litD[i]<.6+2.6*n?1:nearD[i]>CG*.45&&vn(x+500,y,24)<litF*.55?1:0}
   const litAt=i=>!!lit[i];
@@ -3895,29 +3899,48 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
   for(let i=0;i<N;i+=7){if(MAT[i]!==1||!litAt(i))continue;const x=i%Wp,y=(i/Wp)|0;if(hsh(x,y)<.5)continue;bc.fillStyle=hsh(y,x)<.5?'rgba(255,92,168,.45)':'rgba(69,232,255,.4)';bc.fillRect(x,y,1,2)}
   // car routes for the animation: every street and exit road, and the roads the player built in lit districts
   const routes=[];const toPx=p=>p.map(([x,y])=>[x*CPU,y*CPU]);
-  for(const s of L.streets.concat(L.stubs))routes.push({p:toPx(s.p),lit:true});for(const p of L.xway)routes.push({p:toPx(p),lit:true});
+  for(const s of L.streets.concat(L.stubs))routes.push({p:toPx(s.p),lit:true});for(const p of L.xway)routes.push({p:toPx(p),lit:true,xw:1});
   for(const m of L.D){const rec=store.tiles[m.i];if(!done(m.i)||!rec?.net?.E)continue;for(const[,,f,P]of rec.net.E){if(f===2)continue;const p=[];for(let k=0;k<P.length;k+=2){const x=m.x+P[k]-m.fx,y=m.y+P[k+1]-m.fy;if(x>=m.x&&x<=m.x+m.w&&y>=m.y&&y<=m.y+m.h)p.push([x*CPU,y*CPU])}if(p.length>1)routes.push({p,lit:true})}}
   for(const r of routes){let s=0;r.cum=[0];for(let k=1;k<r.p.length;k++){s+=Math.hypot(r.p[k][0]-r.p[k-1][0],r.p[k][1]-r.p[k-1][1]);r.cum.push(s)}r.len=s}
-  return{base,gl,G2,Wp,Hp,routes:routes.filter(r=>r.len>4),cranes,dawn,litAt,MAT}}
+  // the expressways sit on their own layer, so they can fade away when you zoom in to look at a district
+  const xw=mkC(Wp,Hp),xc=xw.getContext('2d'),xi=xc.createImageData(Wp,Hp),XB=new Uint32Array(xi.data.buffer);
+  for(let i=2*Wp+2;i<N-2*Wp-2;i++){if(!M.xw[i])continue;for(const o of[Wp+1,2*Wp+2])if(!M.xw[i+o]&&!XB[i+o])XB[i+o]=0x78000000;
+    const lt=litAt(i),x=i%Wp,y=(i/Wp)|0,edge=[1,-1,Wp,-Wp].some(o=>!M.xw[i+o]);XB[i]=edge?hexA(lt?'#7a74a0':'#3e3a58'):M.xwl[i]&&((x+y)>>1)%3===0?col.line[lt?0:1]:col.deck[lt?0:1];
+    if(!edge&&lt&&!M.xwl[i]&&hsh(x,y)<.03)XB[i]=hexA('#e8c070')}
+  xc.putImageData(xi,0,0);
+  return{base,gl,G2,Wp,Hp,xw,routes:routes.filter(r=>r.len>4),cranes,dawn,litAt,MAT}}
 function cityRadio(){const n=LEVELS.filter((_,i)=>store.tiles[i]?.done).length;if(!n)return'The whole city\'s dark. First Road is waiting.';if(n===LEVELS.length)return'Every district\'s lit. Here comes the sun. Good shift, dispatcher.';
   const last=store.tiles[store.cur]?.done?store.cur:LEVELS.findLastIndex((_,i)=>store.tiles[i]?.done),nx=LEVELS.findIndex((_,i)=>!store.tiles[i]?.done);
   return`${LEVELS[last].name} is lit up. ${LEVELS[nx].name} is still dark. ${LEVELS.length-n} district${LEVELS.length-n>1?'s':''} to go.`}
-function cityOpen(){CITY.lay=cityLayout();CITY.st=null;CITY.sel=-1;CITY.hov=-1;
+// the built city is kept until a job's result changes, and is drawn ahead of time while the Jobs screen is open
+const cityKey=()=>LEVELS.map((_,i)=>{const r=store.tiles[i];return r?.done?(r.stars||0)+':'+(r.net?.E?.length||0):'-'}).join(',');
+function cityPrep(){const k=cityKey();if(CITY.key===k&&CITY.st)return;CITY.key=k;CITY.lay=cityLayout();CITY.st=cityStatic();CITY.cars=null}
+function cityOpen(){cityPrep();CITY.sel=-1;CITY.hov=-1;
   const done=LEVELS.filter((_,i)=>store.tiles[i]?.done).length;$('cprog').innerHTML=`<b>${done}</b> of ${LEVELS.length} districts lit`;$('cradio').innerHTML=`<i>DISPATCH:</i> ${cityRadio()}`;
   $('city').classList.add('on');cityFit();cancelAnimationFrame(CITY.raf);let last=performance.now();
   const tick=now=>{if(!$('city').classList.contains('on'))return;const dt=Math.min(.05,(now-last)/1000);last=now;cityDraw(dt,now/1000);CITY.raf=requestAnimationFrame(tick)};CITY.raf=requestAnimationFrame(tick)}
+// after a win: the city opens on the district you just finished, still dark, and its lights come on
+function cityLight(i){menu();cityPrep();CITY.off=i;let from=null;try{from=cityStatic()}catch(e){}finally{CITY.off=-1}
+  cityOpen();CITY.anim=from?{from,t0:performance.now(),chimed:0}:null;
+  const d=CITY.lay.D.find(m=>m.i===i),r=$('cityv').getBoundingClientRect();
+  if(d){CITY.z=Math.min(r.width/d.w,r.height/d.h)*.6;CITY.x=r.width/2-(d.x+d.w/2)*CITY.z;CITY.y=r.height/2-(d.y+d.h/2)*CITY.z}CITY.sel=i}
 function cityFit(){const r=$('cityv').getBoundingClientRect(),L=CITY.lay;CITY.z=Math.min(r.width/L.W,r.height/L.H)*.98;CITY.x=(r.width-L.W*CITY.z)/2;CITY.y=(r.height-L.H*CITY.z)/2}
 function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=window.devicePixelRatio||1,L=CITY.lay;
   if(cv_.width!==Math.round(r.width*dp)||cv_.height!==Math.round(r.height*dp)){cv_.width=Math.round(r.width*dp);cv_.height=Math.round(r.height*dp)}
-  if(!CITY.st){CITY.st=cityStatic();const R7=rng(91);CITY.cars=[];const rs=CITY.st.routes;if(rs.length)for(let k=0;k<Math.min(420,rs.length*4);k++){const q=rs[R7()*rs.length|0];CITY.cars.push({r:q,s:R7()*q.len,v:(4+R7()*5),d:R7()<.5?1:-1})}}
+  if(!CITY.st)cityPrep();if(!CITY.cars){const R7=rng(91);CITY.cars=[];const rs=CITY.st.routes;if(rs.length)for(let k=0;k<Math.min(420,rs.length*4);k++){const q=rs[R7()*rs.length|0];CITY.cars.push({r:q,s:R7()*q.len,v:(4+R7()*5),d:R7()<.5?1:-1})}}
   const S=CITY.st,c=cv_.getContext('2d');c.setTransform(dp,0,0,dp,0,0);c.fillStyle='#07060c';c.fillRect(0,0,r.width,r.height);
-  const k=CITY.z/CPU;c.save();c.translate(CITY.x,CITY.y);c.scale(k,k);c.imageSmoothingEnabled=false;c.drawImage(S.base,0,0);
-  c.imageSmoothingEnabled=true;c.globalCompositeOperation='lighter';c.drawImage(S.gl,0,0,S.Wp,S.Hp);c.globalCompositeOperation='source-over';
+  const A=CITY.anim,pa=A?Math.max(0,Math.min(1,(performance.now()-A.t0-700)/1600)):1;
+  if(A&&pa>0&&!A.chimed){A.chimed=1;[523,659,784].forEach((f,j)=>tone(f,{at:j*.16,d:.5,v:.05,type:'triangle'}))}
+  const k=CITY.z/CPU;c.save();c.translate(CITY.x,CITY.y);c.scale(k,k);c.imageSmoothingEnabled=false;
+  if(A&&pa<1){c.drawImage(A.from.base,0,0);c.globalAlpha=pa}c.drawImage(S.base,0,0);c.globalAlpha=1;
+  c.imageSmoothingEnabled=true;c.globalCompositeOperation='lighter';if(A&&pa<1){c.globalAlpha=1-pa;c.drawImage(A.from.gl,0,0,S.Wp,S.Hp);c.globalAlpha=pa}c.drawImage(S.gl,0,0,S.Wp,S.Hp);c.globalAlpha=1;c.globalCompositeOperation='source-over';
+  if(A&&pa>=1)CITY.anim=null;
+  const xa=Math.max(.12,Math.min(1,1-(CITY.z-9)/9));c.imageSmoothingEnabled=false;c.globalAlpha=xa;c.drawImage(S.xw,0,0);c.globalAlpha=1;
   // traffic: a pair of headlights and a tail light, only where the lights are on
   for(const q of CITY.cars){q.s+=q.d*q.v*dt;if(q.s<0||q.s>q.r.len){q.d=-q.d;q.s=Math.max(0,Math.min(q.r.len,q.s))}
     const R_=q.r;let j=1;while(j<R_.cum.length-1&&R_.cum[j]<q.s)j++;const a=R_.p[j-1],b=R_.p[j],l=(R_.cum[j]-R_.cum[j-1])||1,t=(q.s-R_.cum[j-1])/l,ux=(b[0]-a[0])/l*q.d,uy=(b[1]-a[1])/l*q.d,x=a[0]+(b[0]-a[0])*t-uy*.8,y=a[1]+(b[1]-a[1])*t+ux*.8;
-    const i=Math.round(y)*S.Wp+Math.round(x);if(!S.litAt(i))continue;c.fillStyle='#ffe2a8';c.fillRect(Math.round(x+ux),Math.round(y+uy),1,1);c.fillStyle='#ff4060';c.fillRect(Math.round(x-ux*2),Math.round(y-uy*2),1,1)}
-  for(const[x,y]of S.cranes)if(Math.sin(now*3+x)>0){c.fillStyle='#ff3b30';c.fillRect(x,y,1,1)}
+    const i=Math.round(y)*S.Wp+Math.round(x);if(!S.litAt(i)||pa<.8)continue;c.globalAlpha=q.r.xw?xa:1;c.fillStyle='#ffe2a8';c.fillRect(Math.round(x+ux),Math.round(y+uy),1,1);c.fillStyle='#ff4060';c.fillRect(Math.round(x-ux*2),Math.round(y-uy*2),1,1)}
+  c.globalAlpha=1;for(const[x,y]of S.cranes)if(Math.sin(now*3+x)>0){c.fillStyle='#ff3b30';c.fillRect(x,y,1,1)}
   c.restore();
   if(S.dawn){const gd=c.createLinearGradient(0,0,r.width,r.height);gd.addColorStop(0,'rgba(255,170,110,.22)');gd.addColorStop(.6,'rgba(255,120,140,.08)');gd.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gd;c.fillRect(0,0,r.width,r.height)}
   // the name plate of the district under the pointer, and all of them once you zoom in
@@ -3945,6 +3968,8 @@ function menu(){
   $('end').classList.remove('on');$('menu').classList.add('on');
   $('back').hidden=!T;
   requestAnimationFrame(drawMap);
+  // draw the city in the background, so it opens at once
+  setTimeout(()=>{if($('menu').classList.contains('on'))try{cityPrep()}catch(e){}},400);
 }
 function confirmBox(h,p,yes,f){
   setHead(h,'#ffb000');$('endstars').innerHTML='';$('endp').textContent=p;
