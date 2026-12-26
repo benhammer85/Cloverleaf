@@ -396,6 +396,11 @@ const LEVELS=[
   rocks:[[3,4.1,11,5.5],[13,4.1,21,5.5]],storm:{every:26,first:14,speed:3.6,w:1.4,linger:14},
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:300,goal:90,R:2.7,
   target:{a:140,c:1.4}},
+ {name:'Snow Day',mood:'cold',deco:[['roof',.8,.9,2.4,1.2,'DINER','pink'],['depot',17.3,11.1,2.4,1.2]],twist:'Snow piles up on every road while it falls. Deep snow slows cars, then closes the road. Bridges freeze first, tunnels stay clear. Tap the plow yard to buy plows.',cap:'A snowed-in town on a frozen river.',
+  towns:[],gates:[['W',4.6,2,1.4],['E',4.6,2,1.4],['N',8,4],['S',8,4],['N',16,6],['S',16,6]],frame:[4,1.5,20,12.5],
+  rivers:[{w:1.5,p:[[3,8.7],[9,8.2],[15,8.9],[21,8.3]]}],snow:{every:36,first:4,len:18,rate:.09},winter:1,
+  routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:260,goal:90,R:2.7,
+  target:{a:150,c:1.5}},
  {name:'Terminus',mood:'neon',deco:[['roof',10.2,.7,3.4,1.3,'TERMINUS','pink'],['lot',1.2,6.2,2.6,1.3],['tower',22.6,12.6]],twist:'',cap:'The end of the line.',
   towns:[],gates:[['W',3.5,2],['E',10.5,2],['W',10.5,4],['E',3.5,4],['N',15.5,6],['S',15.5,6],['N',3,8],['S',20.5,8]],
   rivers:[{w:1.8,p:[[7.3,-.5],[6.7,4.5],[7.6,9.5],[7,14.5]]}],rails:[{w:.9,p:[[10.5,14.5],[14,10.5],[18.5,7.2],[24.5,6.6]]}],
@@ -726,22 +731,32 @@ function stormStep(){const ST=S.L.storm;if(!ST){stormY=null;return}
 const SWEEPC=12,SWEEPMAX=4,SWV=4,SWT=9;let sweepN=0,sweepers=[];
 const depotOf=()=>(S?.L?.deco||[]).find(d=>d[0]==='depot');
 function inDepot(x,y){const d=depotOf();return d&&x>d[1]-.15&&x<d[1]+d[3]+.15&&y>d[2]-.15&&y<d[2]+d[4]+.15}
-function buySweeper(){if(sweepN<SWEEPMAX&&budgetLeft()>=SWEEPC){pushHist();sweepN++;spent+=SWEEPC;sfx.snap?.();toast(`Sweeper ${sweepN} of ${SWEEPMAX} bought for ${money(SWEEPC)}. Tap the yard for another`)}
-  else if(sweepN){pushHist();spent-=sweepN*SWEEPC;toast(sweepN>=SWEEPMAX?'The yard is full. Sweepers sold back':'Not enough money for another. Sweepers sold back');sweepN=0;sweepers=[]}
-  else toast(`A sweeper costs ${money(SWEEPC)}. You have ${money(Math.max(0,budgetLeft()))}`);dirty=1;hud()}
-function sweepStep(dt){const ST=S.L?.storm,dp=depotOf();if(!sweepN||!ST||!dp){sweepers=[];return}
+const unitW=()=>S?.L?.snow?['Plow','plows','A plow']:['Sweeper','Sweepers','A sweeper'];
+function buySweeper(){const[U,Us,A_]=unitW();if(sweepN<SWEEPMAX&&budgetLeft()>=SWEEPC){pushHist();sweepN++;spent+=SWEEPC;sfx.snap?.();toast(`${U} ${sweepN} of ${SWEEPMAX} bought for ${money(SWEEPC)}. Tap the yard for another`)}
+  else if(sweepN){pushHist();spent-=sweepN*SWEEPC;toast(sweepN>=SWEEPMAX?`The yard is full. ${Us[0].toUpperCase()+Us.slice(1)} sold back`:`Not enough money for another. ${Us[0].toUpperCase()+Us.slice(1)} sold back`);sweepN=0;sweepers=[]}
+  else toast(`${A_} costs ${money(SWEEPC)}. You have ${money(Math.max(0,budgetLeft()))}`);dirty=1;hud()}
+function sweepStep(dt){const ST=S.L?.storm,SN=S.L?.snow,dp=depotOf();if(!sweepN||!(ST||SN)||!dp){sweepers=[];return}
   const hx=dp[1]+dp[3]/2,hy=dp[2]+dp[4]/2;while(sweepers.length<sweepN)sweepers.push({st:'home',x:hx,y:hy,e:null,d:0,w:0});sweepers.length=sweepN;
-  const over=e=>stormY!==null&&e.bb[1]<stormY+ST.w+.6&&e.bb[3]>stormY-ST.w-.6,taken=new Set(sweepers.map(q=>q.e).filter(Boolean));
+  const job=e=>SN?e.f!==2&&!e.stub&&(e.snow||0)>.3:e.bur&&!e.f,over=e=>!SN&&stormY!==null&&e.bb[1]<stormY+ST.w+.6&&e.bb[3]>stormY-ST.w-.6,taken=new Set(sweepers.map(q=>q.e).filter(Boolean));
   for(const q of sweepers){
     if(q.e&&!edges.has(q.e)){q.e=null;q.st='back';q.w=1}
     if(q.st==='go'){q.w-=dt;if(q.w<=0)q.st='sweep';continue}
-    if(q.st==='sweep'){const e=q.e;if(!e.bur){q.st='idle';q.e=null;continue}if(over(e))continue;q.d+=dt*SWV;e.sw={n:q.n,d:q.d};
-      if(q.d>=e.len){e.burT=0;e.bur=false;e.sw=null;dirty=1;const o=other(e,q.n);q.x=o.x;q.y=o.y;q.e=null;q.st='idle'}continue}
-    let best=null,bd=1e9;for(const e of edges)if(e.bur&&!e.f&&!taken.has(e)&&!over(e))for(const n of[e.a,e.b]){const d=Math.hypot(n.x-q.x,n.y-q.y);if(d<bd){bd=d;best=[e,n]}}
-    if(best){const[e,n]=best;q.e=e;q.n=e.sw?.n||n;q.d=e.sw?.d||0;taken.add(e);q.st='go';q.w=bd/SWT+.4;continue}
+    if(q.st==='sweep'){const e=q.e;if(SN?(e.snow||0)<.05:!e.bur){q.st='idle';q.e=null;e.sw=null;continue}if(over(e))continue;q.d+=dt*SWV;e.sw={n:q.n,d:q.d};
+      if(q.d>=e.len){if(SN){e.snow=0;e.snC=false}else{e.burT=0;e.bur=false}e.sw=null;dirty=1;const o=other(e,q.n);q.x=o.x;q.y=o.y;q.e=null;q.st='idle'}continue}
+    let best=null,bd=1e9;for(const e of edges)if(job(e)&&!taken.has(e)&&!over(e))for(const n of[e.a,e.b]){const d=Math.hypot(n.x-q.x,n.y-q.y),sc=d-(SN?8*e.snow:0);if(sc<bd){bd=sc;best=[e,n,d]}}
+    if(best){const[e,n,d]=best;q.e=e;q.n=e.sw?.n||n;q.d=e.sw?.d||0;taken.add(e);q.st='go';q.w=d/SWT+.4;continue}
     if(q.st==='idle'){q.st='back';q.w=Math.hypot(q.x-hx,q.y-hy)/SWT+.4}
     if(q.st==='back'){q.w-=dt;if(q.w<=0){q.st='home';q.x=hx;q.y=hy}}}}
-const shut=e=>(e.tidal&&tideShut)||e.bur||(e.old&&!e.lim&&mktShut);
+// snow: while it falls every open road gathers it, bridges and decks faster, tunnels not at all. Deep snow slows cars,
+// and a road buried to the curbs closes. Plows from the yard clear it, deepest first, even while it's still coming down
+let snowing=0,snowWarned=false;
+const snowV=e=>e.snow?1-.6*e.snow:1,wetAny=e=>e.wetA??=(e.wet&&[...e.wet].some(v=>v))?1:0;
+function snowStep(dt){const SN=S.L?.snow;if(!SN){snowing=0;return}const u=t-SN.first;snowing=u>=0&&u%SN.every<SN.len?1:0;
+  if(!snowWarned&&u>-5&&state==='run'){snowWarned=true;toast(depotOf()?'Snow\'s coming. Roads fill up while it falls. Plows clear them':'Snow\'s coming. Roads fill up while it falls','#cfe6ff')}
+  for(const e of edges){if(e.stub||e.f===2)continue;const w=e.snow||0;
+    e.snow=snowing?Math.min(1,w+dt*SN.rate*(e.f===1||wetAny(e)?1.6:1)):Math.max(0,w-dt*SN.rate*.06);
+    const b=e.snC?e.snow>.6:e.snow>=1;if(!!e.snC!==b){e.snC=b;dirty=1}}}
+const shut=e=>(e.tidal&&tideShut)||e.bur||e.snC||(e.old&&!e.lim&&mktShut);
 // roadwork: a night crew closes the worn street on a schedule, and nobody drives it till they clear out
 let mktShut=false,mktWarned=false;
 function mktStep(){const M=S.L.market;if(!M){mktShut=false;return}const u=t-M.first,was=mktShut;
@@ -775,9 +790,16 @@ function drawMarket(now){if(!mktShut)return;g.setTransform(...FM);g.globalAlpha=
       const lx=x-uy*(-side*.26)+ux*.45,ly=y+ux*(-side*.26)+uy*.45;glow(lx,ly,1,'#fff0c0',.22);px(lx,ly,'#fff0c0',2,2);
       const wk=Math.sin(now*.7+h*9)*.18,wx=x+ux*(-.4+wk)-uy*(-side*.2),wy=y+uy*(-.4+wk)+ux*(-side*.2);px(wx,wy,'#ff8a3d',3,4);px(wx,wy+1.5/PPU,'#f4efe6',3,1)}}}
 let stormC=null;
-function drawStorm(now){const ST=S.L?.storm;if(!ST)return;
+// snow on the roads: a pale drift that thickens as it falls, with dark tire tracks pressed into it until it gets too deep; plowed road behind a plow is clear
+function drawSnowOn(list){if(!S.L?.snow)return;g.save();g.lineCap='butt';g.lineJoin='round';
+  for(const e of list){const sn=e.snow||0;if(sn<.04||e.stub||e.f===2)continue;const sw=e.sw,P=[],A=[],B=[],o=RW*.22;
+    for(let d=0;d<=e.len+1e-6;d+=.15){const dd=Math.min(d,e.len);if(sw&&(sw.n===e.a?dd:e.len-dd)<sw.d)continue;const[x,y,ux,uy]=at(e,e.a,dd);P.push(...toF(x,y));A.push(...toF(x-uy*o,y+ux*o));B.push(...toF(x+uy*o,y-ux*o))}
+    if(P.length<4)continue;g.strokeStyle=`rgba(214,224,242,${(.22+.62*sn).toFixed(2)})`;g.lineWidth=RW*PPU*.96;polyPath(g,P);g.stroke();
+    if(sn<.85){g.strokeStyle=`rgba(34,42,64,${(.6*(1-sn/.85)).toFixed(2)})`;g.lineWidth=Math.max(1,Math.round(PPU*.06));polyPath(g,A);g.stroke();polyPath(g,B);g.stroke()}}
+  g.restore()}
+function drawStorm(now){const ST=S.L?.storm;if(!ST&&!S.L?.snow)return;
   // the sheltered strips south of each embankment: a dotted tan outline while you build, and while the dust is up
-  if(state==='build'||stormY!==null){g.fillStyle='rgba(232,200,140,.5)';for(const r of WORLD.rocks||[]){const[x0,y0]=toF(r[0]+.2,r[3]-.3),[x1,y1]=toF(r[2]-.2,r[3]+3.2),X0=Math.round(x0),X1=Math.round(x1),Y0=Math.round(y0),Y1=Math.round(y1);
+  if(ST&&(state==='build'||stormY!==null)){g.fillStyle='rgba(232,200,140,.5)';for(const r of WORLD.rocks||[]){const[x0,y0]=toF(r[0]+.2,r[3]-.3),[x1,y1]=toF(r[2]-.2,r[3]+3.2),X0=Math.round(x0),X1=Math.round(x1),Y0=Math.round(y0),Y1=Math.round(y1);
     for(let x=X0;x<=X1;x+=4){g.fillRect(x,Y0,2,1);g.fillRect(x,Y1,2,1)}for(let y=Y0;y<=Y1;y+=4){g.fillRect(X0,y,1,2);g.fillRect(X1,y,1,2)}}}
   // buried roads: a tan drift across the full width, with ripples blown across it; a sweeper eats it back from one end
   g.save();g.lineCap='butt';g.lineJoin='round';
@@ -787,12 +809,12 @@ function drawStorm(now){const ST=S.L?.storm;if(!ST)return;
   g.restore();
   // sweepers: parked in the yard, or out scraping a road with the beacon going
   const dp=depotOf();if(dp){const G=lotGeom(dp[1],dp[2],dp[3],dp[4]),slots=[];for(const[y0,dir]of G.rows)for(let i=0;i<G.n;i++)slots.push([G.x0+i*G.sw+(G.sw>>1),y0+(G.sd>>1),dir]);
-    for(let i=0;i<sweepN;i++){const q=sweepers[i];if(q&&q.st!=='home'||!slots[i])continue;const[X,Y,dir]=slots[i],sp=carSpr(1,'#ff8a3d',false,dir);g.drawImage(sp,X-sp.R,Y-sp.R)}
+    for(let i=0;i<sweepN;i++){const q=sweepers[i];if(q&&q.st!=='home'||!slots[i])continue;const[X,Y,dir]=slots[i],sp=carSpr(1,S.L?.snow?'#ffb020':'#ff8a3d',false,dir);g.drawImage(sp,X-sp.R,Y-sp.R)}
     if(state==='build'&&sweepN<SWEEPMAX&&slots[sweepN]&&Math.sin(now*3)>-.3){const[X,Y]=slots[sweepN];g.fillStyle='#ffc457';g.fillRect(X-3,Y,7,1);g.fillRect(X,Y-3,1,7)}}
-  for(const q of sweepers)if(q.st==='sweep'&&q.e&&edges.has(q.e)){const e=q.e,fw=q.n===e.a,d=Math.max(0,Math.min(e.len,fw?q.d:e.len-q.d)),[x,y,ux,uy]=at(e,e.a,d),s_=fw?1:-1,[fx,fy]=toF(x,y),sp=carSpr(1,'#ff8a3d',false,dir16(ux*s_,uy*s_));
+  for(const q of sweepers)if(q.st==='sweep'&&q.e&&edges.has(q.e)){const e=q.e,fw=q.n===e.a,d=Math.max(0,Math.min(e.len,fw?q.d:e.len-q.d)),[x,y,ux,uy]=at(e,e.a,d),s_=fw?1:-1,[fx,fy]=toF(x,y),sp=carSpr(1,S.L?.snow?'#ffb020':'#ff8a3d',false,dir16(ux*s_,uy*s_));
     g.drawImage(sp,Math.round(fx)-sp.R,Math.round(fy)-sp.R);if(Math.sin(now*9)>0){g.fillStyle='#ffc457';g.fillRect(Math.round(fx)-1,Math.round(fy)-1,2,2)}
-    g.fillStyle='rgba(216,180,124,.6)';for(let k=0;k<4;k++){const h=hsh(k,Math.floor(now*8)),bx=fx-ux*s_*PPU*(.3+h*.3)+(h-.5)*4,by=fy-uy*s_*PPU*(.3+h*.3)+(hsh(k+5,Math.floor(now*8))-.5)*4;g.fillRect(Math.round(bx),Math.round(by),2,2)}}
-  if(stormY===null)return;
+    g.fillStyle=S.L?.snow?'rgba(232,238,255,.8)':'rgba(216,180,124,.6)';for(let k=0;k<4;k++){const h=hsh(k,Math.floor(now*8)),bx=fx-ux*s_*PPU*(.3+h*.3)+(h-.5)*4,by=fy-uy*s_*PPU*(.3+h*.3)+(hsh(k+5,Math.floor(now*8))-.5)*4;g.fillRect(Math.round(bx),Math.round(by),2,2)}}
+  if(!ST||stormY===null)return;
   // the storm: a rolling wall of dust coming down from the north, thick and bright at its billowing front, thin in its tail,
   // and thin in the lee of the embankments. Drawn at half resolution and dithered
   const sc=2,yb=stormY-ST.w-1.6,yf=stormY+ST.w+.5,[,ft]=toF(0,yb),[,ff]=toF(0,yf),Y0=Math.max(0,Math.floor(ft/sc)),Y1=Math.min(Math.ceil(Fh/sc),Math.ceil(ff/sc)),W2=Math.ceil(Fw/sc),H2=Y1-Y0;if(H2<=0)return;
@@ -827,7 +849,7 @@ function rushStep(){const L=S.L;if(state!=='run')return;
     else if(ph<-.6&&rushS!==-1){rushS=-1;toast(L.surge?'Fans heading home':'Evening rush. Everyone\'s heading home','#b48cff')}}
   else if(L.endless&&t>150){const w=Math.sin(2*Math.PI*(t-150)/170);if(w>.55&&rushS!==1){rushS=1;toast('Rush hour. Getting busy everywhere','#ffc457')}else if(w<0)rushS=0}}
 const swell=()=>S.L.endless&&t>150?1+.45*Math.max(0,Math.sin(2*Math.PI*(t-150)/170)):1;
-function clearTraffic(){runTape=[];tapeT=0;tapeI=.25;replay=null;slowFail=null;rushS=0;stormY=null;stormWarned=false;sweepers=[];for(const e of edges){e.burT=0;e.bur=0;e.sw=null}tideL=0;tideShut=false;tideWarned=false;mktShut=false;mktWarned=false;emgT=(S?.L?.emg?.first)??14;surgeT=(S?.L?.surge?.first)??14;for(const en of ends){en.burst=0;en.bt=0;/* the same cars every attempt, so a retry tests the roads, not the luck */en.rr=S?.L?.endless?null:seedR('cars'+(S?.L?.seed||'')+'|'+(S?.L?.name||'')+'|'+en.i);if(en.rr)en.tm=.3+en.rr()*2}if(FERRY)Object.assign(FERRY,{side:0,x:FERRY.s0+FD/2,v:0,st:'load',tl:0,bt:0,ride:[],go:0});boats=[];boatT=4;boatR=seedR('boats|'+(S?.L?.name||''));trains=[];trainT=3;for(const e of edges)if(e.db)for(const b of e.db){b.st=0;b.k=0;b.hold=0}
+function clearTraffic(){runTape=[];tapeT=0;tapeI=.25;replay=null;slowFail=null;rushS=0;stormY=null;stormWarned=false;sweepers=[];snowing=0;snowWarned=false;for(const e of edges){e.burT=0;e.bur=0;e.sw=null;e.snow=0;e.snC=false}tideL=0;tideShut=false;tideWarned=false;mktShut=false;mktWarned=false;emgT=(S?.L?.emg?.first)??14;surgeT=(S?.L?.surge?.first)??14;for(const en of ends){en.burst=0;en.bt=0;/* the same cars every attempt, so a retry tests the roads, not the luck */en.rr=S?.L?.endless?null:seedR('cars'+(S?.L?.seed||'')+'|'+(S?.L?.name||'')+'|'+en.i);if(en.rr)en.tm=.3+en.rr()*2}if(FERRY)Object.assign(FERRY,{side:0,x:FERRY.s0+FD/2,v:0,st:'load',tl:0,bt:0,ride:[],go:0});boats=[];boatT=4;boatR=seedR('boats|'+(S?.L?.name||''));trains=[];trainT=3;for(const e of edges)if(e.db)for(const b of e.db){b.st=0;b.k=0;b.hold=0}
 for(const e of edges){e.A.length=0;e.B.length=0}ends.forEach(en=>{en.q=[];en.pat=1});nodes.forEach(n=>n.busy=0)}
 function saveTile(){if(T?.endless)return;const r=tileRec(T.id);r.net=ser();store.cur=T.id;persist()}
 
@@ -1486,7 +1508,7 @@ function computeMerges(){ringSpeeds();for(const n of nodes)n.rj=n.adj.some(e=>e.
   for(const n of nodes)if(n.mg){const{br,main}=n.mg;let s=0,L=Math.min(2.4,br.len*.7,main.len*.9);
     for(;s<L;s+=.1){const[bx,by]=at(br,n,s),[mx,my]=at(main,n,s);if(Math.hypot(bx-mx,by-my)>RW*1.85)break}
     n.mg.z=s;if(br.a===n)br.skA=s;else br.skB=s}}
-const eCost=(e,from)=>e.tt/((e.wv||1)*(e.sv||1))+.45*load(e,from)+(shut(e)?60:0);
+const eCost=(e,from)=>e.tt/((e.wv||1)*(e.sv||1)*snowV(e))+.45*load(e,from)+(shut(e)?60:0);
 function hpush(h,id,p){h.push([p,id]);let i=h.length-1;while(i>0){const q=(i-1)>>1;if(h[q][0]<=h[i][0])break;[h[q],h[i]]=[h[i],h[q]];i=q}}
 function hpop(h){const top=h[0],last=h.pop();if(h.length){h[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<h.length&&h[l][0]<h[m][0])m=l;if(r<h.length&&h[r][0]<h[m][0])m=r;if(m===i)break;[h[m],h[i]]=[h[i],h[m]];i=m}}return top}
 
@@ -1939,7 +1961,7 @@ function update(dt){
   const W=ends.reduce((s,e)=>s+(e.out.length&&!e.gt?.wash?e.w:0),0)||1;
   const EL=S.L.endless;if(EL&&state==='run'){if(!pending&&t>=nextPair-15){pending=pickPair(S.L,S.L.rand||Math.random);if(pending)sfx.unjoin()}if(t>=nextPair)addPair()}
   if(state==='run')eventsStep(dt);
-  tideStep();mktStep();rushStep();stormStep();sweepStep(dt);
+  tideStep();mktStep();rushStep();stormStep();snowStep(dt);sweepStep(dt);
   const per=EL?S.R*pairList.length*(1+Math.max(0,t-ease)/140)*swell()/W:S.R*(keepGoing?1+t/90:1)*(1+t/60)/W;
   for(const en of ends){
     if(en.out.length&&!en.gt?.wash&&!(EL&&holding(en)))en.tm-=dt*per*en.w*rushMul(en);
@@ -1967,7 +1989,7 @@ function update(dt){
       for(let i=0;i<ln.length;i++){
         const c=ln[i];if(c.f===frame)continue;c.f=frame;
         if(c.vis>0)c.vis=Math.max(0,c.vis-Math.max(c.sp,.5)*dt*.7);
-        let v=c.v*(c.vk||1)*(e.f===1?FLYV()*(e.sv||1):1)*(e.wv||1)*sfAt(e,from,c.pos)*((c.truck||c.bus)&&e.f?grade(e,from,c.pos):1);
+        let v=c.v*(c.vk||1)*(e.f===1?FLYV()*(e.sv||1):1)*snowV(e)*(e.wv||1)*sfAt(e,from,c.pos)*((c.truck||c.bus)&&e.f?grade(e,from,c.pos):1);
         if(e.ring&&e.rv)v=Math.min(v,c.v*(c.vk||1)*e.rv);
         let lim=Math.min(leadLim(e,ln,i,c,e.icy?ICEGAP:c.gap||GAP),deckStop(e,from,c),ferryStop(e,from,c));
         if(c.bus&&!c.bsd){const b=busStop(c,e,from);if(b!=null){lim=Math.min(lim,b);if(c.pos>=b-.02&&c.sp<.3){c.dw=(c.dw??DWELL)-dt;if(c.dw<=0)c.bsd=1}}}
@@ -1990,7 +2012,7 @@ function update(dt){
           if(to===ends[c.dest].m){ln.splice(i,1);i--;delivered+=c.truck||c.bus?2:1;trips.push((t-c.t0)/Math.max(.6,c.ideal||1));if(c===follow){if(state==='run')toast(`Your driver made ${exitName(ends[c.dest])} in ${Math.round(t-c.t0)} min, ${mphOf((t-c.t0)/Math.max(.6,c.ideal||1))} mph as the crow flies`);follow=null}
             if(S.L.endless&&Math.floor(delivered/25)>bonusN){bonusN=Math.floor(delivered/25);bonus+=S.load;pushTxt({txt:money(S.load),x:to.x,y:to.y-.6,t:-.2,col:'#a6e36a',plain:1});const bs=$('budstat');bs.classList.remove('gain');void bs.offsetWidth;bs.classList.add('gain')}fx.push({ring:1,x:to.x,y:to.y,col:ends[c.dest].col,t:0});blip(c.dest);if(delivered>=S.goal&&state==='run'&&!keepGoing)win();continue}
           const ne=pick(to,c.dest,e,c.tall?2:c.truck||c.bus);
-          if(!ne){c.stuck+=dt;c.pos=Math.min(c.pos,e.len-stopAt);if(c.stuck>8){ln.splice(i,1);i--;lost++;if(state==='run'&&t-lostToast>12){lostToast=t;toast(`Got a car for ${CNAME[ends[c.dest].col]?.toLowerCase()||'one exit'} with no way through. Check the route`,'#ff3b30')}}}
+          if(!ne){c.stuck+=dt;c.pos=Math.min(c.pos,e.len-stopAt);if(c.stuck>8){ln.splice(i,1);i--;lost++;/* a driver who gives up counts as a very slow trip */trips.push(3);if(state==='run'&&t-lostToast>12){lostToast=t;toast(`Got a car for ${CNAME[ends[c.dest].col]?.toLowerCase()||'one exit'} with no way through. Check the route`,'#ff3b30')}}}
           else{
             const nl=entry(ne,to);
             const cx_=to.cx;if(cx_)c.halt=(c.halt||0)+dt;
@@ -2143,7 +2165,7 @@ const LOOKS=[
   {d:'down',mood:'neon',hour:0,wx:'rain'},        // Downtown: towers, rain and steam
   {d:null,mood:null,hour:0,wx:null},              // Weather: each job brings its own
   {d:'down',mood:'small',hour:0,wx:'clear'}];     // Last Job: the small hours
-const JOBLOOK={'Flood Zone':{wx:'downpour'},'Black Ice':{wx:'snow'},'Demolition':{wx:'clear'},'Cloverleaf':{d:'yard',mood:'predawn',hour:.7,wx:'clear'},'The Stack':{d:'yard',mood:'sunset',hour:0,wx:'clear'},'Game Night':{wx:'clear'},'Siren':{wx:'rain'}};
+const JOBLOOK={'Snow Day':{d:'old',mood:'cold',hour:.2,wx:'snow'},'Flood Zone':{wx:'downpour'},'Black Ice':{wx:'snow'},'Demolition':{wx:'clear'},'Cloverleaf':{d:'yard',mood:'predawn',hour:.7,wx:'clear'},'The Stack':{d:'yard',mood:'sunset',hour:0,wx:'clear'},'Game Night':{wx:'clear'},'Siren':{wx:'rain'}};
 const DROOF={old:['#140a0c','#22100f','#341816','#4a2420','#663228','#8a4634','#a85e44'],yard:['#0e0c10','#18151a','#26201f','#383028','#4e4232','#6a5a40','#86744e'],
   port:['#071014','#0c1a20','#13282e','#1d3a40','#2a5056','#3e6a6e','#58888a'],mill:['#0c0d0c','#151714','#20231e','#2e322a','#42473a','#5c624e','#787e66'],
   down:['#080a18','#0e1228','#161c3a','#222a52','#323e70','#4a5a94','#6a7ab8']};
@@ -2153,7 +2175,8 @@ function lookFor(T){if(T.endless){const R_=rng((T.L?.seed||7)*31+5),ks=['old','y
   const i=T.id,CH=CHAPTERS.map(([n])=>LEVELS.findIndex(L=>L.name===n));let c=0;for(let k=0;k<CH.length;k++)if(CH[k]>=0&&i>=CH[k])c=k;
   const b=LOOKS[c],j=JOBLOOK[T.L?.name]||{};return{d:j.d!==undefined?j.d:b.d,mood:j.mood||b.mood||T.L?.mood,hour:j.hour??b.hour,wx:j.wx||b.wx||'rain'}}
 const SAND=['#100a1c','#1a0f2a','#261434','#341a3c','#7a3442','#c45e40'];
-function setLook(T){LOOK=lookFor(T);setMood(LOOK.mood);if(T.L?.desert)RAMPS[M_GROUND]=SAND.map(hexI);RAMPS[M_ROOF]=(DROOF[LOOK.d]||[]).length?DROOF[LOOK.d].map(hexI):RAMPS0[M_ROOF].slice()}
+const SNOWG=['#141a28','#1c2436','#26304a','#36425e','#8696b6','#d4def0'];
+function setLook(T){LOOK=lookFor(T);setMood(LOOK.mood);if(T.L?.desert)RAMPS[M_GROUND]=SAND.map(hexI);if(T.L?.winter)RAMPS[M_GROUND]=SNOWG.map(hexI);RAMPS[M_ROOF]=(DROOF[LOOK.d]||[]).length?DROOF[LOOK.d].map(hexI):RAMPS0[M_ROOF].slice()}
 // rooftops by neighborhood. Returns true when the style replaces the plain roof clutter
 function roofStyle(b,fx,fy,fw,fh){const D=LOOK.d;if(!D)return false;fx=Math.round(fx);fy=Math.round(fy);fw=Math.round(fw);fh=Math.round(fh);
   const R_=rng(Math.round(b.x*131+b.y*977)),inside=(x,y)=>x>0&&y>0&&x<fw-1&&y<fh-1,px=(x,y,m,l)=>setPx(fx+x,fy+y,m,l),hz=fw>=fh;
@@ -2196,7 +2219,7 @@ function roofStyle(b,fx,fy,fw,fh){const D=LOOK.d;if(!D)return false;fx=Math.roun
     return true}
   return false}
 // fog banks drift in off the water, snow falls slow and sideways, smokestacks and steam vents breathe
-let fogC=null,fogKey='',snow=[];
+let fogC=null,fogKey='',snow=[],snowK=1;
 function drawWeather(d,now,wx){
   // smoke, chimney smoke and steam rise from the rooftops in every neighborhood that has them
   for(const p of puffs){const[ox,oy]=toO(p.x,p.y),sm=p.k==='smoke',st=p.k==='steam',n=sm?7:4,life=sm?4.5:2.6;
@@ -2211,7 +2234,7 @@ function drawWeather(d,now,wx){
       const CEL=18,gw=Math.ceil(fw/CEL)+2,gh=Math.ceil(fh/CEL)+2;for(let i=0;i<gw*gh;i++)G.push(R_());const v=(a,b)=>{const i=a/CEL|0,j=b/CEL|0,u=a/CEL-i,w=b/CEL-j,s_=t=>t*t*(3-2*t),q=(p,q_)=>G[(q_%gh)*gw+(p%gw)];return(q(i,j)*(1-s_(u))+q(i+1,j)*s_(u))*(1-s_(w))+(q(i,j+1)*(1-s_(u))+q(i+1,j+1)*s_(u))*s_(w)};
       const im=x.createImageData(fw,fh);for(let y=0;y<fh;y++)for(let xx=0;xx<fw;xx++){const a=Math.max(0,v(xx,y)-.5)*2,o=(y*fw+xx)*4;im.data[o]=150;im.data[o+1]=164;im.data[o+2]=190;im.data[o+3]=Math.round(Math.min(1,a)*255)}x.putImageData(im,0,0)}
     d.save();d.imageSmoothingEnabled=true;const FS=4,sp=fogC.width-Ow/FS-2,off=(now*.6)%sp;d.globalAlpha=.16*(1-dawn);d.drawImage(fogC,-off*FS,0,fogC.width*FS,fogC.height*FS);d.restore();d.globalAlpha=1}
-  if(wx==='snow'){const want=Math.round(Ow*Oh/700*(1-dawn));while(snow.length<want)snow.push([Math.random()*Ow,Math.random()*Oh,.5+Math.random(),Math.random()*6]);if(snow.length>want)snow.length=want;
+  if(wx==='snow'){snowK+=((S?.L?.snow?(snowing?1:.06):1)-snowK)*.02;const want=Math.round(Ow*Oh/700*(1-dawn)*snowK*(S?.L?.snow?1.6:1));while(snow.length<want)snow.push([Math.random()*Ow,Math.random()*Oh,.5+Math.random(),Math.random()*6]);if(snow.length>want)snow.length=want;
     d.fillStyle='#e8eeff';for(const f of snow){f[1]+=.45*f[2];f[0]+=Math.sin(now*.9+f[3])*.35-.15;if(f[1]>Oh){f[1]=-2;f[0]=Math.random()*Ow}if(f[0]<0)f[0]+=Ow;d.globalAlpha=.45+.4*(f[2]-.5);const z=f[2]>1.2?2:1;d.fillRect(Math.round(f[0]),Math.round(f[1]),z,z)}d.globalAlpha=1}
 }
 /* now and then something passes over the city: a helicopter with its searchlight, a plane's lights, a crane turning on the building site */
@@ -2694,8 +2717,8 @@ function buildLayers(){
   for(const en of ends)en.kind==='town'?drawTown(tc,en):drawGate(tc,en);
 
   // the sweeper yard: an amber plate over the gate
-  {const dp=depotOf();if(dp){const[cx,cy]=toO(dp[1]+dp[3]/2,dp[2]),k=OPU>=24?2:1,w=tinyW('SWEEPERS')*k+6,h=7*k+4,x=Math.round(cx-w/2),y=Math.round(cy-h-2);
-    tc.fillStyle=P.ink;tc.fillRect(x-1,y-1,w+2,h+2);tc.fillStyle='#7a4a10';tc.fillRect(x,y,w,h);tiny(tc,'SWEEPERS',x+3,y+2,'#ffc457',k);taken.push([x-2,y-2,w+4,h+4])}}
+  {const dp=depotOf();if(dp){const[cx,cy]=toO(dp[1]+dp[3]/2,dp[2]),k=OPU>=24?2:1,WD=S.L?.snow?'PLOWS':'SWEEPERS',w=tinyW(WD)*k+6,h=7*k+4,x=Math.round(cx-w/2),y=Math.round(cy-h-2);
+    tc.fillStyle=P.ink;tc.fillRect(x-1,y-1,w+2,h+2);tc.fillStyle='#7a4a10';tc.fillRect(x,y,w,h);tiny(tc,WD,x+3,y+2,'#ffc457',k);taken.push([x-2,y-2,w+4,h+4])}}
   for(const b of blockVis)if(b.lot==='wash'){const[cx,cy]=toO(b.x+b.w/2,b.y+b.h/2),k=OPU>=24?2:1,w=tinyW('WASH')*k+6,h=7*k+4,x=Math.round(cx-w/2),y=Math.round(cy-h/2);
     tc.fillStyle=P.ink;tc.fillRect(x-1,y-1,w+2,h+2);tc.fillStyle='#0e8f86';tc.fillRect(x,y,w,h);tiny(tc,'WASH',x+3,y+2,'#f0ecff',k);
     tc.fillStyle='#9ff5ff';for(const[dx,dy]of[[-4,-5],[w+2,-3],[-3,h+2],[w+1,h+3]])tc.fillRect(x+dx,y+dy,2,2);taken.push([x-5,y-6,w+10,h+12])}
@@ -3275,10 +3298,10 @@ function draw(){
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
-  if(replay)drawReplay(now);else{drawBusStops();drawQueues(ground);drawCars(ground);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
+  drawSnowOn(ground);if(replay)drawReplay(now);else{drawBusStops();drawQueues(ground);drawCars(ground);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
   if(S.L?.rail)drawTrains();
   g.restore();
-  for(let z=1;z<=3;z++)if(flyL&&flyL[z]){g.setTransform(...FM);g.drawImage(flyL[z],0,0);if(replay)drawReplay(now,z);else{const L_=fly.filter(e=>(e.z||1)===z);drawQueues(L_);drawCars(L_)}}
+  for(let z=1;z<=3;z++)if(flyL&&flyL[z]){g.setTransform(...FM);g.drawImage(flyL[z],0,0);drawSnowOn([...edges].filter(e=>e.f===1&&(e.z||1)===z));if(replay)drawReplay(now,z);else{const L_=fly.filter(e=>(e.z||1)===z);drawQueues(L_);drawCars(L_)}}
   if(drag&&drag.tool!=='erase'&&drag.w.length>1){const pv=previewBand();if(pv){g.setTransform(...FM);g.drawImage(pv,0,0)}}
   // paused mid-run the city cools and dims; the win replay looks like traffic-camera footage
   // sunset: the sky's glow lies across the map in hard bands, amber at the top edge through magenta to violet
@@ -3447,6 +3470,7 @@ function forecast(){const L=S.L,ev=[],add=(w,s,c,now)=>ev.push({w,s,c,now});
   if(state==='run'){
     if(L.tide){const u=t-L.tide.first,RS=3.5,per=L.tide.every;if(u<0)add('Flood',-u,'#45e8ff');else{const k=u%per;if(k<RS*2+L.tide.high)add('Flooded',RS*2+L.tide.high-k,'#45e8ff',1);else add('Flood',per-k,'#45e8ff')}}
     if(L.market){const M=L.market,u=t-M.first;if(u<0)add('Roadwork',-u,'#ffc457');else{const k=u%M.every;if(k<M.len)add('Roadwork',M.len-k,'#ffc457',1);else add('Roadwork',M.every-k,'#ffc457')}}
+    if(L.snow){const SN=L.snow,u=t-SN.first;if(u<0)add('Snow',-u,'#cfe6ff');else{const k=u%SN.every;if(k<SN.len)add('Snow',SN.len-k,'#cfe6ff',1);else add('Snow',SN.every-k,'#cfe6ff')}}
     if(L.storm){const ST=L.storm,u=t-ST.first,run=(TH+6)/ST.speed;if(u<0)add('Dust',-u,'#ffc457');else{const k=u%ST.every;if(k<run)add('Dust',run-k,'#ffc457',1);else add('Dust',ST.every-k,'#ffc457')}}
     if(L.rush){const P=L.rush.period,u=t-L.rush.first,q=u<0?u:u%P,on=[.1024*P,.6024*P],off=[.3976*P,.8976*P];
       const[MR,ER]=L.surge?['Tip-off','Fans leaving']:['Morning rush','Evening rush'];
@@ -3504,7 +3528,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='141';
+const BUILD='142';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
