@@ -1429,21 +1429,40 @@ function boatsStep(dt){
 
 /* ---- railways: trains keep to a timetable you can't change, and never stop ---- */
 const TRAIN={cars:4,gap:1.3,v:4.6};
-const trainLen=()=>TRAIN.cars*TRAIN.gap;
+const trainLen=o=>(o?.n||TRAIN.cars)*TRAIN.gap;
 function trainsStep(dt){
   const RL=S.L.rail;if(!RL||!WORLD.rails.length)return;
-  trainT-=dt;if(trainT<=0){trainT=RL.every;const ri=trains.length%WORLD.rails.length,dir=RL.both===false?1:(trainN++%2?-1:1);trains.push({ri:Math.floor(Math.random()*WORLD.rails.length),dir,u:-1.5,v:TRAIN.v});}
+  trainT-=dt;if(trainT<=0){trainT=RL.every;const ri=trains.length%WORLD.rails.length,dir=RL.both===false?1:(trainN++%2?-1:1);trains.push(newTrain({ri:Math.floor(Math.random()*WORLD.rails.length),dir,u:-1.5,v:TRAIN.v}));}
   for(const o of trains)o.u+=o.v*dt;
-  trains=trains.filter(o=>o.u-trainLen()<WORLD.rails[o.ri].len+2);
+  trains=trains.filter(o=>o.u-trainLen(o)<WORLD.rails[o.ri].len+2);
   let bell=false;
   for(const b of xings){const r=WORLD.rails[b.ri];
     // barriers come down while a train is close or on the crossing
-    const shut=trains.some(o=>{if(o.ri!==b.ri)return false;const bu=o.dir>0?b.rd:r.len-b.rd,lead=o.u-bu;return lead>-o.v*3.2&&lead<trainLen()+.9});
+    const shut=trains.some(o=>{if(o.ri!==b.ri)return false;const bu=o.dir>0?b.rd:r.len-b.rd,lead=o.u-bu;return lead>-o.v*3.2&&lead<trainLen(o)+.9});
     if(shut&&!b.st){b.st=3;bell=true}else if(!shut&&b.st)b.st=0;
     b.k+=((b.st?1:0)-b.k)*Math.min(1,dt*5)}
   if(bell)sfx.bell?.();
 }
 let trainN=0;
+// every train is different: a lit commuter set, a string of boxcars, or a line of tankers, three to six cars long
+const TKINDS=['pass','box','tank','box'],BOXC=['#7a3b2e','#2f5a6e','#6b6a3a','#4a3a6a','#8a5a1e','#5a2a3a'];
+function newTrain(o){o.kind=TKINDS[Math.random()*TKINDS.length|0];o.n=o.kind==='pass'?3+(Math.random()*2|0):4+(Math.random()*3|0);
+  o.cols=[...Array(o.n)].map(()=>Math.random()*BOXC.length|0);return o}
+function carSprite(o,k){if(!o||!o.kind||o.kind==='pass')return trainPix(k===0);return trainPix2(o.kind,k===0,o.cols[k]||0)}
+function trainPix2(kind,loco,ci){const key='tr2'+kind+loco+ci;let sp=spriteCache.get(key);if(sp)return sp;const L=22,W=8,c=mkC(L,W),x=c.getContext('2d');
+  for(let u=0;u<L;u++)for(let v=0;v<W;v++){let cc;
+    if(loco){if((u===0||u===L-1)&&(v===0||v===W-1))continue;
+      // freight engine: orange hood, dark cab at the front, a lamp on the nose
+      cc=v===0?'#e08a3a':v===W-1?'#5a2a10':'#c0661c';if(u>=L-7&&u<L-1)cc=v===0||v===W-1?'#2a1a14':'#3a2a24';if(u===L-1)cc=v===3||v===4?'#fff6d0':'#2a1a14';if(u<L-7&&u%5===2&&v>=2&&v<=5)cc='#7a3a10'}
+    else if(kind==='tank'){if((u<=1||u>=L-2)&&(v<=1||v>=W-2))continue;
+      // a round tank: dark body, a pale line along the top, a hatch in the middle
+      cc=v===2?'#6a6680':v<=1?'#3a3650':v>=W-2?'#0e0c18':'#22202e';if((u===L/2-1||u===L/2)&&(v===3||v===4))cc='#8a86a0';if(u===0||u===L-1)cc='#0e0c18'}
+    else{if((u===0||u===L-1)&&(v===0||v===W-1))continue;
+      // boxcar: one colour per car, ribs down the side, a darker roof walk
+      const b=BOXC[ci];cc=v===0?shade(b,1.35):v===W-1?shade(b,.5):b;if(u%4===0&&v>0&&v<W-1)cc=shade(b,.75);if(v===3||v===4)cc=shade(b,.85);if(u===0||u===L-1)cc='#14101c'}
+    x.fillStyle=cc;x.fillRect(u,v,1,1)}
+  spriteCache.set(key,sp=c);return sp}
+function shade(h,f){const n=parseInt(h.slice(1),16),r=Math.min(255,(n>>16)*f|0),g_=Math.min(255,(n>>8&255)*f|0),b=Math.min(255,(n&255)*f|0);return'#'+((1<<24)|(r<<16)|(g_<<8)|b).toString(16).slice(1)}
 function trainPix(loco){const key='train'+loco;let sp=spriteCache.get(key);if(sp)return sp;const L=loco?22:22,W=8,c=mkC(L,W),x=c.getContext('2d');
   for(let u=0;u<L;u++)for(let v=0;v<W;v++){if((u===0||u===L-1)&&(v===0||v===W-1))continue;
     let cc=v===0?'#6a6488':v===W-1?'#1c1830':'#3c3658';
@@ -1455,9 +1474,11 @@ function railAt(r,u,dir){const d=dir>0?u:r.len-u;const[x,y,ux,uy]=riverAt(r,d);r
 function drawTracks(){const G=g;G.setTransform(...FM);
   for(const r of WORLD.rails){
     // ballast, then sleepers, then two steel rails
-    for(let d=0;d<=r.len;d+=.05){const[x,y,ux,uy]=riverAt(r,d),[fx,fy]=toF(x,y);G.fillStyle='#16131f';const k=Math.round(r.w*.5*PPU);G.fillRect(Math.round(fx-uy*0)-k/2,Math.round(fy)-k/2,k,k)}
-    G.fillStyle='#3a2a22';for(let d=0;d<=r.len;d+=.22){const[x,y,ux,uy]=riverAt(r,d);for(let q=-.3;q<=.3;q+=.04){const[fx,fy]=toF(x-uy*q,y+ux*q);G.fillRect(Math.round(fx),Math.round(fy),1,1)}}
-    G.fillStyle='#8a86a0';for(let d=0;d<=r.len;d+=.03){const[x,y,ux,uy]=riverAt(r,d);for(const q of[-.17,.17]){const[fx,fy]=toF(x-uy*q,y+ux*q);G.fillRect(Math.round(fx),Math.round(fy),1,1)}}}}
+    // two tracks, one each way: trains keep to the right
+    for(let d=0;d<=r.len;d+=.05){const[x,y,ux,uy]=riverAt(r,d);G.fillStyle='#16131f';for(let q=-.42;q<=.42;q+=.06){const[fx,fy]=toF(x-uy*q,y+ux*q);G.fillRect(Math.round(fx)-1,Math.round(fy)-1,2,2)}}
+    G.fillStyle='#3a2a22';for(let d=0;d<=r.len;d+=.2){const[x,y,ux,uy]=riverAt(r,d);for(const c of[-TOFF,TOFF])for(let q=-.17;q<=.17;q+=.04){const[fx,fy]=toF(x-uy*(c+q),y+ux*(c+q));G.fillRect(Math.round(fx),Math.round(fy),1,1)}}
+    G.fillStyle='#8a86a0';for(let d=0;d<=r.len;d+=.03){const[x,y,ux,uy]=riverAt(r,d);for(const c of[-TOFF,TOFF])for(const q of[-.1,.1]){const[fx,fy]=toF(x-uy*(c+q),y+ux*(c+q));G.fillRect(Math.round(fx),Math.round(fy),1,1)}}}}
+const TOFF=.22;
 // the win replay: the tape scrubs back to the start, then the whole run plays through in a few seconds
 const RW_BACK=.8,RW_PLAY=4.2;
 function replayFrame(now){const u=now-replay.t0;if(u<0)return null;const n=runTape.length;
@@ -1494,11 +1515,11 @@ function drawEmbTrains(now){const RK=WORLD.rocks;if(!RK?.length||S.L?.storm){ebT
   ebTrains=ebTrains.filter(o=>!o.done)}
 function drawTrains(){const G=g,[A,B,C,Dd,E,Fq]=FM;
   for(const o of trains){const r=WORLD.rails[o.ri];
-    for(let k=0;k<TRAIN.cars;k++){const u=o.u-k*TRAIN.gap;if(u<-1||u>r.len+1)continue;const[x0,y0,ux,uy]=railAt(r,Math.max(0,Math.min(r.len,u)),o.dir),[fx,fy]=toF(x0,y0);
-      const sp=trainPix(k===0),L=1.22*PPU,W=L*sp.height/sp.width,a=A*ux+C*uy,b=B*ux+Dd*uy,cc=-A*uy+C*ux,d=-B*uy+Dd*ux,ex=A*fx+C*fy+E,fy2=B*fx+Dd*fy+Fq,sh=Math.max(1,.06*PPU)*Sc*dpr;
+    for(let k=0;k<(o.n||TRAIN.cars);k++){const u=o.u-k*TRAIN.gap;if(u<-1||u>r.len+1)continue;const[x0,y0,ux,uy]=railAt(r,Math.max(0,Math.min(r.len,u)),o.dir),[fx,fy]=toF(x0-uy*TOFF,y0+ux*TOFF);
+      const sp=carSprite(o,k),L=1.22*PPU,W=L*sp.height/sp.width,a=A*ux+C*uy,b=B*ux+Dd*uy,cc=-A*uy+C*ux,d=-B*uy+Dd*ux,ex=A*fx+C*fy+E,fy2=B*fx+Dd*fy+Fq,sh=Math.max(1,.06*PPU)*Sc*dpr;
       G.setTransform(a,b,cc,d,ex+sh,fy2+sh);G.fillStyle='rgba(3,2,8,.6)';G.fillRect(-L/2,-W/2,L,W);G.setTransform(a,b,cc,d,ex,fy2);G.drawImage(sp,-L/2,-W/2,L,W)}
     // headlamp beam on the track ahead
-    const[hx,hy,ux,uy]=railAt(r,Math.min(r.len,Math.max(0,o.u+.7)),o.dir),[fx,fy]=toF(hx,hy);G.setTransform(...FM);G.fillStyle='#fff1c8';for(let q=1;q<=8;q++){G.globalAlpha=.22*(1-q/9);const s_=q*.12*PPU;G.fillRect(Math.round(fx+ux*s_)-1,Math.round(fy+uy*s_)-1,2+q/3|0,2+q/3|0)}G.globalAlpha=1}}
+    const[hx,hy,ux,uy]=railAt(r,Math.min(r.len,Math.max(0,o.u+.7)),o.dir),[fx,fy]=toF(hx-uy*TOFF,hy+ux*TOFF);G.setTransform(...FM);G.fillStyle='#fff1c8';for(let q=1;q<=8;q++){G.globalAlpha=.22*(1-q/9);const s_=q*.12*PPU;G.fillRect(Math.round(fx+ux*s_)-1,Math.round(fy+uy*s_)-1,2+q/3|0,2+q/3|0)}G.globalAlpha=1}}
 // level crossings: lamps, and striped barrier arms across the road while a train is due
 function drawXings(now){const G=g;G.setTransform(...FM);
   for(const b of xings){const e=b.e,on=Math.sin(now*8)>0,sz=Math.max(2,Math.round(PPU/7));
@@ -1528,10 +1549,18 @@ function drawBoats(){const G=g,[A,B,C,Dd,E,Fq]=FM,B_=S.L.boats;
 function drawBridges(now){const G=g;G.setTransform(...FM);
   for(const b of bridges){const e=b.e;
     if(b.k>0){const quad=(s0,s1,w,col)=>{G.fillStyle=col;G.beginPath();const N=8;for(let i=0;i<=N;i++){const[x,y,ux,uy]=at(e,e.a,s0+(s1-s0)*i/N),[fx,fy]=toF(x-uy*w,y+ux*w);i?G.lineTo(fx,fy):G.moveTo(fx,fy)}for(let i=N;i>=0;i--){const[x,y,ux,uy]=at(e,e.a,s0+(s1-s0)*i/N),[fx,fy]=toF(x+uy*w,y-ux*w);G.lineTo(fx,fy)}G.closePath();G.fill()};
-      const half=(b.s1-b.s0)/2,m=b.s0+half,l=half*(1-.78*b.k);
+      // a bascule bridge: two leaves hinged at the banks tilt up. A rising leaf gets shorter on the ground, its tip lifts
+      // up the screen (the same lean the buildings have), and it throws a shadow the other way across the water
+      const half=(b.s1-b.s0)/2,th=b.k*b.k*(3-2*b.k)*1.38,co=Math.cos(th),si=Math.sin(th),l=half*co,W=RW/2+.06,H=half*si*.5;
+      // s0..s1 along the road, w0/w1 half-widths, h0/h1 height above the water at each end, dx/dy: shadow push per unit of height
+      const[ma,mb,mc,md]=FM,det=ma*md-mb*mc||1,sc=Math.sqrt(Math.abs(det)),sv=(x,y)=>[(md*x-mc*y)/det*sc,(-mb*x+ma*y)/det*sc];
+      const trap=(s0,s1,w0,w1,h0,h1,col,dx_=0,dy_=-1)=>{G.fillStyle=col;G.beginPath();const[dx,dy]=sv(dx_,dy_),N=8,pt=(u,sd)=>{const[x,y,ux,uy]=at(e,e.a,s0+(s1-s0)*u),w=(w0+(w1-w0)*u)*sd,h=(h0+(h1-h0)*u)*PPU,[fx,fy]=toF(x-uy*w,y+ux*w);return[fx+dx*h,fy+dy*h]};
+        for(let i=0;i<=N;i++){const[fx,fy]=pt(i/N,1);i?G.lineTo(fx,fy):G.moveTo(fx,fy)}for(let i=N;i>=0;i--){const[fx,fy]=pt(i/N,-1);G.lineTo(fx,fy)}G.closePath();G.fill()};
       quad(b.s0,b.s1,RW/2+.02,'#0f1c44');
-      quad(b.s0,b.s0+l,RW/2+.06,'#5a4f7c');quad(m+half-l,b.s1,RW/2+.06,'#5a4f7c');
-      quad(b.s0+l-.06,b.s0+l,RW/2+.06,'#c8b8e8');quad(m+half-l,m+half-l+.06,RW/2+.06,'#c8b8e8')}
+      G.globalAlpha=.5;trap(b.s0,b.s0+l,W,W,0,H,'#050a1c',.35,.5);trap(b.s1-l,b.s1,W,W,H,0,'#050a1c',.35,.5);G.globalAlpha=1;
+      const wt=W*(1+.12*si),tip=Math.max(.06,half*si*.18);
+      trap(b.s0,b.s0+l,W,wt,0,H,'#5a4f7c');trap(b.s1-l,b.s1,wt,W,H,0,'#5a4f7c');
+      const tc=b.k>.5?'#e0d4ff':'#c8b8e8';trap(b.s0+l-.08,b.s0+l,wt,wt,H,H,tc);trap(b.s1-l,b.s1-l+.08,wt,wt,H,H,tc)}
     const man=S.L.boats?.mode==='manual',call=man&&!b.st&&boats.some(o=>o.ri===b.ri&&rel(o,b)>-4&&rel(o,b)<0);
     {const on=Math.sin(now*7)>0,sz=Math.max(2,Math.round(PPU/7)),lit=b.st?(on?'#ff3040':'#5a1018'):call?(on?'#ffb000':'#4a3006'):'#3a1420';for(const s_ of[b.s0-.28,b.s1+.28]){const[x,y,ux,uy]=at(e,e.a,Math.max(0,Math.min(e.len,s_)));for(const sd of[1,-1]){const[fx,fy]=toF(x-uy*(RW/2+.1)*sd,y+ux*(RW/2+.1)*sd);G.fillStyle=P.ink;G.fillRect(Math.round(fx)-1,Math.round(fy)-1,sz+2,sz+2);G.fillStyle=lit;G.fillRect(Math.round(fx),Math.round(fy),sz,sz)}}}}
   // boats waiting at a bridge you run show how long they'll wait
@@ -2864,7 +2893,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='114';
+const BUILD='116';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
