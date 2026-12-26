@@ -2588,21 +2588,34 @@ function buildLayers(){
   flyL=[];flyS=[];
   for(let z=1;z<=3;z++){
     const fly=[...edges].filter(e=>e.f===1&&(e.z||1)===z);if(!fly.length)continue;
-    const fi=new ImageData(W,H),fb=new Uint32Array(fi.data.buffer),pt=(m,c)=>{for(let i=0;i<N;i++)if(m[i])fb[i]=c},so=.24*z;
+    const fi=new ImageData(W,H),fb=new Uint32Array(fi.data.buffer),pt=(m,c)=>{for(let i=0;i<N;i++)if(m[i])fb[i]=c},so=.3*z;
     // the shadow grows as the ramp climbs away from the ground
     const rampK=(e,d)=>{const lift=nd=>nd.adj.some(f=>f!==e&&f.f===1)?1:0,ka=lift(e.a),kb=lift(e.b);return Math.min(1,Math.max(ka,d/RAMP),Math.max(kb,(e.len-d)/RAMP))};
     pt(M(c=>{c.lineWidth=rw+2*px;for(const e of fly){const P_=e.pts;let acc=0;for(let i=0;i<P_.length/2-1;i++){const l=Math.hypot(P_[2*i+2]-P_[2*i],P_[2*i+3]-P_[2*i+1]),k0=rampK(e,acc)*so,k1=rampK(e,acc+l)*so;acc+=l;c.beginPath();c.moveTo(P_[2*i]+k0,P_[2*i+1]+k0);c.lineTo(P_[2*i+2]+k1,P_[2*i+3]+k1);c.stroke()}}}),((120+z*15)<<24|0x0a0405)>>>0);
-    const pil=[];for(const e of fly)for(let d=1;d<e.len-.9;d+=2.1)if(rampK(e,d)>.9)pil.push(atPts(e.pts,d));
-    pt(M(c=>{c.lineCap='butt';c.lineWidth=.2;for(const[x,y]of pil){c.beginPath();c.moveTo(x,y);c.lineTo(x+so,y+so);c.stroke()}}),hexI('#2a2440'));
-    pt(M(c=>{c.lineCap='butt';c.lineWidth=.07;for(const[x,y]of pil){c.beginPath();c.moveTo(x-.06,y+.03);c.lineTo(x+so-.06,y+so+.03);c.stroke()}}),hexI('#4c3f72'));
-    /* shadow and pillars sit on the ground, under ground traffic */
+    // single round columns, seen a little from the south: each hangs straight down the screen from the deck's middle,
+    // longer for each level up, lit on its left. Screen directions in the city frame, which may be turned on a phone
+    const DN=rot?[1,0]:[0,1],RT=rot?[0,-1]:[1,0],Hz=(.28+.3*z)*PPU,ft=Math.max(2,Math.round(PPU*.07));
+    {const pil=[];for(const e of fly)for(let d=.9;d<e.len-.7;d+=1.6)if(rampK(e,d)>.95){const a=atPts(e.pts,d,1),nd=Math.abs(-a[3]*DN[0]+a[2]*DN[1]);if(nd>.3)pil.push([a[0],a[1],(rw/2+px)/nd*PPU+ft])}
+      const cwd=Math.max(2,Math.round(PPU*.11)),CL=hexI('#a49cc4'),CM=hexI('#6e6690'),CD=hexI('#3e3860'),CF=hexI('#1c1830');
+      for(const[x,y,t0]of pil){const[fx,fy]=toF(x,y),L=Math.round(t0+Hz);for(let t=Math.round(t0)-1;t<=L+1;t++)for(let u=0;u<cwd;u++){const o=u-(cwd>>1),xx=Math.round(fx+DN[0]*t+RT[0]*o),yy=Math.round(fy+DN[1]*t+RT[1]*o);if(xx<0||yy<0||xx>=W||yy>=H)continue;
+        fb[yy*W+xx]=t>L?CF:u===0?CL:u===cwd-1?CD:CM}}}
+    /* shadow and columns sit on the ground, under ground traffic */
     flyS[z]=mkC(W,H);flyS[z].getContext('2d').putImageData(fi,0,0);fb.fill(0);
     const cap=(c,e)=>{const flat_=nd=>!nd.adj.some(f=>f!==e&&f.f===1);c.lineCap=flat_(e.a)&&flat_(e.b)?'butt':'round';polyPath(c,e.pts);c.stroke()};
-    pt(M(c=>{c.lineWidth=rw+4*px;for(const e of fly)cap(c,e)}),hexI(P.ink));
-    pt(M(c=>{c.lineWidth=rw+2*px;for(const e of fly)cap(c,e)}),hexI(['','#8a7cc0','#a090d0','#b8a8e0'][z]));
-    pt(M(c=>{c.lineWidth=rw;for(const e of fly)cap(c,e)}),hexI(['','#4e4278','#5a4c86','#665894'][z]));
-    const per=Math.max(8,Math.round(PPU*.55));
-    if(0)for(const e of fly){const yc=hexI(e.ow?'#b8b2d0':'#b07a32');let acc=0;for(let i=0;i<e.pts.length/2-1;i++){const[ax,ay]=toF(e.pts[2*i],e.pts[2*i+1]),[bx,by]=toF(e.pts[2*i+2],e.pts[2*i+3]),l=Math.hypot(bx-ax,by-ay);for(let s=0;s<l;s+=.5){acc+=.5;if(acc%per<per/2){const x=Math.round(ax+(bx-ax)*s/l),y=Math.round(ay+(by-ay)*s/l);if(x>=0&&y>=0&&x<W&&y<H)fb[y*W+x]=yc}}}}
+    // the deck: pale concrete, lighter for each level up; a lit parapet on the top and left, a dark drop on the bottom and right,
+    // a thin gutter inside the parapet, expansion joints across the slab and a dashed line down two-way decks
+    {const Om=M(c=>{c.lineWidth=rw+4*px;for(const e of fly)cap(c,e)}),Dm=M(c=>{c.lineWidth=rw+2*px;for(const e of fly)cap(c,e)}),
+        Jm=M(c=>{c.lineCap='butt';c.lineWidth=px;for(const e of fly)for(let d=.9;d<e.len;d+=1.8){const[x,y,ux,uy]=atPts(e.pts,d,1),h=rw/2-1.5*px;c.beginPath();c.moveTo(x-uy*h,y+ux*h);c.lineTo(x+uy*h,y-ux*h);c.stroke()}}),
+        base=['','#5e5878','#6a6486','#767094'][z],C0=hexI(base),CJ=hexI(shade(base,-.06)),CG=hexI(shade(base,-.1)),PL=hexI('#d6d0ea'),PD=hexI('#2e2948'),INK=hexI(P.ink);
+      // the deck's south face: a band of darker concrete under its lower edge, so it reads as a slab in the air
+      const sd=DN[0]+DN[1]*W,CF2=hexI(shade(base,-.42)),CF3=hexI(shade(base,-.6));
+      for(let i=W*(ft+2);i<N-W;i++){if(Dm[i])continue;let k=0;for(let q=1;q<=ft;q++)if(Dm[i-sd*q]){k=q;break}if(k)fb[i]=k===1?CF2:CF3}
+      const up=-sd,lf=rot?W:-1;
+      for(let i=W*2;i<N-W*2;i++){if(!Om[i])continue;if(!Dm[i]){if(!fb[i])fb[i]=INK;continue}
+        const lit=!Dm[i+up]||!Dm[i+lf],dk=!Dm[i-up]||!Dm[i-lf];
+        fb[i]=lit&&dk?CG:lit?PL:dk?PD:(!Dm[i+2*up]||!Dm[i+2*lf]||!Dm[i-2*up]||!Dm[i-2*lf])?CG:Jm[i]?CJ:C0}
+      const per=Math.max(8,Math.round(PPU*.55)),DC=hexI('#b8b0d4');
+      for(const e of fly){if(e.ow)continue;let acc=0;for(let i=0;i<e.pts.length/2-1;i++){const[ax,ay]=toF(e.pts[2*i],e.pts[2*i+1]),[bx,by]=toF(e.pts[2*i+2],e.pts[2*i+3]),l=Math.hypot(bx-ax,by-ay);for(let q=0;q<l;q+=.5){acc+=.5;if(acc%per<per/2){const x=Math.round(ax+(bx-ax)*q/l),y=Math.round(ay+(by-ay)*q/l);if(x>=0&&y>=0&&x<W&&y<H&&Dm[y*W+x])fb[y*W+x]=DC}}}}}
     flyL[z]=mkC(W,H);flyL[z].getContext('2d').putImageData(fi,0,0);
   }
   // upright overlay: towns, highway signs, neon words
@@ -3414,7 +3427,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='136';
+const BUILD='137';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -3643,7 +3656,7 @@ function start(){cbLabel();
   requestAnimationFrame(loop);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start();
-window.__game={terr:(fresh)=>{if(fresh)terrainC=null;treesDirty=1;draw();let h=0;for(let i=0;i<MAT.length;i++)h=(h*31+MAT[i]*7+LVL[i])|0;return h},slow:()=>!!slowFail,setBz:z=>{bz=z},lifts:()=>({lifted:[...edges].filter(e=>e.f===1).length,flat:nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y])}),tuns:()=>[...edges].filter(e=>e.f===2).length,hist:()=>hist.length,setRing:(a,b)=>{TC=a;RINGR=b;ringSpeeds()},prs:()=>pairList.map(q=>[q.a,q.b,routeOK(q)]),veh:()=>{let b=0,h=0,st=0,tk=0;for(const e of edges){st+=e.bus?.length||0;for(const[ln]of lanesOf(e))for(const c of ln){if(c.bus)b++;if(c.tall)h++;if(c.truck)tk++}}return{b,h,tk,st,bus:S.bus,trucks:S.trucks,t:Math.round(t),state,delivered}},over:()=>endlessOver(ends[0]),lvl:()=>S.L,idl:()=>{let s=0,w=0;for(const en of ends)for(const d of en.out||[]){const D=ends[d]?.m;if(!D||!en.n)continue;s+=(en.w||1)*Math.hypot(D.x-en.n.x,D.y-en.n.y)/(2.4*.98);w+=en.w||1}return w?s/w:0},tg:()=>S.L.target,run:()=>{state='run';paused=false;hud()},adv:k=>{t+=k},eid:()=>ENDLESS.id,why:()=>{const r={};const L=S.L,taken=(L.gates||[]).map(([s,a])=>[s,a]);for(let k=0;k<400;k++){const sd=SIDES[k%4],len=sd==='W'||sd==='E'?TH:TW,at=2.2+Math.random()*(len-4.4);let why='ok';if(taken.some(([s,a])=>s===sd&&Math.abs(a-at)<3.4))why='taken';else{const g=levelGates({gates:[[sd,at,0]]})[0];outer:for(let a=0;a<=STUB+1.4;a+=.3)for(let b=-1.3;b<=1.3;b+=.43){const x=g.bx+g.ux*a+g.rx*b,y=g.by+g.uy*a+g.ry*b;if(waterDist(x,y)<.7){why='water';break outer}if(inRail(x,y,.7)){why='rail';break outer}if(edges.size&&nearestOnEdges(x,y,.5)){why='road';break outer}}}r[why]=(r[why]||0)+1}return JSON.stringify(r)+' gates '+JSON.stringify(L.gates)},pp:()=>{try{return[JSON.stringify(pickPair(S.L,Math.random)),nextPair,t]}catch(e){return e.message}},tm:()=>Math.round(t*10)/10,ferry:()=>{const F=FERRY;if(!F)return null;const[x,y]=at(F.e,F.e.a,F.x);return{x,y,st:F.st,side:F.side,ride:F.ride.length,qa:F.e.A.length,qb:F.e.B.length,a:[F.e.a.x,F.e.a.y],b:[F.e.b.x,F.e.b.y]}},br:()=>[...bridges,...xings].map(b=>({x:b.x,y:b.y,st:b.st,boatNear:boats.some(o=>o.ri===b.ri&&rel(o,b)>-3.5&&rel(o,b)<0)})),crosses:()=>nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y]),tune:(R,g,bu)=>{S.R=R;S.goal=g;if(bu)S.budget=bu},idOf:n=>LEVELS.findIndex(L=>L.name===n),aud:()=>[ac&&ac.state,pad.length,pairList.map(q=>q.wasOk),sfxOn,radioOn,sweeps.length,fx.filter(f=>f.burst).length],dbg:()=>({mat:(()=>{const[a,b]=toF(12,7);const i=Math.round(b)*Fw+Math.round(a);return[MAT[i],LVL[i]]})(),isl:islands().map(p=>p.length),outs:ends.map(e=>e.out),adj:ends.map(e=>e.ia?[e.ia.adj.length,e.oa.adj.length]:e.n.adj.length),E:[...edges].map(e=>[nodes.indexOf(e.a),nodes.indexOf(e.b),e.ow,e.f,Math.round(e.cost)])}),get state(){return{delivered,spent:Math.round(spent),state,t:Math.round(t),edges:edges.size,nodes:nodes.length,tile:T?.id,eff:netEff(),ends:ends.map(e=>e.ia?[e.kind,r2(e.ia.x),r2(e.ia.y),r2(e.oa.x),r2(e.oa.y)]:[e.kind,r2(e.x),r2(e.y)]),rot}},togglePlay,toS:(x,y)=>{const r=cv.getBoundingClientRect();const[a,b]=toS(x,y);return[a+r.left,b+r.top]},setTool,enter,win:()=>win(),menu,setOw:v=>{ow=v;hud()},get left(){return budgetLeft()}};
+window.__game={zoom:(d)=>setZoom(d,cw/2,chh/2),terr:(fresh)=>{if(fresh)terrainC=null;treesDirty=1;draw();let h=0;for(let i=0;i<MAT.length;i++)h=(h*31+MAT[i]*7+LVL[i])|0;return h},slow:()=>!!slowFail,setBz:z=>{bz=z},lifts:()=>({lifted:[...edges].filter(e=>e.f===1).length,flat:nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y])}),tuns:()=>[...edges].filter(e=>e.f===2).length,hist:()=>hist.length,setRing:(a,b)=>{TC=a;RINGR=b;ringSpeeds()},prs:()=>pairList.map(q=>[q.a,q.b,routeOK(q)]),veh:()=>{let b=0,h=0,st=0,tk=0;for(const e of edges){st+=e.bus?.length||0;for(const[ln]of lanesOf(e))for(const c of ln){if(c.bus)b++;if(c.tall)h++;if(c.truck)tk++}}return{b,h,tk,st,bus:S.bus,trucks:S.trucks,t:Math.round(t),state,delivered}},over:()=>endlessOver(ends[0]),lvl:()=>S.L,idl:()=>{let s=0,w=0;for(const en of ends)for(const d of en.out||[]){const D=ends[d]?.m;if(!D||!en.n)continue;s+=(en.w||1)*Math.hypot(D.x-en.n.x,D.y-en.n.y)/(2.4*.98);w+=en.w||1}return w?s/w:0},tg:()=>S.L.target,run:()=>{state='run';paused=false;hud()},adv:k=>{t+=k},eid:()=>ENDLESS.id,why:()=>{const r={};const L=S.L,taken=(L.gates||[]).map(([s,a])=>[s,a]);for(let k=0;k<400;k++){const sd=SIDES[k%4],len=sd==='W'||sd==='E'?TH:TW,at=2.2+Math.random()*(len-4.4);let why='ok';if(taken.some(([s,a])=>s===sd&&Math.abs(a-at)<3.4))why='taken';else{const g=levelGates({gates:[[sd,at,0]]})[0];outer:for(let a=0;a<=STUB+1.4;a+=.3)for(let b=-1.3;b<=1.3;b+=.43){const x=g.bx+g.ux*a+g.rx*b,y=g.by+g.uy*a+g.ry*b;if(waterDist(x,y)<.7){why='water';break outer}if(inRail(x,y,.7)){why='rail';break outer}if(edges.size&&nearestOnEdges(x,y,.5)){why='road';break outer}}}r[why]=(r[why]||0)+1}return JSON.stringify(r)+' gates '+JSON.stringify(L.gates)},pp:()=>{try{return[JSON.stringify(pickPair(S.L,Math.random)),nextPair,t]}catch(e){return e.message}},tm:()=>Math.round(t*10)/10,ferry:()=>{const F=FERRY;if(!F)return null;const[x,y]=at(F.e,F.e.a,F.x);return{x,y,st:F.st,side:F.side,ride:F.ride.length,qa:F.e.A.length,qb:F.e.B.length,a:[F.e.a.x,F.e.a.y],b:[F.e.b.x,F.e.b.y]}},br:()=>[...bridges,...xings].map(b=>({x:b.x,y:b.y,st:b.st,boatNear:boats.some(o=>o.ri===b.ri&&rel(o,b)>-3.5&&rel(o,b)<0)})),crosses:()=>nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y]),tune:(R,g,bu)=>{S.R=R;S.goal=g;if(bu)S.budget=bu},idOf:n=>LEVELS.findIndex(L=>L.name===n),aud:()=>[ac&&ac.state,pad.length,pairList.map(q=>q.wasOk),sfxOn,radioOn,sweeps.length,fx.filter(f=>f.burst).length],dbg:()=>({mat:(()=>{const[a,b]=toF(12,7);const i=Math.round(b)*Fw+Math.round(a);return[MAT[i],LVL[i]]})(),isl:islands().map(p=>p.length),outs:ends.map(e=>e.out),adj:ends.map(e=>e.ia?[e.ia.adj.length,e.oa.adj.length]:e.n.adj.length),E:[...edges].map(e=>[nodes.indexOf(e.a),nodes.indexOf(e.b),e.ow,e.f,Math.round(e.cost)])}),get state(){return{delivered,spent:Math.round(spent),state,t:Math.round(t),edges:edges.size,nodes:nodes.length,tile:T?.id,eff:netEff(),ends:ends.map(e=>e.ia?[e.kind,r2(e.ia.x),r2(e.ia.y),r2(e.oa.x),r2(e.oa.y)]:[e.kind,r2(e.x),r2(e.y)]),rot}},togglePlay,toS:(x,y)=>{const r=cv.getBoundingClientRect();const[a,b]=toS(x,y);return[a+r.left,b+r.top]},setTool,enter,win:()=>win(),menu,setOw:v=>{ow=v;hud()},get left(){return budgetLeft()}};
 }
 </script>
 </body>
