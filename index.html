@@ -918,6 +918,62 @@ function drawBusStops(){let any=0;for(const e of edges)if(e.bus?.length){any=1;b
     const k=Math.max(1,Math.round(PPU/14)),H=Math.abs(ux)>=Math.abs(uy),w=(H?9:5)*k,h=(H?5:9)*k,x0=X-(w>>1),y0=Y-(h>>1);
     g.fillStyle='#0a0812';g.fillRect(x0-1,y0-1,w+2,h+2);g.fillStyle='#8fb6ff';g.fillRect(x0,y0,w,h);g.fillStyle='#2c2440';g.fillRect(x0+k,y0+k,w-2*k,h-2*k);
     const sx=H?x0+w+k:x0+(w>>1)-k,sy=H?y0+(h>>1)-k:y0+h+k;g.fillStyle='#0a0812';g.fillRect(sx-1,sy-1,2*k+2,2*k+2);g.fillStyle='#ffc457';g.fillRect(sx,sy,2*k,2*k)}}
+
+// ambient life: people, bikes and animals going about their night between the roads. Only for looks: they keep to open
+// ground, never step on a road, and nothing in the traffic knows they are there
+let LIFE=[],lifeKey='',lifeLast=0;
+const LIFE_OK=m=>m===M_GROUND||m===M_PARK||m===M_TREE;
+function matAt(x,y){if(!MAT)return -1;for(const en of ends)if(en.kind==='gate'){for(const q of[en,en.ia,en.oa])if(q&&Math.abs(q.x-x)<1.3&&Math.abs(q.y-y)<1.3)return M_ASPH}const[fx,fy]=toF(x,y);if(fx<0||fy<0||fx>=Fw||fy>=Fh)return -1;return MAT[Math.floor(fy)*Fw+Math.floor(fx)]}
+function lifeInit(){LIFE=[];if(!MAT||!S?.L||!T)return;const d=LOOK.d||'down',gr=LOOK.g,W=Fw/PPU,H=Fh/PPU,night=(LOOK.hour||0)<.3;
+  let park=0;for(let i=0;i<MAT.length;i+=97)if(MAT[i]===M_PARK||MAT[i]===M_TREE)park++;
+  const kinds=[['ped',6],['walker',2],['bike',1.2]];
+  if(d==='down')kinds.push(['pigeons',2.2],['ped',2]);if(d==='port')kinds.push(['gull',2.4]);if(d==='old')kinds.push(['cat',1.2],['walker',1]);
+  if(d==='yard')kinds.push(['dog',1.4]);if(d==='mill')kinds.push(['worker',3]);if(park>3)kinds.push(['squirrel',2]);
+  if(gr==='snow')kinds.push(['sled',2.5],['snowman',.8]);if(gr==='sand')kinds.push(['weed',3]);if(night)kinds.push(['raccoon',.6]);
+  const tot=kinds.reduce((a,k)=>a+k[1],0),pick=()=>{let r=Math.random()*tot;for(const k of kinds)if((r-=k[1])<0)return k[0];return'ped'};
+  const n=Math.max(8,Math.min(26,Math.round(W*H/13))),CL=['#8a94d0','#c07ab0','#d0905a','#6ab09a','#d0c080','#b06a7a','#6a9ad0'],SK=['#c8a08a','#8a6048','#e0c0a0','#a07858'];
+  for(let q=0;q<n;q++){let k=pick();const air=k==='gull'||k==='weed';let x,y,ok=false;
+    for(let t_=0;t_<60&&!ok;t_++){x=T.x0+Math.random()*W;y=T.y0+Math.random()*H;ok=air||LIFE_OK(matAt(x,y))}if(!ok)continue;
+    const A={k,x,y,a:Math.random()*6.28,tm:Math.random()*3,st:0,ph:Math.random()*6,c:k==='worker'?'#ff8a3d':CL[q%CL.length],sk:SK[(q*3)%SK.length]};
+    if(k==='pigeons')A.fl=[0,1,2,3].map(i=>[Math.random()*.5-.25,Math.random()*.4-.2]);
+    if(k==='weed'){A.a=.3;A.st=1}LIFE.push(A)}}
+function lifeStep(dt){const wx=T.x0,wy=T.y0,W=Fw/PPU,H=Fh/PPU;
+  for(const A of LIFE){A.ph+=dt*6;A.tm-=dt;const k=A.k;
+    if(k==='snowman')continue;
+    if(k==='gull'){A.a+=Math.sin(A.ph*.07)*dt*.6;A.x+=Math.cos(A.a)*.9*dt;A.y+=Math.sin(A.a)*.9*dt;
+      if(A.x<wx-1||A.x>wx+W+1||A.y<wy-1||A.y>wy+H+1)A.a+=Math.PI*.8;continue}
+    if(k==='weed'){A.x+=1.1*dt*(1+.4*Math.sin(A.ph*.5));A.y+=Math.sin(A.ph*.9)*.25*dt;if(A.x>wx+W+.5){A.x=wx-.5;A.y=wy+Math.random()*H}continue}
+    if(k==='pigeons'){if(A.st===0){if(A.tm<0){A.st=1;A.tm=1.2+Math.random();A.a=Math.random()*6.28}continue}
+      const nx=A.x+Math.cos(A.a)*2.2*dt,ny=A.y+Math.sin(A.a)*2.2*dt;A.x=nx;A.y=ny;
+      if(A.tm<0&&LIFE_OK(matAt(nx,ny))){A.st=0;A.tm=6+Math.random()*10}
+      if(A.x<wx||A.x>wx+W||A.y<wy||A.y>wy+H)A.a+=Math.PI;continue}
+    // walkers: go, pause, turn back at roads, water and buildings
+    const sp={ped:.22,worker:.2,walker:.2,bike:.65,dog:.45,cat:.5,squirrel:1.1,sled:.9,raccoon:.18}[k]||.2;
+    if(A.st===1){if(A.tm<0){A.st=0;A.tm=k==='cat'?4+Math.random()*8:k==='squirrel'?.35:2+Math.random()*5;if(k!=='bike'&&Math.random()<.5)A.a=Math.round(A.a/(Math.PI/2))*(Math.PI/2)+(Math.random()-.5)*.4}continue}
+    if(A.tm<0){A.st=1;A.tm=k==='cat'?3+Math.random()*6:k==='squirrel'?.6+Math.random():k==='bike'?.3:.6+Math.random()*2.4;if(Math.random()<.35)A.a+=(Math.random()-.5)*2;continue}
+    const nx=A.x+Math.cos(A.a)*sp*dt,ny=A.y+Math.sin(A.a)*sp*dt;
+    // a road was just built under them: keep walking till they're off it
+    if(!LIFE_OK(matAt(A.x,A.y))){A.x=nx;A.y=ny;A.st=0;A.tm=1;continue}
+    if(LIFE_OK(matAt(nx,ny))&&LIFE_OK(matAt(nx+Math.cos(A.a)*.12,ny+Math.sin(A.a)*.12))){A.x=nx;A.y=ny}else{A.a+=Math.PI+(Math.random()-.5)*1.2;A.st=1;A.tm=.4+Math.random()}}}
+function drawLife(now){if(!S?.L||!MAT||PPU<9)return;const key=[T.id,Fw,Fh,PPU,LOOK.d,LOOK.g].join('|');if(key!==lifeKey){lifeKey=key;lifeInit()}
+  const dt=Math.min(.1,Math.max(0,now-(lifeLast||now)));lifeLast=now;lifeStep(dt);
+  g.save();g.setTransform(...FM);g.globalAlpha=.9;g.globalCompositeOperation='source-over';
+  const u=PPU>=26?2:1,thin=speed===3;
+  LIFE.forEach((A,i)=>{if(thin&&i%2)return;const[f0,f1]=toF(A.x,A.y),X=Math.round(f0),Y=Math.round(f1),k=A.k,step=(A.ph|0)%2,mv=A.st===0,lf=Math.cos(A.a)<0;
+    const P=(dx,dy,c,w=1,h=1)=>{g.fillStyle=c;g.fillRect(X+dx*u,Y+dy*u,w*u,h*u)},sh=(dx,w)=>P(dx,1,'rgba(5,4,10,.45)',w,1);
+    if(k==='ped'||k==='worker'||k==='walker'){sh(0,2);P(0,-1,A.c,2,2);P(mv&&step?1:0,1,'#14101e');P(0,-2,A.sk,2,1);if(k==='worker')P(0,-3,'#ffc457',2,1);
+      if(k==='walker'){const dx=Math.round(-Math.cos(A.a)*3),dy=Math.round(-Math.sin(A.a)*2);sh(dx,3);P(dx,dy,'#a07a50',3,1);P(dx+(lf?0:2),dy-1,'#a07a50');P(dx+(lf?2:0),dy-1,'#a07a50')}}
+    else if(k==='bike'){sh(-1,4);P(-1,0,'#2a2438');P(2,0,'#2a2438');P(0,0,'#5a5070',2,1);P(0,-1,A.c,2,1);P(0,-2,A.sk,2,1)}
+    else if(k==='dog'){sh(0,3);P(0,0,'#a07a50',3,1);P(lf?0:2,-1,'#a07a50');if(mv&&step)P(1,1,'#5a4a3a')}
+    else if(k==='cat'){P(0,0,'#2a2238',3,1);P(lf?0:2,-1,'#2a2238');P(lf?2:0,-1,'#2a2238');if(!mv&&Math.sin(now*.7+A.ph)>.85)P(lf?0:2,-1,'#ffc457')}
+    else if(k==='squirrel'){P(0,0,'#b07a4a',2,1);P(lf?2:-1,-1,'#c89060');P(lf?2:-1,-2,'#c89060')}
+    else if(k==='raccoon'){sh(0,3);P(0,0,'#7a7a8a',3,1);P(lf?0:1,-1,'#2a2430',2,1);if(Math.sin(now*.9+A.ph)>.5){P(lf?0:1,-1,'#f0ecff');P(lf?1:2,-1,'#f0ecff')}P(lf?3:-1,0,'#4a4a5a')}
+    else if(k==='sled'){P(-1,1,'#a04030',4,1);P(0,-1,'#e04848',2,2);P(0,-2,A.sk,2,1)}
+    else if(k==='snowman'){P(-1,-1,'#e8ecf4',4,3);P(0,-3,'#e8ecf4',2,2);P(2,-2,'#ff8a3d');P(0,-4,'#2a2438',2,1)}
+    else if(k==='weed'){const r=(A.ph*.6|0)%2;sh(-1,3);P(-1,-1+r,'#a0804a',2,1);P(1,-r,'#8a6a40');P(0,0,'#6a5030',2,1);P(-1+r*2,1,'#8a6a40');P(0,-2,'#b09058')}
+    else if(k==='gull'){P(4,5,'rgba(5,4,10,.45)',4,1);const fl=Math.sin(now*5+A.ph)>0;P(-2,fl?-1:0,'#e9e1cf',2,1);P(0,0,'#f8f4ea',1,1);P(1,fl?-1:0,'#e9e1cf',2,1)}
+    else if(k==='pigeons'){for(const[ox,oy]of A.fl){const dx=Math.round(ox*PPU/u),dy=Math.round(oy*PPU/u);if(A.st===1){const fl=Math.sin(now*14+ox*9)>0;P(dx-1,dy+(fl?-1:0),'#b4b4cc');P(dx,dy,'#9a9ab4');P(dx+1,dy+(fl?-1:0),'#b4b4cc')}else{P(dx,dy,'#9a9ab4',2,1);P(dx+((now*3+ox*7|0)%3===0?0:1),dy-1,'#6a6a84')}}}
+  });g.restore()}
 function drawMeters(now){const L=S?.L;if(!L||!(L.meter||L.rev||WASH))return;g.setTransform(...FM);g.globalAlpha=1;g.globalCompositeOperation='source-over';
   const px=(x,y,c,w=2,h=2)=>{const[fx,fy]=toF(x,y);g.fillStyle=c;g.fillRect(Math.round(fx),Math.round(fy),w,h)},
     glow=(x,y,r,c,a)=>{const[fx,fy]=toF(x,y),Rr=r*PPU,gr=g.createRadialGradient(fx,fy,0,fx,fy,Rr);gr.addColorStop(0,c);gr.addColorStop(1,'rgba(0,0,0,0)');g.save();g.globalCompositeOperation='lighter';g.globalAlpha=a;g.fillStyle=gr;g.fillRect(fx-Rr,fy-Rr,2*Rr,2*Rr);g.restore()};
@@ -3602,7 +3658,7 @@ function draw(){
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
-  drawSnowOn(ground);if(replay)drawReplay(now);else{drawBusStops();drawQueues(ground);drawCars(ground);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
+  drawLife(now);drawSnowOn(ground);if(replay)drawReplay(now);else{drawBusStops();drawQueues(ground);drawCars(ground);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
   if(S.L?.rail)drawTrains();
   g.setTransform(...FM);drawTunnelLines(now);
   g.restore();
@@ -3833,7 +3889,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='183';
+const BUILD='184';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
