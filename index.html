@@ -796,7 +796,7 @@ function resize(){
   F=document.createElement('canvas');F.width=Fw;F.height=Fh;fctx=F.getContext('2d');fctx.imageSmoothingEnabled=false;
   Dw=rot?Fh:Fw;Dh=rot?Fw:Fh;
   // signs and text live on a chunkier upright overlay
-  K=Math.round(Math.max(2,Math.min(4,Math.min(cw,chh)/165))*dpr)/dpr;OPU=PPU*Sc/K;Ow=Math.ceil(Dw*Sc/K);Oh=Math.ceil(Dh*Sc/K);
+  K=Math.round(Math.max(2,Math.min(4,Math.min(cw,chh)/165))*dpr)/dpr;K=Sc*Math.max(2,Math.round(K/Sc));OPU=PPU*Sc/K;Ow=Math.ceil(Dw*Sc/K);Oh=Math.ceil(Dh*Sc/K);
   O=document.createElement('canvas');O.width=Ow;O.height=Oh;octx=O.getContext('2d');octx.imageSmoothingEnabled=false;
   const dw=Dw*Sc,dh=Dh*Sc;ox=Math.round((cw-dw)/2*dpr)/dpr;oy=Math.round((chh-dh)/2*dpr)/dpr;
   FM=rot?[0,dpr*Sc,-dpr*Sc,0,dpr*(ox+Fh*Sc),dpr*oy]:[dpr*Sc,0,0,dpr*Sc,dpr*ox,dpr*oy];
@@ -1498,10 +1498,15 @@ function drawReplay(now,z=0){const fr=replayFrame(now);const f=runTape[fr?Math.r
     G.setTransform(a,b,cc,d,ex,fy2);G.drawImage(sp,-L/2,-W/2,L,W)}
   G.setTransform(...FM)}
 function replayOSD(d,now){if(!replay)return;const fr=replayFrame(now);if(!fr)return;
-  const lab=fr.back?'REWIND':'REPLAY';d.globalAlpha=.85;text(d,lab,6,Oh-14,fr.back?'#b8b2d0':'#f0ecff',1,P.ink);
-  d.fillStyle='#b8b2d0';d.globalAlpha=.5;d.fillRect(6,Oh-4,Math.round((Ow-12)*fr.p),1);
-  // a couple of tracking lines roll down the picture while it rewinds
-  if(fr.back){d.fillStyle='#f0ecff';for(let k=0;k<2;k++){const y=Math.round(((now*1.7+k*.5)%1)*Oh);d.globalAlpha=.07;d.fillRect(0,y,Ow,2);d.globalAlpha=.04;d.fillRect(0,y+3,Ow,1)}}
+  // the run plays back like footage from a traffic camera: camera number, clock, and a blinking record light
+  const cam='CAM '+String(10+(T.id*7)%89),H0=[21,22,23,0,1,2,4][chapOf(T)]??23,tm=fr.i/Math.max(1,runTape.length-1)*t,mins=Math.floor(tm)+((T.id*13)%40),hh=(H0+Math.floor(mins/60))%24,mm=mins%60,ss=Math.floor((tm%1)*60),z2=v=>String(v).padStart(2,'0');
+  const clk=`${z2(hh)}:${z2(mm)}:${z2(ss)}`;d.globalAlpha=.85;text(d,cam,6,5,'#d8e4dc',1,P.ink);text(d,clk,Ow-6-textW(clk),5,'#d8e4dc',1,P.ink);
+  if(fr.back)text(d,'←← REWIND',6,Oh-14,'#b8b2d0',1,P.ink);else{if(Math.floor(now*1.6)%2){d.fillStyle=P.ink;d.fillRect(5,Oh-14,7,7);d.fillStyle='#ff3040';d.fillRect(6,Oh-13,5,5)}text(d,'PLAY',15,Oh-14,'#d8e4dc',1,P.ink)}
+  d.fillStyle='#d8e4dc';d.globalAlpha=.4;d.fillRect(6,Oh-4,Math.round((Ow-12)*fr.p),1);
+  // corner brackets frame the picture
+  d.globalAlpha=.6;const c=6;for(const[x,y,sx,sy]of[[3,3,1,1],[Ow-4,3,-1,1],[3,Oh-20,1,-1],[Ow-4,Oh-20,-1,-1]]){d.fillRect(x,y,sx*c,1);d.fillRect(sx>0?x:x,y,1,sy*c)}
+  // tracking lines roll down the picture while it rewinds, and once in a while as it plays
+  const roll=fr.back?2:(now%6<.5?1:0);if(roll){d.fillStyle='#f0ecff';for(let k=0;k<roll;k++){const y=Math.round(((now*1.7+k*.5)%1)*Oh);d.globalAlpha=.07;d.fillRect(0,y,Ow,2);d.globalAlpha=.04;d.fillRect(0,y+3,Ow,1)}}
   d.globalAlpha=1}
 // now and then a freight train rolls along a rail embankment, in and out of its portals. Scenery only
 let ebTrains=[],ebT=5,ebLast=0;
@@ -2117,6 +2122,7 @@ function drawCityLife(d,now){if(!T)return;const dk=1-dawn;
 function setMood(m){const md=MOODS[m];for(let k=0;k<RAMPS.length;k++)RAMPS[k]=RAMPS0[k].slice();if(!md)return;const t=parseInt(md[0].slice(1),16),tr=t>>16,tg=(t>>8)&255,tb=t&255;
   for(const k of[M_GROUND,M_PARK,M_BANK,M_ASPH,M_CURB])RAMPS[k]=RAMPS0[k].map((c,j)=>{const s_=md[1]*(1-j/(RAMPS0[k].length+1)),r=c&255,g_=(c>>8)&255,b=(c>>16)&255,mx=(a,b2)=>Math.round(a*(1-s_)+b2*s_);return((255<<24)|(mx(b,tb)<<16)|(mx(g_,tg)<<8)|mx(r,tr))>>>0})}
 const LIT_OK=new Uint8Array(16);[M_GROUND,M_PARK,M_BANK,M_ASPH,M_CURB,M_ARROW,M_WATER,M_RAIL].forEach(m=>LIT_OK[m]=1);
+const BY2=[.38,.62,.56,.44];// light falls off in clean bands, with only a thin seam of dither where two bands meet
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const h3=(a,b)=>{let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
 const hsh=(a,b)=>{let h=a*374761393+b*668265263;h=(h^(h>>13))*1274126177;return((h^(h>>16))>>>0)/4294967296};
@@ -2178,7 +2184,7 @@ function updateTrees(){
 }
 // a building site behind a chain-link fence: bare dirt, then a dug foundation, then a steel frame
 function drawSite(b,fx,fy,fw,fh){fx=Math.round(fx);fy=Math.round(fy);fw=Math.round(fw);fh=Math.round(fh);const st=b.site,k=Math.max(4,Math.round(PPU*.3));
-  for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){let m=M_BANK,l=hsh(fx+x,fy+y+5)<.3?2:1;
+  for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){let m=M_BANK,l=hsh((fx+x)>>1,((fy+y)>>1)+5)<.25?2:1;
     if(x===0||y===0||x===fw-1||y===fh-1){m=M_CURB;l=(x+y)%4===0?4:1}
     else if(st===1&&x>2&&y>2&&x<fw-3&&y<fh-3){l=hsh(x,y)<.2?1:0;if((x-3)%k===0&&(y-3)%k===0){m=M_RAIL;l=3}}
     else if(st===2&&x>1&&y>1&&x<fw-2&&y<fh-2){m=M_CURB;l=2;const gx=(x-2)%k===0,gy=(y-2)%k===0;if(gx||gy){m=M_RAIL;l=gx&&gy?4:2}}
@@ -2245,8 +2251,8 @@ function buildLayers(){
   for(let i=0;i<N;i++){const x=i%W,y=i/W|0,wx=x/PPU,wy=y/PPU,lot=vq(wx/3.1,wy/3.1),h2=h3(x+T.id*999,y);
     if(lot>.5){const sx=Math.floor((x+ox)/sl),sy=Math.floor((y+oy)/sl),hs=h3(sx+T.id*31,sy),seam=(x+ox)%sl===0||(y+oy)%sl===0,
         cr=Math.abs(Math.sin(wx*2.3+Math.sin(wy*1.7)*2+wy*.5+hs*6));
-      LVL[i]=seam||cr<.025?0:hs>.85&&h2<.5?2:1;if(seam&&h2>.97){MAT[i]=M_TREE;LVL[i]=3}}
-    else{LVL[i]=h2<.12?1:0;if(h2>.4&&h2<.403&&lot<.38){MAT[i]=M_TREE;LVL[i]=3}}}}
+      LVL[i]=seam||cr<.025?0:hs>.85?2:1;if(seam&&h2>.97){MAT[i]=M_TREE;LVL[i]=3}}
+    else{LVL[i]=h3((x>>1)+T.id*999,y>>1)<.03?1:0;if(h2>.4&&h2<.403&&lot<.38){MAT[i]=M_TREE;LVL[i]=3}}}}
   // water with banks
   // waterfronts are concrete: a dark wall face down to the water, a lit coping along the top with railing posts
   {const bm=M(c=>{riverPaths(c,4*px);lakePaths(c,2*px)});for(let i=0;i<N;i++)if(bm[i]){const x=i%W,y=i/W|0,out=!bm[i-1]||!bm[i+1]||!bm[i-W]||!bm[i+W],o2=!out&&(!bm[i-2]||!bm[i+2]||!bm[i-2*W]||!bm[i+2*W]);
@@ -2294,7 +2300,7 @@ function buildLayers(){
       for(let y=-r-2;y<=r+2;y++)for(let x=-r-2;x<=r+2;x++){const d=Math.hypot(x+1.5,y+1.5);if(d<=r)setPx(fx+x+2,fy+y+2,M_ROOF,0)}
       for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=Math.hypot(x,y);if(d<=r)setPx(fx+x,fy+y,M_ROOF,d>r-1?1:(x+y)<-r*.3?3:2)}
       setPx(fx,fy,M_RED,0)}}
-  for(let i=W;i<N-W;i++)if(tideQ&&tideQ[i]<1)continue;else if(MAT[i]===M_BANK&&!WORLD.rocks?.length||(MAT[i]===M_BANK&&!inRock(x0+(i%W+.5)/PPU,y0+((i/W|0)+.5)/PPU))){const h=hsh(i%W,(i/W|0)+T.id*13),nearW=MAT[i-1]===M_WATER||MAT[i+1]===M_WATER||MAT[i-W]===M_WATER||MAT[i+W]===M_WATER;LVL[i]=nearW?(h<.5?3:2):h<.12?3:h<.5?2:1}
+  for(let i=W;i<N-W;i++)if(tideQ&&tideQ[i]<1)continue;else if(MAT[i]===M_BANK&&!WORLD.rocks?.length||(MAT[i]===M_BANK&&!inRock(x0+(i%W+.5)/PPU,y0+((i/W|0)+.5)/PPU))){const h=hsh((i%W)>>1,((i/W|0)>>1)+T.id*13),nearW=MAT[i-1]===M_WATER||MAT[i+1]===M_WATER||MAT[i-W]===M_WATER||MAT[i+W]===M_WATER;LVL[i]=nearW?(h<.5?3:2):h<.12?3:h<.5?2:1}
   terrainC={key:tKey,MAT:MAT.slice(),LVL:LVL.slice(),tideQ,iceM}}
   // rooftops: light top-left edge, dark bottom-right edge, vents and warning lights
   const roofM=M(c=>{for(const b of blockVis)c.fillRect(b.x,b.y,b.w,b.h)});
@@ -2665,9 +2671,9 @@ function carLights(list){
   }
 }
 function compose(){
-  const N=Fw*Fh,boost=dawn*2.6+(LOOK.hour||0);
+  const N=Fw*Fh,boost=Math.round(dawn*2.6+(LOOK.hour||0));
   for(let i=0;i<N;i++){
-    const m=MAT[i],ramp=RAMPS[m],b=BAY[((i/Fw|0)&3)*4+(i%Fw&3)];
+    const m=MAT[i],ramp=RAMPS[m],b=BY2[((i/Fw|0)&1)*2+(i%Fw&1)];
     let lv=LVL[i]+Math.floor((SL[i]+DL[i])*3+boost+b*.999);if(lv>=ramp.length)lv=ramp.length-1;if(lv<0)lv=0;
     let col=ramp[lv];
     if(LIT_OK[m]){
@@ -2866,6 +2872,12 @@ function draw(){
   g.restore();
   for(let z=1;z<=3;z++)if(flyL&&flyL[z]){g.setTransform(...FM);g.drawImage(flyL[z],0,0);if(replay)drawReplay(now,z);else{const L_=fly.filter(e=>(e.z||1)===z);drawQueues(L_);drawCars(L_)}}
   if(drag&&drag.tool!=='erase'&&drag.w.length>1){const pv=previewBand();if(pv){g.setTransform(...FM);g.drawImage(pv,0,0)}}
+  // paused mid-run the city cools and dims; the win replay looks like traffic-camera footage
+  {const want=replay?2:state==='run'&&paused?1:0;if(want!==pzK){pzK=want}pz+=((want?1:0)-pz)*.14;
+    if(pz>.01){g.setTransform(1,0,0,1,0,0);const X=ox*dpr,Y=oy*dpr,Wd=Dw*Sc*dpr,Hd=Dh*Sc*dpr,cam=pzK===2;
+      g.globalCompositeOperation='saturation';g.globalAlpha=(cam?.45:.55)*pz;g.fillStyle='#808080';g.fillRect(X,Y,Wd,Hd);
+      g.globalCompositeOperation='multiply';g.globalAlpha=pz;g.fillStyle=cam?'#9cb0a8':'#8a94c8';g.fillRect(X,Y,Wd,Hd);
+      g.globalCompositeOperation='source-over';g.globalAlpha=1}}
   // upright overlay
   const d=octx;d.setTransform(1,0,0,1,0,0);d.clearRect(0,0,Ow,Oh);
   // rain: short diagonal streaks and splashes, gone by dawn
@@ -2951,10 +2963,15 @@ function draw(){
   }
   g.imageSmoothingEnabled=false;
   g.setTransform(dpr,0,0,dpr,0,0);
-  g.drawImage(O,ox,oy,Ow*K,Oh*K);
+  g.globalAlpha=1-.2*(pzK===1?pz:0);g.drawImage(O,ox,oy,Ow*K,Oh*K);g.globalAlpha=1;
+  scan(pzK===2?pz:0);
   signs(now);
 }
 
+// a faint line along the bottom of every row of city pixels, like an old monitor; stronger on the camera replay
+let pz=0,pzK=0,scanC=null,scanP=null;
+function scan(cam){const p=Math.max(2,Math.round(Sc*dpr));if(!scanC||scanC.height!==p){scanC=mkC(4,p);const x=scanC.getContext('2d');x.fillStyle='#000';x.fillRect(0,p-1,4,1);scanP=null}
+  scanP=scanP||g.createPattern(scanC,'repeat');g.setTransform(1,0,0,1,0,Math.round(oy*dpr));g.globalAlpha=.07+.1*cam;g.fillStyle=scanP;g.fillRect(Math.round(ox*dpr),0,Math.round(Dw*Sc*dpr),Math.round(Dh*Sc*dpr));g.globalAlpha=1;g.setTransform(1,0,0,1,0,0)}
 /* ================= atlas ================= */
 function drawMap(){renderAtlas()}
 let t2;function toast2(m){$('ovmsg').textContent=m;clearTimeout(t2);t2=setTimeout(()=>$('ovmsg').textContent='',2200)}
@@ -3068,7 +3085,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='124';
+const BUILD='125';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
