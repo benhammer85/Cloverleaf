@@ -98,7 +98,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 .ov{position:fixed;inset:0;background:var(--ink);display:none;z-index:5;flex-direction:column}
 .ov.on{display:flex}
 #cwrap{flex:1;position:relative;min-height:0}#cityv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;background:#07060c}
-#cradio{position:absolute;left:16px;bottom:16px;max-width:min(620px,calc(100% - 32px));background:rgba(8,6,14,.92);border:2px solid #3a3456;padding:8px 14px;color:#e8e0ff;pointer-events:none}#cradio i{font-style:normal;color:#ffc457}
+#cradio:empty{display:none}#cradio{position:absolute;left:16px;bottom:16px;max-width:min(620px,calc(100% - 32px));background:rgba(8,6,14,.92);border:2px solid #3a3456;padding:8px 14px;color:#e8e0ff;pointer-events:none}#cradio i{font-style:normal;color:#ffc457}
 .ovhead{display:flex;align-items:center;gap:20px;padding:12px 18px;border-bottom:2px solid var(--line);flex-wrap:wrap}
 .logo.big{font-size:40px;line-height:40px}.logo.big::before{width:48px;height:48px;margin-right:14px;vertical-align:-8px}
 .prog{color:var(--dim)}.prog b{font-weight:400;color:var(--bone)}
@@ -181,7 +181,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
   </div>
   <div class="spacer"></div>
   <button id="sfx" class="ico" aria-pressed="true" title="Sounds (S)" aria-label="Sounds"><i data-ico="snd"></i></button>
-  <button id="radio" class="ico" aria-pressed="false" title="Radio (M): night-drive music" aria-label="Radio"><i data-ico="radio"></i></button>
+  <button id="radio" class="ico" aria-pressed="false" title="Radio (M)" aria-label="Radio"><i data-ico="radio"></i></button>
   <button id="levels" title="Jobs (Esc)"><i data-ico="atlas"></i><span class="lab">Jobs</span></button>
 </header>
 <main id="main">
@@ -192,15 +192,15 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 <div id="tray" role="menu" hidden></div>
 <footer id="tools">
   <div class="grp">
-    <button data-tool="road" title="Road (1). Tap again for the other road types and their prices. Draw a closed loop for a roundabout"><i data-ico="road"></i><span class="lab">Road</span><span class="lv"></span></button>
+    <button data-tool="road" title="Road (1)"><i data-ico="road"></i><span class="lab">Road</span><span class="lv"></span></button>
     <button data-tool="fly" title="Overpass (2)"><i data-ico="fly"></i><span class="lab">Overpass</span><span class="cost"></span></button>
-    <button data-tool="tun" title="Tunnel (3): under rail lines and water. Joins only at its two ends, and tunnels never cross"><i data-ico="tun"></i><span class="lab">Tunnel</span></button>
-    <button data-tool="erase" title="Bulldozer: drag to scrape road away, tap to remove a piece (4)"><i data-ico="erase"></i><span class="lab">Bulldozer</span></button>
+    <button data-tool="tun" title="Tunnel (3)"><i data-ico="tun"></i><span class="lab">Tunnel</span></button>
+    <button data-tool="erase" title="Bulldozer (4)"><i data-ico="erase"></i><span class="lab">Bulldozer</span></button>
   </div>
   <div class="grp">
     <button id="undo" title="Undo (Z)"><i data-ico="undo"></i><span class="lab">Undo</span></button>
-    <button id="clear" title="Clear all roads (Undo brings them back)"><i data-ico="clear"></i><span class="lab">Clear</span></button>
-    <button id="follow" aria-pressed="false" title="Follow one driver (F)"><i data-ico="follow"></i><span class="lab">Follow</span></button>
+    <button id="clear" title="Clear all"><i data-ico="clear"></i><span class="lab">Clear</span></button>
+    <button id="follow" aria-pressed="false" title="Follow a driver (F)"><i data-ico="follow"></i><span class="lab">Follow</span></button>
   </div>
   <div class="grp">
     <button id="spd" title="Speed"><i data-ico="ff"></i><span id="spdv">1×</span></button>
@@ -209,9 +209,9 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 </footer>
 
 <div class="ov" id="menu">
-  <div class="ovhead"><div class="logo big">Cloverleaf</div><div class="prog" id="prog"></div><div class="spacer"></div><button id="cityb" title="Every job you finish becomes a district of one city"><span>The City</span></button><button id="back"><i data-ico="play"></i><span>Back to the road</span></button></div>
+  <div class="ovhead"><div class="logo big">Cloverleaf</div><div class="prog" id="prog"></div><div class="spacer"></div><button id="cityb" title="The City"><span>The City</span></button><button id="back"><i data-ico="play"></i><span>Back</span></button></div>
   <div class="atlas" id="atlas"></div>
-  <div class="ovfoot" id="ovfoot"><span id="ovmsg"></span><div class="spacer"></div><button id="cbm" class="quiet" aria-pressed="false" title="Bigger white symbols on the exits, so you can match pairs by shape">Big symbols: off</button><button id="newcity" class="quiet">Reset progress</button></div>
+  <div class="ovfoot" id="ovfoot"><span id="ovmsg"></span><div class="spacer"></div><button id="cbm" class="quiet" aria-pressed="false" title="Shapes on exits">Big symbols: off</button><button id="newcity" class="quiet">Reset progress</button></div>
 </div>
 
 <div class="ov" id="city">
@@ -287,147 +287,147 @@ const TILES=[];
 // towns: [x,y,name]   gates: [side,at,number]   routes: [from,to] (towns first, then gates)
 const LEVELS=[
  // Streets: the traffic pattern is the puzzle. Each stop teaches one junction shape
- {name:'First Road',mood:'dusk',deco:[['roof',5.5,3.4,1.7,1.1,'DINER','pink'],['lot',15.6,9.3,2.6,1.2]],twist:'Join each arrow to the exit of its color.',cap:'Two exits and a pond.',teach:1,
+ {name:'First Road',mood:'dusk',deco:[['roof',5.5,3.4,1.7,1.1,'DINER','pink'],['lot',15.6,9.3,2.6,1.2]],twist:'Join matching colors.',teach:1,
   towns:[],gates:[['W',7,1],['E',7,1]],frame:[6,3.5,18,10.5],lakes:[[12,7,2.4,1.5]],
   routes:[[0,1],[1,0]],fly:0,tun:false,budget:120,goal:30,R:0.8,
   target:{a:55,c:1.3}},
- {name:'Crossroads',mood:'sodium',deco:[['roof',4.6,2,2,1.3,'PAWN','amber'],['lot',16.6,10.6,2.6,1.3],['tower',18.9,2.7]],twist:'Two roads cross. They\'ll take turns.',cap:'One intersection and a long line.',teach:2,
+ {name:'Crossroads',mood:'sodium',deco:[['roof',4.6,2,2,1.3,'PAWN','amber'],['lot',16.6,10.6,2.6,1.3],['tower',18.9,2.7]],twist:'',teach:2,
   towns:[],gates:[['W',7,2],['E',7,2],['N',12,4],['S',12,4]],frame:[7,2.5,17,11.5],
   routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:false,budget:200,goal:80,R:2.8,
   target:{a:75,c:1.7}},
- {name:'Ring Road',mood:'night',deco:[['roof',17.2,2,2,1.3,'RAMEN','pink'],['roof',4.6,10.8,1.8,1.2,'24H','cyan'],['lot',4.6,2.1,2.6,1.3]],twist:'No bridges. Loop a road around the crossing.',cap:'Turning traffic, and no bridges allowed.',teach:3,
+ {name:'Ring Road',mood:'night',deco:[['roof',17.2,2,2,1.3,'RAMEN','pink'],['roof',4.6,10.8,1.8,1.2,'24H','cyan'],['lot',4.6,2.1,2.6,1.3]],twist:'No bridges.',teach:3,
   towns:[],gates:[['W',7,1],['E',7,2],['N',12,3],['S',12,4]],frame:[7,.5,17,13.5],uniq:1,
   routes:[[0,1],[1,0],[2,3],[3,2],[0,2],[2,0],[1,3],[3,1]],fly:0,tun:false,budget:160,goal:80,R:2.8,
   target:{a:65,c:2.1}},
- {name:'Four Corners',mood:'night',deco:[['roof',4.6,2,2,1.3,'TAXI','amber'],['lot',16.6,10.6,2.6,1.3],['tower',18.9,2.7]],twist:'',cap:'Every exit to every other.',
+ {name:'Four Corners',mood:'night',deco:[['roof',4.6,2,2,1.3,'TAXI','amber'],['lot',16.6,10.6,2.6,1.3],['tower',18.9,2.7]],twist:'',
   towns:[],gates:[['W',7,1],['E',7,2],['N',12,3],['S',12,4]],frame:[6,.5,18,13.5],uniq:1,
   routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2]],fly:1,tun:false,budget:260,goal:80,R:1.6,
   target:{a:90,c:1.95}},
- {name:'Main Drag',mood:'sodium',deco:[['roof',10.6,1.9,2.8,1.2,'FACTORY','amber'],['lot',4.6,10.9,2.6,1.3],['tower',18.9,11.4]],twist:'',cap:'One heavy flow and two light ones.',
+ {name:'Main Drag',mood:'sodium',deco:[['roof',10.6,1.9,2.8,1.2,'FACTORY','amber'],['lot',4.6,10.9,2.6,1.3],['tower',18.9,11.4]],twist:'',
   towns:[],gates:[['W',7,1,2.6],['E',7,1,2.6],['N',7,2,.55],['S',17,2,.55],['N',17,3,.55],['S',7,3,.55]],frame:[0,3,24,11],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:240,goal:90,R:2.6,
   target:{a:160,c:1.36}},
- {name:'Swap Sides',fin:1,mood:'neon',deco:[['roof',.6,.6,2.4,1.4,'HOTEL','pink'],['lot',20.8,12.1,2.6,1.3],['tower',22.9,1.1]],twist:'',cap:'Two streams that have to swap sides.',
+ {name:'Swap Sides',fin:1,mood:'neon',deco:[['roof',.6,.6,2.4,1.4,'HOTEL','pink'],['lot',20.8,12.1,2.6,1.3],['tower',22.9,1.1]],twist:'',
   towns:[],gates:[['W',4.5,1],['W',11.5,9],['E',4.5,9],['E',11.5,1],['N',14,12],['S',14,12]],frame:[0,0,28,16],
   routes:[[0,3],[3,0],[1,2],[2,1],[4,5],[5,4]],fly:2,tun:false,budget:340,goal:90,R:2.4,
   target:{a:280,c:1.3},},
  // the ground: something is already there
- {name:'Under the Tracks',mood:'dust',deco:[['roof',.6,.6,2,1.2,'TACO','amber'],['lot',16.8,.4,2.4,1.2]],twist:'One gap in the rail line, or go under it.',cap:'A rail line with one narrow gap.',
+ {name:'Under the Tracks',mood:'dust',deco:[['roof',.6,.6,2,1.2,'TACO','amber'],['lot',16.8,.4,2.4,1.2]],twist:'Cross at the gap, or go under.',
   towns:[],gates:[['W',3.5,2],['W',10.5,6],['E',3.5,6],['E',10.5,2],['N',5,11],['S',19,11]],frame:[0,2,24,12],
   rocks:[[10.4,-1,13.6,5.9],[10.4,8.1,13.6,15]],
   routes:[[0,3],[3,0],[1,2],[2,1],[4,5],[5,4]],fly:1,tun:true,budget:320,goal:90,R:3.4,
   target:{a:260,c:1.36},},
- {name:'Night Shift',mood:'sodium',deco:[['roof',11.3,10.9,2.5,1.2,'DEPOT','amber'],['lot',16.6,1.9,2.6,1.3],['tower',5.4,11.2]],market:{first:24,every:62,len:24},twist:'Crews close this street on and off. Build a way around it.',cap:'A worn-out street the crews keep digging up.',
+ {name:'Night Shift',mood:'sodium',deco:[['roof',11.3,10.9,2.5,1.2,'DEPOT','amber'],['lot',16.6,1.9,2.6,1.3],['tower',5.4,11.2]],market:{first:24,every:62,len:24},twist:'Roadwork closes this street.',
   towns:[],gates:[['W',7.6,3],['E',7.6,3],['N',9.2,4],['S',9.2,4],['N',15,4],['S',15,4]],frame:[1,3,23,12],
   old:[{p:[[6.9,7.7],[9.4,7.2],[12,7.8],[14.8,7.1],[17.1,7.6]]}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:220,goal:80,R:2.6,
   target:{a:95,c:1.5}},
- {name:'Through Traffic',mood:'night',fin:1,deco:[['roof',4.6,1.9,2.4,1.2,'MOTEL','pink'],['lot',16.6,10.8,2.6,1.3],['tower',18.9,2.6]],twist:'Freeway traffic can\'t stop. Merge in and out with ramps.',cap:'A freeway that needs ramps.',
+ {name:'Through Traffic',mood:'night',fin:1,deco:[['roof',4.6,1.9,2.4,1.2,'MOTEL','pink'],['lot',16.6,10.8,2.6,1.3],['tower',18.9,2.6]],twist:'Freeway traffic can\'t stop.',
   towns:[],gates:[['W',7,1,2],['E',7,1,2],['N',9,2,.8],['S',15,3,.8]],frame:[0,2.5,24,11.5],uniq:1,
   mway:[[0,1],[1,0]],
   routes:[[0,1],[1,0],[2,1],[1,2],[3,0],[0,3]],fly:1,tun:true,budget:160,goal:90,R:2.8,
   target:{a:60,c:1.5},
   noJ:true,},
  // water and rails
- {name:'Drawbridge',mood:'cold',deco:[['roof',10.9,1.9,2,1.3,'DOCK','amber'],['lot',10.6,10.9,2.6,1.3],['tower',18.9,2.6]],twist:'Tap the drawbridge to raise it for boats.',cap:'A river, and boats waiting on you.',
+ {name:'Drawbridge',mood:'cold',deco:[['roof',10.9,1.9,2,1.3,'DOCK','amber'],['lot',10.6,10.9,2.6,1.3],['tower',18.9,2.6]],twist:'Tap the bridge for boats.',
   towns:[],gates:[['N',8,2],['S',8,2],['N',16,4],['S',16,4],['W',4.2,6],['E',4.2,6]],frame:[4,1.5,20,12.5],rivers:[{w:2,p:[[3,7.6],[8,6.7],[13,7.7],[21,6.9]]}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:0,tun:false,budget:220,goal:80,R:2.6,boats:{every:10,mode:'manual'},
   target:{a:125,c:2.25}},
- {name:'Railroad Crossing',mood:'sodium',deco:[['roof',4.6,2,2.1,1.2,'DEPOT','amber'],['lot',10.6,10.9,2.6,1.3],['tower',18.9,2.6]],twist:'Trains never stop. Go over or under.',cap:'A railroad cuts across town.',
+ {name:'Railroad Crossing',mood:'sodium',deco:[['roof',4.6,2,2.1,1.2,'DEPOT','amber'],['lot',10.6,10.9,2.6,1.3],['tower',18.9,2.6]],twist:'Trains don\'t stop.',
   towns:[],gates:[['N',8,2],['S',8,2],['N',16,4],['S',16,4],['W',4.5,6],['E',10.5,6]],frame:[2,3,22,12],rails:[{w:.9,p:[[-1,11.8],[2.5,10.6],[8,8.4],[13,6.6],[17,5.2],[21.5,3.4],[25,2]]}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:260,goal:80,R:3.0,rail:{every:6},
   target:{a:150,c:1.5}},
- {name:'The Piers',mood:'harbor',deco:[['lot',.9,.9,2.2,1.2],['tower',22.9,12.9]],twist:'Connect matching colors. Roads over water cost triple, so go through the middle pier.',cap:'Five piers and one budget.',
+ {name:'The Piers',mood:'harbor',deco:[['lot',.9,.9,2.2,1.2],['tower',22.9,12.9]],twist:'Roads over water cost triple.',
   towns:[[7.4,4.1,'Gull'],[16.9,4.3,'Kelp'],[16.9,10.5,'Reef'],[7.3,10.4,'Shell']],gates:[['W',7.3,6],['E',7.3,6]],
   lakes:[[12,7.2,9.6,6.2]],islands:[[7.4,4.2,1.6],[16.9,4.35,1.6],[16.9,10.4,1.6],[7.3,10.3,1.6],[12,7.4,1.9,'pier']],
   routes:[[4,5],[5,4],[0,2],[2,0],[1,3],[3,1]],fly:1,tun:false,budget:330,goal:90,R:2.4,
   target:{a:300,c:1.7}},
- {name:'The Crossing',mood:'harbor',fin:1,deco:[['roof',16.6,2,2.1,1.2,'FERRY','cyan'],['lot',16.4,10.7,2.6,1.3]],twist:'Run roads to the ferry, or bridge the water. Tap the ferry to send it early.',cap:'A strait with a car ferry.',
+ {name:'The Crossing',mood:'harbor',fin:1,deco:[['roof',16.6,2,2.1,1.2,'FERRY','cyan'],['lot',16.4,10.7,2.6,1.3]],twist:'Tap the ferry to send it.',
   towns:[],gates:[['W',5,2],['E',5,2],['W',9.5,4],['E',9.5,4],['N',5.4,6],['S',5.4,6]],frame:[0,2,24,12],rivers:[{w:4.2,p:[[12.3,-.5],[11.8,4],[12.3,9],[11.9,14.5]]}],
   ferry:{p:[[8.2,7.3],[15.8,7.3]],cap:10,wait:2.5},
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:260,goal:70,R:1.9,
   target:{a:150,c:2.2}},
  // heavy traffic
- {name:'Freight',mood:'cold',deco:[['roof',4.6,1.9,2.4,1.2,'QUARRY','amber'],['lot',16.4,10.8,2.6,1.3]],twist:'The old bridge can\'t take trucks.',cap:'Trucks, and a bridge with a weight limit.',
+ {name:'Freight',mood:'cold',deco:[['roof',4.6,1.9,2.4,1.2,'QUARRY','amber'],['lot',16.4,10.8,2.6,1.3]],twist:'No trucks on the old bridge.',
   towns:[],gates:[['W',4.4,3],['E',4.4,3],['W',9.6,4],['E',9.6,4],['N',15.8,3],['S',15.8,3]],frame:[6.5,0,17.5,14],rivers:[{w:1.8,p:[[12.3,-.5],[11.8,4],[12.4,9],[11.9,14.5]]}],
   old:[{p:[[9.6,7.1],[11,7],[12.2,7.1],[13.5,7],[14.9,7.1]],lim:1}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],freight:[2,3],fly:1,tun:true,budget:260,goal:90,R:2.8,
   target:{a:140,c:1.36}},
- {name:'Low Clearance',mood:'dust',deco:[['roof',.8,.6,2.4,1.2,'QUARRY','amber'],['lot',17,12.4,2.4,1.2]],twist:'Tall trucks can\'t use tunnels.',cap:'Tall trucks and a rail line.',
+ {name:'Low Clearance',mood:'dust',deco:[['roof',.8,.6,2.4,1.2,'QUARRY','amber'],['lot',17,12.4,2.4,1.2]],twist:'Tall trucks can\'t use tunnels.',
   towns:[],gates:[['W',3.5,1],['E',10.5,1],['W',10.5,2],['E',3.5,2],['N',6,3],['S',18,3]],
   rocks:[[10.4,-1,13.6,5.9],[10.4,8.1,13.6,15]],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],freight:[4,5],tall:1,fly:1,tun:true,budget:320,goal:90,R:2.8,
   target:{a:260,c:1.4}},
- {name:'Siren',mood:'night',deco:[['roof',13.3,1.9,3,1.3,'HOSPITAL','pink'],['lot',5,10.9,2.6,1.3]],twist:'Ambulances can\'t wait long. Keep them moving.',cap:'Ambulances heading to the hospital.',
+ {name:'Siren',mood:'night',deco:[['roof',13.3,1.9,3,1.3,'HOSPITAL','pink'],['lot',5,10.9,2.6,1.3]],twist:'Ambulances can\'t wait.',
   towns:[],gates:[['W',4.5,2],['E',4.5,2],['W',9.5,4],['E',9.5,4],['N',12,6],['S',12,6]],frame:[7,0,17,14],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],emg:{every:9,from:[4,5],first:5},fly:1,tun:true,budget:260,goal:90,R:3.5,
   target:{a:130,c:1.3}},
- {name:'Game Night',fin:1,mood:'neon',deco:[['roof',16.8,1.9,2.8,1.3,'HOSPITAL','pink'],['lot',4.6,10.9,2.6,1.3]],twist:'Fans arrive together and leave together.',cap:'A full stadium, and ambulances.',
+ {name:'Game Night',fin:1,mood:'neon',deco:[['roof',16.8,1.9,2.8,1.3,'HOSPITAL','pink'],['lot',4.6,10.9,2.6,1.3]],twist:'Crowds come and go at once.',
   towns:[],gates:[['W',5,1],['E',9,1],['N',8.5,2],['S',15.5,2],['N',15.5,3],['S',8.5,3],{door:'in',x:12,y:5.4,face:'N',stad:1},{door:'out',x:12,y:8.6,face:'S',stad:1}],frame:[1,0,23,14],uniq:1,lots:[[10,5.4,14,8.6,'stadium']],
   routes:[[0,6],[1,6],[2,6],[3,6],[7,0],[7,1],[7,2],[7,3],[4,5],[5,4]],emg:{every:9,from:[4,5],first:5},surge:{gates:[7],every:60,n:24,first:34},rush:{home:[0,1,2,3],work:[7],period:60,first:2},fly:1,tun:true,budget:300,goal:110,R:2.6,
   target:{a:205,c:2.4}},
  // downtown: the city is already built
- {name:'Grid',mood:'sodium',deco:[['tower',3,1]],twist:'Buses stop for riders. Traffic waits behind.',cap:'Narrow streets and city buses.',
+ {name:'Grid',mood:'sodium',deco:[['tower',3,1]],twist:'Buses stop for riders.',
   towns:[],gates:[['W',7,1],['E',7,1],['N',9.5,2],['S',14.5,2],['N',14.5,3],['S',9.5,3]],frame:[1,1.5,23,12.5],
   city:[[1,1.5,8.1,5.6],[10.9,1.5,13.1,5.6],[15.9,1.5,23,5.6],[1,8.4,8.1,12.5],[10.9,8.4,13.1,12.5],[15.9,8.4,23,12.5]],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:2,tun:false,budget:200,goal:80,R:2.4,bus:.15,
   target:{a:160,c:1.88}},
- {name:'No Left Turn',mood:'night',deco:[['tower',3,1]],twist:'No left turns. Go right and around.',cap:'Every exit to every other, turning right only.',
+ {name:'No Left Turn',mood:'night',deco:[['tower',3,1]],twist:'No left turns.',
   towns:[],gates:[['W',7,1],['E',7,2],['N',12,3],['S',12,4]],frame:[6,0,18,14],uniq:1,noLeft:true,
   city:[[6,0,9.4,5.4],[14.6,0,18,5.4],[6,8.6,9.4,14],[14.6,8.6,18,14]],
   routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2]],fly:0,tun:false,budget:220,goal:80,R:1.8,
   target:{a:110,c:1.96}},
- {name:'Parking Garage',mood:'sodium',deco:[['tower',3,1]],twist:'In one door, out the other.',cap:'In one side, out the other.',
+ {name:'Parking Garage',mood:'sodium',deco:[['tower',3,1]],twist:'Use the IN and OUT doors.',
   towns:[],gates:[['W',7,1],['E',7,2],['N',8.6,3],['S',15.4,4],{door:'in',x:12,y:5.2,face:'N'},{door:'out',x:12,y:8.8,face:'S'}],frame:[2,0,22,14],uniq:1,
   city:[[2,0,7,4.4],[17,0,22,4.4],[2,9.6,7,14],[17,9.6,22,14]],lots:[[10,5.2,14,8.8]],
   routes:[[0,4],[1,4],[2,4],[3,4],[5,0],[5,1],[5,2],[5,3]],rush:{home:[0,1,2,3],work:[5],period:60,first:6},fly:1,tun:false,budget:220,goal:90,R:1.6,
   target:{a:170,c:2.4}},
- {name:'Car Wash',mood:'neon',deco:[['tower',3,1]],twist:'One car at a time. Don\'t let the line back up.',cap:'A car wash in the way.',
+ {name:'Car Wash',mood:'neon',deco:[['tower',3,1]],twist:'One car at a time.',
   towns:[],gates:[['W',7,1],['E',7,2],['N',10,3],['S',14,4],{door:'in',x:11,y:7,face:'W',wash:1},{door:'out',x:13.6,y:7,face:'E',wash:1}],frame:[1,1.5,23,12.5],uniq:1,
   city:[[1,1.5,7.6,4.6],[16.4,1.5,23,4.6],[1,9.4,7.6,12.5],[16.4,9.4,23,12.5]],lots:[[11,5.8,13.6,8.2,'wash']],
   routes:[[0,1],[1,0],[2,3],[3,2],[0,4],[2,4],[3,4],[5,1],[5,2],[5,3]],washT:1.5,fly:2,tun:false,budget:240,goal:100,R:2.6,
   target:{a:230,c:2.3}},
- {name:'The Block',mood:'sodium',deco:[['tower',3,1]],twist:'',cap:'Two places, one building.',
+ {name:'The Block',mood:'sodium',deco:[['tower',3,1]],twist:'',
   towns:[],gates:[['W',7,1],['E',7,2],['N',9.5,3],['S',15,4],{door:'in',x:10,y:7,face:'W',wash:1},{door:'out',x:11,y:8.8,face:'S',wash:1},{door:'in',x:14,y:7,face:'E'},{door:'out',x:13,y:5.2,face:'N'}],frame:[4,0,20,14],uniq:1,
   city:[[4,0,7,4.4],[17,0,20,4.4],[4,9.6,7,14],[17,9.6,20,14]],lots:[[10,5.2,12,8.8,'wash'],[12,5.2,14,8.8]],
   routes:[[0,1],[1,0],[0,4],[2,4],[5,1],[5,3],[5,6],[3,6],[7,0],[7,2]],washT:1.2,fly:1,tun:false,budget:260,goal:100,R:2.7,
   target:{a:130,c:2.5}},
- {name:'Rush Downtown',mood:'neon',fin:1,deco:[['tower',3,1]],twist:'',cap:'A parking garage in the middle of town.',
+ {name:'Rush Downtown',mood:'neon',fin:1,deco:[['tower',3,1]],twist:'',
   towns:[],gates:[['W',7,1],['E',7,2],['N',8.6,3],['S',15.4,4],['N',15.4,5],['S',8.6,6],{door:'in',x:10.6,y:7,face:'W'},{door:'out',x:13.4,y:7,face:'E'}],lots:[[10.6,6,13.4,8]],frame:[1,0,23,14],uniq:1,noLeft:true,
   city:[[1,0,7.3,5.6],[9.9,0,14.1,4.6],[16.7,0,23,5.6],[1,8.4,7.3,14],[9.9,9.4,14.1,14],[16.7,8.4,23,14]],
   routes:[[0,6],[7,1],[0,1],[2,6],[7,3],[5,4],[5,6],[7,2],[2,3],[3,2]],rush:{home:[0,5],work:[7],period:60,first:6},fly:1,tun:false,budget:300,goal:100,R:2.4,bus:.08,
   target:{a:170,c:2.0}},
  // weather
- {name:'Flood Zone',seed:1,mood:'harbor',deco:[['roof',10.4,1.9,2.6,1.2,'CANNERY','cyan'],['lot',4.8,10.9,2.6,1.3]],twist:'When the river rises, the low ground floods. Tap Road again for gravel.',cap:'Low ground that floods when the river rises.',
+ {name:'Flood Zone',seed:1,mood:'harbor',deco:[['roof',10.4,1.9,2.6,1.2,'CANNERY','cyan'],['lot',4.8,10.9,2.6,1.3]],twist:'Low ground floods.',
   towns:[],gates:[['N',8.5,2],['S',8.5,2],['N',15.5,4],['S',15.5,4],['W',4.4,6],['E',10.4,6]],frame:[4,0,20,14],
   flats:[[8.2,7.3,5.4,1.55],[15.8,7.1,5.4,1.7]],tide:{every:32,high:9,first:22},gravel:1,
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:260,goal:80,R:2.75,
   target:{a:170,c:1.6}},
- {name:'Black Ice',mood:'cold',deco:[['roof',.8,.8,2.4,1.2,'SKATES','cyan'],['lot',20.6,12,2.6,1.3]],twist:'Ice roads are cheap, but drivers leave extra room. Trucks stay off the ice.',cap:'A frozen lake with roads across it.',
+ {name:'Black Ice',mood:'cold',deco:[['roof',.8,.8,2.4,1.2,'SKATES','cyan'],['lot',20.6,12,2.6,1.3]],twist:'Ice is cheap. No trucks on ice.',
   towns:[],gates:[['W',8.5,2,1.7],['E',8.5,2,1.7],['N',10,4,.9],['S',20,4,.9],['N',20,6,1.1],['S',10,6,1.1]],frame:[0,0,30,17],ice:[[15,8.5,8.4,4.3]],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],freight:[4,5],fly:1,tun:true,budget:300,goal:90,R:2.6,
   target:{a:240,c:1.32}},
- {name:'Demolition',fin:1,mood:'dust',deco:[['roof',4.8,10.8,2,1.2,'SCRAP','pink'],['depot',16.4,10.9,2.6,1.2]],twist:'Dust storms bury roads out in the open. Tunnels and the dotted strips beside the rail lines stay clear. Tap the sweeper yard to buy trucks that dig roads out.',cap:'A demolition site, rail lines and dust.',
+ {name:'Demolition',fin:1,mood:'dust',deco:[['roof',4.8,10.8,2,1.2,'SCRAP','pink'],['depot',16.4,10.9,2.6,1.2]],twist:'Dust buries open roads. Tap the yard for sweepers.',
   towns:[],gates:[['W',7.1,2,1.7],['E',7.1,2,1.7],['N',8,4],['S',8,4],['N',16,4],['S',16,4]],frame:[1,1.5,23,12.5],
   rocks:[[0,4.1,11,5.5],[13,4.1,24,5.5]],storm:{every:26,first:14,speed:3.6,w:1.4,linger:14},
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:300,goal:90,R:2.7,
   target:{a:165,c:1.4}},
- {name:'Snow Day',mood:'cold',deco:[['roof',.8,.9,2.4,1.2,'DINER','pink'],['depot',17.3,11.1,2.4,1.2]],twist:'Snow piles up on every road while it falls. Deep snow slows cars, then closes the road. Bridges freeze first, tunnels stay clear. Tap the plow yard to buy plows.',cap:'A snowed-in town on a frozen river.',
+ {name:'Snow Day',mood:'cold',deco:[['roof',.8,.9,2.4,1.2,'DINER','pink'],['depot',17.3,11.1,2.4,1.2]],twist:'Snow closes roads. Tap the yard for plows.',
   towns:[],gates:[['W',4.6,2,1.4],['E',4.6,2,1.4],['N',8,4],['S',8,4],['N',16,6],['S',16,6]],frame:[4,1.5,20,12.5],
   rivers:[{w:1.5,p:[[3,8.7],[9,8.2],[15,8.9],[21,8.3]]}],snow:{every:36,first:4,len:18,rate:.09},winter:1,
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:260,goal:90,R:2.7,
   target:{a:150,c:1.5}},
- {name:'Terminus',mood:'neon',deco:[['roof',10.2,.7,3.4,1.3,'TERMINUS','pink'],['lot',1.2,6.2,2.6,1.3],['tower',22.6,12.6]],twist:'',cap:'The end of the line.',
+ {name:'Terminus',mood:'neon',deco:[['roof',10.2,.7,3.4,1.3,'TERMINUS','pink'],['lot',1.2,6.2,2.6,1.3],['tower',22.6,12.6]],twist:'',
   towns:[],gates:[['W',3.5,2],['E',10.5,2],['W',10.5,4],['E',3.5,4],['N',15.5,6],['S',15.5,6],['N',3,8],['S',20.5,8]],
   rivers:[{w:1.8,p:[[7.3,-.5],[6.7,4.5],[7.6,9.5],[7,14.5]]}],rails:[{w:.9,p:[[10.5,14.5],[14,10.5],[18.5,7.2],[24.5,6.6]]}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4],[6,7],[7,6]],fly:2,tun:true,budget:520,goal:100,R:3.2,boats:{every:12,mode:'auto'},rail:{every:8},trucks:.12,emg:{every:24,first:20},
   target:{a:360,c:1.4}},
- {name:'Cloverleaf',fin:1,mood:'sodium',deco:[['roof',1,1,2.6,1.2,'MOTEL','pink'],['lot',19.6,11.6,2.6,1.3],['tower',21.8,2.4]],twist:'Freeway traffic can\'t stop. Ramps only, no roundabouts.',cap:'Where the name comes from.',
+ {name:'Cloverleaf',fin:1,mood:'sodium',deco:[['roof',1,1,2.6,1.2,'MOTEL','pink'],['lot',19.6,11.6,2.6,1.3],['tower',21.8,2.4]],twist:'Ramps only.',
   towns:[],gates:[['W',7,1,1.6],['E',7,2,1.6],['N',12,3,1.6],['S',12,4,1.6]],uniq:1,
   mway:[[0,1],[1,0],[2,3,1],[3,2,1]],
   routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2],[0,3],[1,2],[2,0],[3,1],[0,3],[1,2],[2,0],[3,1]],noJ:true,noRing:true,fly:1,tun:false,budget:200,goal:120,R:3.0,
   target:{a:115,c:1.7}},
- {name:'The Stack',fin:1,mood:'dust',frame:[0,0,32,18],deco:[['roof',26.2,1.4,2.6,1.2,'FUEL','amber'],['lot',26,2.9,2.8,1.3],['roof',2.4,14.6,2.4,1.2,'DINER','pink']],twist:'Most drivers here turn left, and loop ramps are slow. Give each left turn its own ramp over the top. Ramps need room to climb.',cap:'Two freeways meet in the desert.',
+ {name:'The Stack',fin:1,mood:'dust',frame:[0,0,32,18],deco:[['roof',26.2,1.4,2.6,1.2,'FUEL','amber'],['lot',26,2.9,2.8,1.3],['roof',2.4,14.6,2.4,1.2,'DINER','pink']],twist:'Give each left turn its own ramp.',
   towns:[],gates:[['W',9,1,1.6],['E',9,2,1.6],['N',16,3,1.6],['S',16,4,1.6]],uniq:1,
   mway:[[0,1],[1,0],[2,3,1],[3,2,1]],
   routes:[[0,2],[1,3],[2,1],[3,0],[0,2],[1,3],[2,1],[3,0],[0,2],[1,3],[2,1],[3,0],[0,3],[1,2],[2,0],[3,1],[0,1],[1,0],[2,3],[3,2]],noJ:true,noRing:true,fly:3,tun:false,budget:300,goal:120,R:3.0,desert:1,sunset:1,stack:1,
@@ -472,7 +472,7 @@ function pickPair(L,R){const taken=(L.gates||[]).map(([s,a])=>[s,a]),C=[];
 function genEndless(seed){
   const R=rng(seed),j=v=>(R()-.5)*v;
   const L={name:'Endless',endless:true,mood:['night','neon','harbor','cold','sodium','dusk'][R()*6|0],deco:[],towns:[],gates:[],routes:[],
-    twist:'New exits about once a minute. Join them before the cars show up. Every trip earns budget for more road.',cap:'The city keeps growing.',
+    twist:'New exits keep coming.',
     fly:3,tun:true,budget:220,goal:Infinity,R:.85,load:5,target:{a:1e6,c:1e6}};
   const kind=R();
   // the later chapters' ground comes back too: embankments with dust storms, a frozen lake, low ground that floods
@@ -507,7 +507,7 @@ function endlessOver(en,why0){
   state='fail';paused=true;setTimeout(()=>sfx.fail(),460);cv.classList.remove('shake');void cv.offsetWidth;cv.classList.add('shake');
   const{b,nb}=keepBest();
   setHead('Gridlock','#ff3b30');$('endstars').innerHTML='';
-  $('endp').innerHTML=`<p>${why0||`Backed up ${en.kind==='town'?'in '+en.name:'at '+exitName(en,'a')}.`}${desireNote()}</p><div class="scores"><div class="score ok"><span>Trips</span><b>${delivered}</b><small>${nb?'<span class="nb">new best</span>':`best ${b.cars}`}</small><i></i></div><div class="score"><span>Lasted</span><b>${Math.round(t)} min</b><small>${pairList.length} routes</small><i></i></div></div>`;
+  $('endp').innerHTML=`<p>${why0||`Backed up ${en.kind==='town'?'in '+en.name:'at '+exitName(en,'a')}.`}</p><div class="scores"><div class="score ok"><span>Trips</span><b>${delivered}</b><small>${nb?'<span class="nb">new best</span>':`best ${b.cars}`}</small><i></i></div><div class="score"><span>Lasted</span><b>${Math.round(t)} min</b><small>${pairList.length} routes</small><i></i></div></div>`;
   const sk=T.daily?streakUp():0;
   if(T.daily)$('endp').innerHTML+=`<p class="lost" style="color:var(--dim)">${sk>1?`${sk} days in a row`:'New city tomorrow'}</p>`;
   failHint=null;$('endrow').innerHTML=`<button class="pri" id="enew">${T.daily?'Try again':'New city'}</button>${T.daily?'<button id="eshare">Copy result</button>':''}<button id="emap">Jobs</button>`;
@@ -761,7 +761,7 @@ let stormY=null,stormWarned=false;
 const leeOf=(x,y)=>(WORLD.rocks||[]).some(r=>x>r[0]+.2&&x<r[2]-.2&&y>r[3]-.3&&y<r[3]+3.2);
 function stormStep(){const ST=S.L.storm;if(!ST){stormY=null;return}
   const u=t-ST.first,run=(TH+6)/ST.speed;
-  if(!stormWarned&&u>-4&&state==='run'){stormWarned=true;toast(depotOf()?'Dust storm coming. Open roads get buried until a sweeper digs them out':'Dust storm coming. Open roads get buried. The dotted strips beside the rail lines are sheltered','#ffc457')}
+  if(!stormWarned&&u>-4&&state==='run'){stormWarned=true;toast(depotOf()?'Dust storm':'Dust storm. Dotted strips stay clear','#ffc457')}
   const k=u>=0?u%ST.every:-1;stormY=k>=0&&k<run?-3+k*ST.speed:null;
   for(const e of edges){if(e.f||e.stub)continue;
     if(stormY!==null&&e.bb[1]<stormY+ST.w&&e.bb[3]>stormY-ST.w)for(let i=0;i<e.pts.length;i+=4){const x=e.pts[i],y=e.pts[i+1];if(Math.abs(y-stormY)<ST.w&&!leeOf(x,y)){e.burT=t+ST.linger;break}}
@@ -771,9 +771,9 @@ const SWEEPC=12,SWEEPMAX=4,SWV=4,SWT=9;let sweepN=0,sweepers=[];
 const depotOf=()=>(S?.L?.deco||[]).find(d=>d[0]==='depot');
 function inDepot(x,y){const d=depotOf();return d&&x>d[1]-.15&&x<d[1]+d[3]+.15&&y>d[2]-.15&&y<d[2]+d[4]+.15}
 const unitW=()=>S?.L?.snow?['Plow','plows','A plow']:['Sweeper','Sweepers','A sweeper'];
-function buySweeper(){const[U,Us,A_]=unitW();if(sweepN<SWEEPMAX&&budgetLeft()>=SWEEPC){pushHist();sweepN++;spent+=SWEEPC;sfx.snap?.();toast(`${U} ${sweepN} of ${SWEEPMAX} bought for ${money(SWEEPC)}. Tap the yard for another`)}
-  else if(sweepN){pushHist();spent-=sweepN*SWEEPC;toast(sweepN>=SWEEPMAX?`The yard is full. ${Us[0].toUpperCase()+Us.slice(1)} sold back`:`Not enough money for another. ${Us[0].toUpperCase()+Us.slice(1)} sold back`);sweepN=0;sweepers=[]}
-  else toast(`${A_} costs ${money(SWEEPC)}. You have ${money(Math.max(0,budgetLeft()))}`);dirty=1;hud()}
+function buySweeper(){const[U,Us,A_]=unitW();if(sweepN<SWEEPMAX&&budgetLeft()>=SWEEPC){pushHist();sweepN++;spent+=SWEEPC;sfx.snap?.();toast(`${U} ${sweepN}/${SWEEPMAX}`)}
+  else if(sweepN){pushHist();spent-=sweepN*SWEEPC;toast(`${Us[0].toUpperCase()+Us.slice(1)} sold back`);sweepN=0;sweepers=[]}
+  else toast(`Need ${money(SWEEPC)}, have ${money(Math.max(0,budgetLeft()))}`);dirty=1;hud()}
 function sweepStep(dt){const ST=S.L?.storm,SN=S.L?.snow,dp=depotOf();if(!sweepN||!(ST||SN)||!dp){sweepers=[];return}
   const hx=dp[1]+dp[3]/2,hy=dp[2]+dp[4]/2;while(sweepers.length<sweepN)sweepers.push({st:'home',x:hx,y:hy,e:null,d:0,w:0});sweepers.length=sweepN;
   const job=e=>SN?e.f!==2&&!e.stub&&(e.snow||0)>.3:e.bur&&!e.f,over=e=>!SN&&stormY!==null&&e.bb[1]<stormY+ST.w+.6&&e.bb[3]>stormY-ST.w-.6,taken=new Set(sweepers.map(q=>q.e).filter(Boolean));
@@ -801,7 +801,7 @@ const snowV=e=>e.snow?1-.6*e.snow:1,wetAny=e=>e.wetA??=(e.wet&&[...e.wet].some(v
 let snowG=.15;
 function snowStep(dt){const SN=S.L?.snow;if(!SN){snowing=0;return}const u=t-SN.first;snowing=u>=0&&u%SN.every<SN.len?1:0;
   snowG=snowing?Math.min(1,snowG+dt*.06):Math.max(SNOWG0,snowG-dt*.015);
-  if(!snowWarned&&u>-5&&state==='run'){snowWarned=true;toast(depotOf()?'Snow\'s coming. Roads fill up while it falls. Plows clear them':'Snow\'s coming. Roads fill up while it falls','#cfe6ff')}
+  if(!snowWarned&&u>-5&&state==='run'){snowWarned=true;toast('Snow','#cfe6ff')}
   for(const e of edges){if(e.stub||e.f===2)continue;const w=e.snow||0;
     e.snow=snowing?Math.min(1,w+dt*SN.rate*(e.f===1||wetAny(e)?1.6:1)):Math.max(0,w-dt*SN.rate*.06);
     const b=e.snC?e.snow>.6:e.snow>=1;if(!!e.snC!==b){e.snC=b;dirty=1}}}
@@ -810,7 +810,7 @@ const shut=e=>(e.tidal&&tideShut)||e.bur||e.snC||(e.old&&!e.lim&&mktShut);
 let mktShut=false,mktWarned=false;
 function mktStep(){const M=S.L.market;if(!M){mktShut=false;return}const u=t-M.first,was=mktShut;
   mktShut=u>=0&&u%M.every<M.len;
-  if(!mktWarned&&u>-6&&state==='run'){mktWarned=true;toast('Crew\'s on the way. The patched street closes soon','#ffc457')}
+  if(!mktWarned&&u>-6&&state==='run'){mktWarned=true;toast('Roadwork soon','#ffc457')}
   if(was!==mktShut)dirty=1}
 // cars underground: only their headlights show, a soft pair moving along the shadow
 // tunnels show their way underground as a soft dashed line, over the embankments too. While building, open tunnel mouths pulse so a road can find them
@@ -819,10 +819,9 @@ function mktStep(){const M=S.L.market;if(!M){mktShut=false;return}const u=t-M.fi
 let desire={},desireWarned=0,desireC=null,desireK='';
 function wear(c,r){if(state!=='run'||S.L?.endless||c.emg)return;const lim=Math.max(2.2,1.6*(S.L?.target?.c||1.5));if(r<lim)return;
   const a=Math.min(c.src,c.dest),b=Math.max(c.src,c.dest),k=a+'|'+b,w=desire[k]=Math.min(1,(desire[k]||0)+(r>=9?.2:.07));
-  if(w>=.45&&!desireWarned){desireWarned=1;toast(`Drivers are cutting across the lots ${desirePair(a,b)}. They want a shorter way`,'#c9a27a')}}
+  if(w>=.45&&!desireWarned){desireWarned=1;toast(`Drivers cutting through ${desirePair(a,b)}`,'#c9a27a')}}
 const desirePair=(a,b)=>{const A=exitName(ends[a]),B=exitName(ends[b]);return A===B?`toward ${A}`:`between ${A} and ${B}`};
 function desireTop(){let best=null;for(const k in desire)if(desire[k]>=.45&&(!best||desire[k]>desire[best]))best=k;return best}
-function desireNote(){const k=desireTop();if(!k)return'';const[a,b]=k.split('|').map(Number);return` Drivers wore a path ${desirePair(a,b)}. A shorter road there would help.`}
 function drawDesire(){const ks=Object.keys(desire);if(!ks.length||!MAT)return;
   const key=netVer+'|'+Fw+'|'+ks.map(k=>k+':'+Math.round(desire[k]*10)).join(',');
   if(key!==desireK||!desireC){desireK=key;desireC=desireC||document.createElement('canvas');desireC.width=Fw;desireC.height=Fh;const q=desireC.getContext('2d');q.clearRect(0,0,Fw,Fh);
@@ -915,7 +914,7 @@ function drawTide(){if(!tideQ||tideL<=0)return;const k=Math.round(tideL*30);
 function tideStep(){const TD=S.L.tide;if(!TD){tideL=0;tideShut=false;return}
   const u=t-TD.first;let L=0,rising=false;
   if(u>=0){const k=u%TD.every,RS=3.5;if(k<RS){L=k/RS;rising=true}else if(k<RS+TD.high)L=1;else if(k<RS*2+TD.high)L=1-(k-RS-TD.high)/RS}
-  if(!tideWarned&&u>-5&&state==='run'){tideWarned=true;toast('River\'s rising. The low roads are going under','#45e8ff')}
+  if(!tideWarned&&u>-5&&state==='run'){tideWarned=true;toast('River rising','#45e8ff')}
   const was=tideShut;tideL=L;tideShut=rising||L>.25;if(was!==tideShut)dirty=1}
 let rushS=0;
 // morning: the suburbs pour into town; evening: town pours home. Endless gets a city-wide swell instead
@@ -925,9 +924,9 @@ function rushMul(en){const L=S.L;
   return 1}
 function rushStep(){const L=S.L;if(state!=='run')return;
   if(L.rush){const ph=t<L.rush.first?0:Math.sin(2*Math.PI*(t-L.rush.first)/L.rush.period);
-    if(ph>.6&&rushS!==1){rushS=1;toast(L.surge?'Fans heading in for tip-off':'Morning rush. Everyone\'s heading in','#ffc457')}
-    else if(ph<-.6&&rushS!==-1){rushS=-1;toast(L.surge?'Fans heading home':'Evening rush. Everyone\'s heading home','#b48cff')}}
-  else if(L.endless&&t>150){const w=Math.sin(2*Math.PI*(t-150)/170);if(w>.55&&rushS!==1){rushS=1;toast('Rush hour. Getting busy everywhere','#ffc457')}else if(w<0)rushS=0}}
+    if(ph>.6&&rushS!==1){rushS=1;toast(L.surge?'Fans arriving':'Morning rush','#ffc457')}
+    else if(ph<-.6&&rushS!==-1){rushS=-1;toast(L.surge?'Fans leaving':'Evening rush','#b48cff')}}
+  else if(L.endless&&t>150){const w=Math.sin(2*Math.PI*(t-150)/170);if(w>.55&&rushS!==1){rushS=1;toast('Rush hour','#ffc457')}else if(w<0)rushS=0}}
 const swell=()=>S.L.endless&&t>150?1+.45*Math.max(0,Math.sin(2*Math.PI*(t-150)/170)):1;
 function clearTraffic(){runTape=[];desire={};desireWarned=0;desireC=null;tapeT=0;tapeI=.25;replay=null;slowFail=null;rushS=0;stormY=null;stormWarned=false;sweepers=[];snowing=0;snowG=SNOWG0;snowWarned=false;spinWarned=false;spinN=0;spinR=seedR('spin|'+(S?.L?.name||''));for(const e of edges){e.burT=0;e.bur=0;e.sw=null;e.snow=0;e.snC=false}tideL=0;tideShut=false;tideWarned=false;mktShut=false;mktWarned=false;emgT=(S?.L?.emg?.first)??14;surgeT=(S?.L?.surge?.first)??14;for(const en of ends){en.burst=0;en.bt=0;/* the same cars every attempt, so a retry tests the roads, not the luck */en.rr=S?.L?.endless?null:seedR('cars'+(S?.L?.seed||'')+'|'+(S?.L?.name||'')+'|'+en.i);if(en.rr)en.tm=.3+en.rr()*2}if(FERRY)Object.assign(FERRY,{side:0,x:FERRY.s0+FD/2,v:0,st:'load',tl:0,bt:0,ride:[],go:0});boats=[];boatT=4;boatR=seedR('boats|'+(S?.L?.name||''));trains=[];trainT=3;for(const e of edges)if(e.db)for(const b of e.db){b.st=0;b.k=0;b.hold=0}
 for(const e of edges){e.A.length=0;e.B.length=0}ends.forEach(en=>{en.q=[];en.pat=1});nodes.forEach(n=>n.busy=0)}
@@ -1127,15 +1126,15 @@ function loopCross(flat,cum){
   return out.filter((c,i)=>(i===0||c.s-out[i-1].s>.7)&&!(i===out.length-1&&out.length>1&&L-c.s+out[0].s<.7));
 }
 function makeRing(L){
-  if(L.tight){toast('The loop runs into itself. Leave room for an island in the middle');return}
-  if(S.rules?.noRing){toast('No roundabouts on this job. Join the freeways with ramps');return}
+  if(L.tight){toast('Loop too tight');return}
+  if(S.rules?.noRing){toast('No roundabouts here');return}
   const{P}=L,flat=P.flat(),an=analyze(flat,0),R_=S.rules||{};
-  for(const en of ends)if([en.n,en.ia||en.n].some(n=>inPoly(n.x,n.y,P))){toast('Keep exits outside the roundabout. Draw a smaller loop');return}
-  {const an_=analyze(P.flat(),0);if(crossings(P.flat(),an_,e=>e.stub&&!e.ferry).length){toast('That crosses an exit\'s lanes. Start or end the road at its arrows');return}if(crossings(P.flat(),an_,e=>e.ferry).length){toast('That\'s the ferry lane. Roads can\'t cross it');return}}
-  if(R_.box){const[a,b,c,d]=R_.box;for(const[x,y]of P)if(x<a-.05||x>c+.05||y<b-.05||y>d+.05){toast('This job only lets you build inside the marked box');return}}
-  for(const[x,y]of P){if(inRock(x,y,-.15)){toast('A roundabout can\'t cross the tracks. Draw it clear of them');return}if(inPark(x,y)){toast("Roads can't go through parks");return}}
+  for(const en of ends)if([en.n,en.ia||en.n].some(n=>inPoly(n.x,n.y,P))){toast('Keep exits outside the loop');return}
+  {const an_=analyze(P.flat(),0);if(crossings(P.flat(),an_,e=>e.stub&&!e.ferry).length){toast('Start or end at the arrows');return}if(crossings(P.flat(),an_,e=>e.ferry).length){toast('Can\'t cross the ferry lane');return}}
+  if(R_.box){const[a,b,c,d]=R_.box;for(const[x,y]of P)if(x<a-.05||x>c+.05||y<b-.05||y>d+.05){toast('Build inside the box');return}}
+  for(const[x,y]of P){if(inRock(x,y,-.15)){toast('Roundabouts can\'t cross tracks');return}if(inPark(x,y)){toast('No roads in parks');return}}
   const cost=an.cost+demoCount(flat)*DEMO;
-  if(cost>budgetLeft()){toast(`That roundabout costs ${money(cost)}. You have ${money(Math.max(0,budgetLeft()))}`);outFlash();return}
+  if(cost>budgetLeft()){toast(`Need ${money(cost)}, have ${money(Math.max(0,budgetLeft()))}`);outFlash();return}
   pushHist();
   const X=loopCross(flat,an.cum),len=an.len;
   const ring=[];
@@ -1164,7 +1163,7 @@ function makeRing(L){
     if(dead(e.a)||dead(e.b)){rmEdge(e);prune(e.a);prune(e.b);ch=1}}}
   computeMerges();treesDirty=1;dirty=1;
   saveTile();
-  {let a=0;for(let i=0;i<P.length-1;i++)a+=P[i][0]*P[i+1][1]-P[i+1][0]*P[i][1];if(a>0)toast('Cars circle the way you drew it. Counterclockwise flows better');else if(oldRing)toast('The new roundabout replaces the one inside')}
+  {let a=0;for(let i=0;i<P.length-1;i++)a+=P[i][0]*P[i+1][1]-P[i+1][0]*P[i][1];if(a>0)toast('Counterclockwise flows better');else if(oldRing)toast('Roundabout replaced')}
 }
 function islands(){
   const out=[],seen=new Set();
@@ -1213,7 +1212,7 @@ function commitRoad(raw,mode){
   if(!eA&&!eB)return commitRoad0(raw,mode);
   // traffic always runs the way the road was drawn
   const r=raw,s_=eA,e_=eB;
-  if(s_?.gt?.door==='in'||e_?.gt?.door==='out'){toast(s_?.gt?.door==='in'?'That\'s the way in. Cars leave by the OUT door':'That\'s the way out. Cars go in by the IN door');return}
+  if(s_?.gt?.door==='in'||e_?.gt?.door==='out'){toast(s_?.gt?.door==='in'?'Cars leave by the OUT door':'Cars enter by the IN door');return}
   const ow0=ow;ow=true;forceSnap={A:s_?s_.ia:null,B:e_?e_.oa:null};
   try{commitRoad0(r,mode)}finally{ow=ow0;forceSnap=null}
 }
@@ -1224,10 +1223,10 @@ function commitRoad0(raw,mode){
   if(plen(P)<1)return;
   let sA=forceSnap?.A?{n:forceSnap.A}:findSnap(...P[0]);let sB=forceSnap?.B?{n:forceSnap.B}:findSnap(...P[P.length-1]);
   let A=snapXY(sA,P[0]);let B=snapXY(sB,P[P.length-1]);
-  if(mode!==2&&tunHintL!==T.id&&[[sA,P[0]],[sB,P[P.length-1]]].some(([s_,q])=>!s_&&tunMid(...q))&&tunHintL!==T.id){tunHintL=T.id;toast('Tunnels only join at their ends. Start from the mouth','#b8b2d0')}
+  if(mode!==2&&tunHintL!==T.id&&[[sA,P[0]],[sB,P[P.length-1]]].some(([s_,q])=>!s_&&tunMid(...q))&&tunHintL!==T.id){tunHintL=T.id;toast('Tunnels join only at their ends','#b8b2d0')}
   // on a freeway job the raised part of a freeway has no on- or off-ramps: ramps join it where it runs on the ground
   if(T.L?.stack){const up=q=>q&&(q.n?q.n.adj.length&&q.n.adj.every(e=>e.stub||e.f===1&&e.pre):nearestOnEdges(q.x,q.y,.05,true)?.e?.f===1&&nearestOnEdges(q.x,q.y,.05,true).e.pre);
-    if(up(sA)||up(sB)){toast('The freeway is up on a bridge there. Join it where it runs on the ground');return}}
+    if(up(sA)||up(sB)){toast('Join the freeway where it\'s on the ground');return}}
   let i0=0,i1=P.length-1;
   const eA=slabEnd(sA?.n),eB=slabEnd(sB?.n);
   while(i0<i1&&(Math.hypot(P[i0][0]-A[0],P[i0][1]-A[1])<.35||(eA&&onSlab(eA,...P[i0],.1))))i0++;
@@ -1240,12 +1239,12 @@ function commitRoad0(raw,mode){
     const cutAt=s=>{const out=[];for(let j=0;j<flat.length/2;j++)if(an0.cum[j]<=s)out.push(flat[2*j],flat[2*j+1]);return out};
     if(RX.length&&inI(B[0],B[1])){const c=RX[RX.length-1];flat=cutAt(c.s-.05);flat.push(c.x,c.y);B=[c.x,c.y];sB={x:c.x,y:c.y}}
     if(RX.length&&inI(A[0],A[1])){const c=RX[0],an1=analyze(flat,0),keep=[c.x,c.y];for(let j=0;j<flat.length/2;j++)if(an1.cum[j]>c.s+.05)keep.push(flat[2*j],flat[2*j+1]);flat=keep;A=[c.x,c.y];sA={x:c.x,y:c.y}}}}
-  if(mode!==2&&crossings(flat,analyze(flat,0),e=>e.stub).length){toast('That crosses an exit\'s lanes. Start or end the road at its arrows');return}
-  if(!mode&&crossings(flat,analyze(flat,0),e=>e.ferry).length){toast('Ferry cars board at the slip. End your road there');return}
+  if(mode!==2&&crossings(flat,analyze(flat,0),e=>e.stub).length){toast('Start or end at the arrows');return}
+  if(!mode&&crossings(flat,analyze(flat,0),e=>e.ferry).length){toast('End the road at the ferry slip');return}
   const name=['road','overpass','tunnel'][mode];
   const R_=S.rules||{};
-  if(R_.box){const[a,b,c,d]=R_.box;for(let i=0;i<flat.length;i+=2)if(flat[i]<a-.05||flat[i]>c+.05||flat[i+1]<b-.05||flat[i+1]>d+.05){toast('This job only lets you build inside the marked box');return}}
-  if(mode!==2&&WORLD.city?.length)for(let i=0;i+3<flat.length;i+=2){const ax=flat[i],ay=flat[i+1],bx=flat[i+2],by=flat[i+3],n=Math.ceil(Math.hypot(bx-ax,by-ay)/.1);let hit=false;for(let k=0;k<=n;k++)if(inCity(ax+(bx-ax)*k/n,ay+(by-ay)*k/n,wideNow?RW/2+.05:RW/2-.2)){hit=true;break}if(hit){toast('A building is in the way. Draw around it');return}}
+  if(R_.box){const[a,b,c,d]=R_.box;for(let i=0;i<flat.length;i+=2)if(flat[i]<a-.05||flat[i]>c+.05||flat[i+1]<b-.05||flat[i+1]>d+.05){toast('Build inside the box');return}}
+  if(mode!==2&&WORLD.city?.length)for(let i=0;i+3<flat.length;i+=2){const ax=flat[i],ay=flat[i+1],bx=flat[i+2],by=flat[i+3],n=Math.ceil(Math.hypot(bx-ax,by-ay)/.1);let hit=false;for(let k=0;k<=n;k++)if(inCity(ax+(bx-ax)*k/n,ay+(by-ay)*k/n,wideNow?RW/2+.05:RW/2-.2)){hit=true;break}if(hit){toast('Building in the way');return}}
   /* a plain road that runs into an embankment digs itself a tunnel for that stretch, where this job has tunnels */
   /* not where tall trucks run: a tunnel would cut them off without a word */
   if(!mode&&S.tun&&!S.L.tall&&!autoTun){const pts=[];for(let i=0;i<flat.length;i+=2)pts.push([flat[i],flat[i+1]]);
@@ -1254,10 +1253,10 @@ function commitRoad0(raw,mode){
       if(plen(pts.slice(0,e+1))<1)e=0;if(plen(pts.slice(x))<1)x=pts.length-1;
       const p1=pts.slice(0,e+1),pt=pts.slice(e,x+1),p3=pts.slice(x),F=a_=>a_.flat();
       const bad=q=>inRock(q[0],q[1])||inPark(q[0],q[1])||inWater(q[0],q[1]);
-      if(bad(pt[0])||bad(pt[pt.length-1])){toast('Tunnels have to start and end on open ground');return}
-      if(crossings(F(pt),analyze(F(pt),2),e_=>e_.f===2).length){toast("Tunnels can't cross each other");return}
+      if(bad(pt[0])||bad(pt[pt.length-1])){toast('Tunnels need open ground at both ends');return}
+      if(crossings(F(pt),analyze(F(pt),2),e_=>e_.f===2).length){toast("Tunnels can't cross");return}
       const cost=(p1.length>1?roadCost(F(p1),0):0)+roadCost(F(pt),2)+(p3.length>1?roadCost(F(p3),0):0),left0=budgetLeft();
-      if(cost>left0){toast(`That road costs ${money(Math.ceil(cost))}. You have ${money(Math.max(0,Math.floor(left0)))}`);outFlash();return}
+      if(cost>left0){toast(`Need ${money(Math.ceil(cost))}, have ${money(Math.max(0,Math.floor(left0)))}`);outFlash();return}
       const fs=forceSnap,h0=hist.length;autoTun=true;
       try{if(p1.length>1){forceSnap={A:fs?.A||null,B:null};commitRoad0(p1,0)}
         forceSnap={A:p1.length>1?null:fs?.A||null,B:p3.length>1?null:fs?.B||null};commitRoad0(pt,2);
@@ -1265,20 +1264,20 @@ function commitRoad0(raw,mode){
       finally{autoTun=false;forceSnap=fs}
       if(hist.length>h0+1)hist.splice(h0+1);
       return}}
-  if(mode!==2)for(let i=0;i<flat.length;i+=2)if(inRock(flat[i],flat[i+1])){toast(mode===1?'The tracks are too high to bridge. Tunnel under them':S.L.tall&&S.tun?"Tall trucks can't fit under the tracks. Go around them":(S.tun?'The tracks are on a raised bank. Tunnel under them':'The tracks are on a raised bank. Go around them'));return}
-  if(mode===2&&(inRock(...A)||inRock(...B))){toast('Tunnels have to start and end on open ground');return}
+  if(mode!==2)for(let i=0;i<flat.length;i+=2)if(inRock(flat[i],flat[i+1])){toast(mode===1?'Tracks too high. Tunnel under':S.L.tall&&S.tun?"Too low for tall trucks. Go around":(S.tun?'Raised tracks. Tunnel under':'Raised tracks. Go around'));return}
+  if(mode===2&&(inRock(...A)||inRock(...B))){toast('Tunnels need open ground at both ends');return}
   if(mode){const an0=analyze(flat,mode,bz);
-    if(mode===2&&crossings(flat,an0,e=>e.f===2).length){toast("Tunnels can't cross each other");return}}
-  if(mode===2){if(inPark(...A)||inPark(...B)||inWater(...A)||inWater(...B)){toast('Tunnels have to start and end on open ground');return}}
+    if(mode===2&&crossings(flat,an0,e=>e.f===2).length){toast("Tunnels can't cross");return}}
+  if(mode===2){if(inPark(...A)||inPark(...B)||inWater(...A)||inWater(...B)){toast('Tunnels need open ground at both ends');return}}
   if(mode===1){const r=buildOverpass(flat,sA,sB,A,B);if(r!=='ground')return;mode=0}
   // a drawbridge or a level crossing carries one road straight over: no junctions out on it
   if(!mode&&(S.L.boats||S.L.rail)){const onRiv=(x,y)=>!!S.L.boats&&inRiver(x,y),onRl=(x,y)=>!!S.L.rail&&inRail(x,y,.25),bad=(x,y)=>onRiv(x,y)||onRl(x,y);
     const pts=[A,B].concat(crossings(flat,analyze(flat,0),e=>!e.f&&!e.stub).map(c=>[c.x,c.y])),hit=pts.find(q=>bad(...q));
-    if(hit){toast(onRiv(...hit)?'No intersections on a drawbridge. Join the roads on the bank':'No intersections on the tracks. Join the roads before the crossing');return}}
-  if(!mode)for(let i=0;i<flat.length;i+=2)if(inPark(flat[i],flat[i+1])){toast(S.tun?"Roads can't go through parks. Try a tunnel":"Roads can't go through parks");return}
+    if(hit){toast(onRiv(...hit)?'No junctions on the bridge':'No junctions on the tracks');return}}
+  if(!mode)for(let i=0;i<flat.length;i+=2)if(inPark(flat[i],flat[i+1])){toast(S.tun?'No roads in parks. Tunnel under':'No roads in parks');return}
   /* a road you can't afford isn't built at all: half a road reaches nothing and would waste the last of the money */
   const left=budgetLeft(),cut=false;
-  if(roadCost(flat,mode)>left){toast(`That ${name} costs ${money(Math.ceil(roadCost(flat,mode)))}. You have ${money(Math.max(0,Math.floor(left)))}`);outFlash();return}
+  if(roadCost(flat,mode)>left){toast(`Need ${money(Math.ceil(roadCost(flat,mode)))}, have ${money(Math.max(0,Math.floor(left)))}`);outFlash();return}
   const an=analyze(flat,mode),demo=mode?0:demoCount(flat);
   pushHist();
   const X=mode?[]:crossings(flat,an);
@@ -1300,7 +1299,7 @@ function commitRoad0(raw,mode){
   computeMerges();
   const mid=(flat.length/4|0)*2;
   
-  if(cut){toast('Out of budget. The road stops where the money ran out');outFlash()}
+  if(cut){toast('Out of budget');outFlash()}
   treesDirty=1;saveTile();
 }
 
@@ -1318,17 +1317,17 @@ function buildOverpass(flat,sA,sB,A,B){
   if(WORLD.flats.length)for(let i=0;i<C.length-1;i++){const mx=(flat[2*i]+flat[2*i+2])/2,my=(flat[2*i+1]+flat[2*i+3])/2;if(inFlat(mx,my))sp.push([C[i]-.5,C[i+1]+.5])}
   // on a freeway job a flyover is one long sweep: it climbs from where it leaves the road and stays up to where it lands
   if(T.L?.stack)sp=[[0,len]];
-  if(!sp.length){toast('Nothing to cross there, so it\'s built as a plain road');return'ground'}
+  if(!sp.length){toast('Nothing to cross. Built as road');return'ground'}
   sp.sort((a,b)=>a[0]-b[0]);const M=[];for(const q of sp){const l=M[M.length-1];if(l&&q[0]<=l[1]+DIP)l[1]=Math.max(l[1],q[1]);else M.push(q.slice())}
   for(const q of M){q[0]=q[0]<.8?0:q[0];q[1]=q[1]>len-.8?len:q[1]}
   const segs=[];let s=0;
   for(const[s0,s1]of M){if(s0>s+.05)segs.push({s0:s,s1:s0,f:0,z:0});
     const P_=segPts(s0,s1);let z=Math.max(1,Math.min(bz,S.fly||1));while(z<=3&&crossings(P_,analyze(P_,0),e=>e.f===1&&(e.z||1)===z).length)z++;
-    if(z>Math.max(1,S.fly)){toast(S.fly>1?`That needs a level ${z} overpass. This job allows ${S.fly}`:'Another overpass is in the way. This job allows one level');return}
+    if(z>Math.max(1,S.fly)){toast(S.fly>1?`Needs level ${z}. Max here: ${S.fly}`:'One level only here');return}
     segs.push({s0,s1,f:1,z});s=s1}
   if(s<len-.05)segs.push({s0:s,s1:len,f:0,z:0});
   let cost=0;for(const g of segs){const P_=segPts(g.s0,g.s1);g.P=P_;cost+=analyze(P_,g.f,g.z).cost+(g.f?0:demoCount(P_)*DEMO)}
-  if(cost>budgetLeft()){toast(`That overpass costs ${money(cost)}. You have ${money(Math.max(0,budgetLeft()))}`);outFlash();return}
+  if(cost>budgetLeft()){toast(`Need ${money(cost)}, have ${money(Math.max(0,budgetLeft()))}`);outFlash();return}
   pushHist();
   const old=new Set(edges),na=realize(sA,A),nb=realize(sB,B),at_=new Map([[0,na],[len,nb]]);
   const nodeAt=v=>{if(!at_.has(v))at_.set(v,mkNode(...ptAt(v)));return at_.get(v)};
@@ -1336,7 +1335,7 @@ function buildOverpass(flat,sA,sB,A,B){
   if(S.rules?.noJ){computeMerges();noJNote()}
   computeMerges();
   const st=T.L?.stack&&[...edges].find(e=>!old.has(e)&&e.steep);
-  if(st){const c=st.steep[0];toast(`This ramp climbs too steeply to get over ${c.e.f?'the level '+(c.e.z||1)+' ramp':'that road'}. Cars will crawl up it. Give it more room to climb`);fx.push({burst:1,x:c.x,y:c.y,col:'#ff3040',t:0})}
+  if(st){const c=st.steep[0];toast('Too steep. Give the ramp more room');fx.push({burst:1,x:c.x,y:c.y,col:'#ff3040',t:0})}
   const top=Math.max(...segs.map(g=>g.z));const mid=ptAt(len/2);
   if(top>1)pushTxt({txt:`Level ${top}`,x:mid[0],y:mid[1]-.4,t:0,col:'#c8b8e8'});
   treesDirty=1;saveTile();
@@ -1346,7 +1345,7 @@ function eraseAt(x,y){
   let hit=false;const before=spent;
   for(const n of[...nodes])if(n.round&&Math.hypot(n.x-x,n.y-y)<Math.min(n.round,.9)){n.round=0;spent-=8;prune(n);dirty=1;hit=true}
   const h=nearestOnEdges(x,y,.5,false);
-  if(h?.e.old){const n=performance.now();if(n-(eraseAt.w||0)>2500){eraseAt.w=n;toast(S.L?.mway?'The freeway can\'t be removed':h.e.lim?'That\'s a historic bridge. It can\'t be removed':'That\'s a historic street. It can\'t be removed')}}
+  if(h?.e.old){const n=performance.now();if(n-(eraseAt.w||0)>2500){eraseAt.w=n;toast(S.L?.mway?'Can\'t remove the freeway':'Historic. Can\'t remove')}}
   else if(h){rmEdge(h.e);prune(h.e.a);prune(h.e.b);hit=true}
   if(hit)treesDirty=1;
   return hit;
@@ -1357,7 +1356,7 @@ function scrapeAt(x,y){
   let hit=false;
   for(const n of[...nodes])if(n.round&&Math.hypot(n.x-x,n.y-y)<Math.min(n.round,.9)){n.round=0;spent-=8;prune(n);dirty=1;hit=true}
   const h=nearestOnEdges(x,y,.45,false);if(!h||h.e.stub)return hit;const e=h.e;
-  if(e.old){const n=performance.now();if(n-(eraseAt.w||0)>2500){eraseAt.w=n;toast(S.L?.mway?'The freeway can\'t be removed':e.lim?'That\'s a historic bridge. It can\'t be removed':'That\'s a historic street. It can\'t be removed')}return hit}
+  if(e.old){const n=performance.now();if(n-(eraseAt.w||0)>2500){eraseAt.w=n;toast(S.L?.mway?'Can\'t remove the freeway':'Historic. Can\'t remove')}return hit}
   if(!e.cum)return eraseAt(x,y)||hit;
   const BL=.6,s_=e.cum[h.k]+(e.cum[h.k+1]-e.cum[h.k])*h.u;
   if(e.ring||e.len<2*BL+.8){rmEdge(e);prune(e.a);prune(e.b);treesDirty=1;return true}
@@ -1447,7 +1446,7 @@ function liftAt(x,y){
   const near=(R,st)=>[...edges].find(e=>e.lift&&(!st||e.lift[2]===st)&&(e.lift[3]||[e.lift]).some(c=>Math.hypot(c[0]-x,c[1]-y)<R));
   const fe=near(.8);
   let n=null;if(!fe){let bd=.8;for(const m of nodes){const d=Math.hypot(m.x-x,m.y-y);if(d<bd&&liftable(m)){bd=d;n=m}}if(!n)return false}
-  if(!S.fly){toast(T.id<LEVELS.findIndex(L=>L.name==='Crossroads')?'Overpasses unlock at the next job':'No overpasses on this job');return true}
+  if(!S.fly){toast(T.id<LEVELS.findIndex(L=>L.name==='Crossroads')?'Overpasses open next job':'No overpasses here');return true}
   pushHist();const h=hist.length;
   let r;
   if(fe){const st=fe.lift[2],ax=[fe.b.x-fe.a.x,fe.b.y-fe.a.y],al=Math.hypot(...ax)||1;r='flat';
@@ -1455,7 +1454,7 @@ function liftAt(x,y){
     if(r==='flat'&&st===1){const r2=liftGroup(x,y,2,[ax[0]/al,ax[1]/al]);r=r2==='bad'?'flat':r2}}
   else r=liftGroup(x,y,1,null);
   if(r!=='ok'&&r!=='flat'){while(hist.length>=h)undo();
-    toast(r==='cost'?'Lifting that costs more than you have left':r==='high'?`No room above. This job allows ${S.fly} level${S.fly>1?'s':''}`:'Too tight to lift here. Draw an Overpass across instead');return true}
+    toast(r==='cost'?'Not enough budget':r==='high'?`Max ${S.fly} level${S.fly>1?'s':''} here`:'Too tight. Draw an overpass across');return true}
   computeMerges();treesDirty=1;saveTile();hud();sfx.lay(r==='ok'?1:0);if(r==='ok'&&!(store.seen||{}).lift){store.seen={...store.seen,lift:1};persist()}
   return true}
 
@@ -1553,22 +1552,22 @@ function wrongWay(n){if(!n.mg||n.adj.length!==3)return false;const br=n.mg.br,ma
 const noJBad=n=>n.end<0&&!n.round&&!n.rj&&n.adj.length>=3&&(!n.mg||wrongWay(n));
 function noJWhy(){
   const n=nodes.find(noJBad);if(!n)return null;
-  if(n.mg)return{x:n.x,y:n.y,msg:n.mg.br.b===n?'That ramp meets the traffic head-on. No car can use it':'That ramp turns back against the traffic. No car can use it'};
+  if(n.mg)return{x:n.x,y:n.y,msg:'Ramp runs against traffic. No car can use it'};
   const dir=e=>{const[x,y]=at(e,n,Math.min(.8,e.len*.5));const dx=x-n.x,dy=y-n.y,m=Math.hypot(dx,dy)||1;return[dx/m,dy/m]},dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
   const over='';
-  if(n.adj.length>=4)return{x:n.x,y:n.y,msg:'A crossing. Freeway traffic will stop for it.'+over};
+  if(n.adj.length>=4)return{x:n.x,y:n.y,msg:'Freeway traffic stops here.'+over};
   // the two edges closest to a straight line are the road; the third is your ramp
   const D=n.adj.map(dir);let bi=0,bs=2;for(const[i,j,k]of[[0,1,2],[0,2,1],[1,2,0]]){const v=dot(D[i],D[j]);if(v<bs){bs=v;bi=k}}
   const br=n.adj[bi],mains=n.adj.filter(e=>e!==br),into=e=>e.ow?e.b===n:null;
   const inM=mains.find(e=>into(e)===true),outM=mains.find(e=>into(e)===false),bIn=into(br);
-  if(bs>-.5)return{x:n.x,y:n.y,msg:'A junction. Freeway traffic will slow for it.'+over};
+  if(bs>-.5)return{x:n.x,y:n.y,msg:'Freeway traffic slows here.'+over};
   if(inM&&outM&&bIn!==null){
     const db=D[bi],up=D[n.adj.indexOf(inM)],down=D[n.adj.indexOf(outM)];
     // a ramp coming in should arrive from upstream; one going out should leave toward downstream
     const wrong=bIn?dot(db,down)>dot(db,up):dot(db,up)>dot(db,down);
-    if(wrong)return{x:n.x,y:n.y,msg:bIn?'That ramp meets the traffic head-on. No car can use it':'That ramp turns back against the traffic. No car can use it'};
-    return{x:n.x,y:n.y,msg:bIn?'Too sharp to merge. Freeway traffic will stop for it. Ease in alongside instead':'Too sharp to peel off. Freeway traffic will stop for it. Ease off gently instead'}}
-  return{x:n.x,y:n.y,msg:'Too sharp to merge. Freeway traffic will stop for it.'+over}}
+    if(wrong)return{x:n.x,y:n.y,msg:'Ramp runs against traffic. No car can use it'};
+    return{x:n.x,y:n.y,msg:'Too sharp. Freeway traffic stops here'}}
+  return{x:n.x,y:n.y,msg:'Too sharp. Freeway traffic stops here'+over}}
 // it still gets built: say once what it will do to the freeway, and mark the spot
 function noJNote(){const w=noJWhy();if(!w)return;toast(w.msg);fx.push({burst:1,x:w.x,y:w.y,col:'#ffb020',t:0})}
 function mergeOf(n){
@@ -1776,9 +1775,9 @@ function drawXings(now){const G=g;G.setTransform(...FM);
 
 // tap a drawbridge to lift it, on stops where you run the bridge
 function bridgeTap(x,y){if(S?.L?.boats?.mode!=='manual')return false;let best=null,bd=1.1;for(const b of bridges){const d=Math.hypot(b.x-x,b.y-y);if(d<bd){bd=d;best=b}}if(!best)return false;
-  if(state!=='run'){toast('Start the traffic, then tap the bridge when a boat comes');return true}
+  if(state!=='run'){toast('Start first, then tap the bridge for boats');return true}
   const grp=bridges.filter(b=>b.ri===best.ri&&Math.abs(b.rd-best.rd)<1.6);
-  if(best.st===0){for(const b of grp)if(b.st===0)b.st=1;sfx.snap()}else if(best.st===3){if(grp.some(b=>boats.some(o=>o.ri===b.ri&&rel(o,b)>-1.4&&rel(o,b)<1.1)))toast('A boat is still under the bridge. It drops once the boat is through');else for(const b of grp)if(b.st===3)b.st=4}
+  if(best.st===0){for(const b of grp)if(b.st===0)b.st=1;sfx.snap()}else if(best.st===3){if(grp.some(b=>boats.some(o=>o.ri===b.ri&&rel(o,b)>-1.4&&rel(o,b)<1.1)))toast('Boat still under');else for(const b of grp)if(b.st===3)b.st=4}
   return true}
 function boatPix(col){const key='boat'+col;let sp=spriteCache.get(key);if(sp)return sp;const L=16,W=7,c=mkC(L,W),x=c.getContext('2d');
   const hull='#2a2440',deck=shade(col,-.2);for(let u=0;u<L;u++)for(let v=0;v<W;v++){const tip=u>L-5?(u-(L-5))*.9:0;if(Math.abs(v-3)>3-tip)continue;if(u===0&&(v===0||v===W-1))continue;
@@ -1814,8 +1813,8 @@ function drawBridges(now){const G=g;G.setTransform(...FM);
     for(let k=0;k<n;k++){if(k/n>1-f)continue;const a=-Math.PI/2+k/n*Math.PI*2;G.fillStyle=f>.7?'#ff3040':'#ffb000';G.fillRect(Math.round(fx+Math.cos(a)*r),Math.round(fy+Math.sin(a)*r),1,1)}}}
 function failBoat(){
   state='fail';paused=true;sfx.fail();cv.classList.remove('shake');void cv.offsetWidth;cv.classList.add('shake');
-  setHead('Gridlock','#ff3b30');$('endstars').innerHTML='';
-  $('endp').textContent=`A boat sat at the bridge too long. Tap the bridge when one comes. It drops once they're through.`;
+  setHead('Bridge stuck','#ff3b30');$('endstars').innerHTML='';
+  $('endp').textContent='A boat waited too long. Tap the bridge when one comes.';
   failHint=null;$('endrow').innerHTML='<button class="pri" id="ekeep">Fix my roads</button><button id="erestart">Start over</button><button id="emap">Jobs</button>';
   endBtns();$('end').classList.add('on');$('end').classList.remove('strip','top','side','left');hud()}
 
@@ -1867,7 +1866,7 @@ function ferryStep(dt){const F=FERRY;if(!F)return;const e=F.e;
   if(F.bt<=0&&(full||F.go||(F.tl>=F.wait&&(F.ride.length||other)))){F.st='go';F.go=0;sfx.horn?.()}
 }
 function ferryTap(x,y){const F=FERRY;if(!F)return false;const[fx,fy]=at(F.e,F.e.a,F.x);if(Math.hypot(fx-x,fy-y)>1.5)return false;
-  if(state!=='run'){toast('Start the traffic, then tap the ferry to send it');return true}
+  if(state!=='run'){toast('Start first, then tap the ferry');return true}
   if(F.st==='load'){F.go=1;sfx.snap()}return true}
 function drawFerry(now){const F=FERRY;if(!F)return;const G=g,e=F.e;G.setTransform(...FM);
   const[cx,cy,ux,uy]=at(e,e.a,F.x),box=(al0,al1,w,col)=>{G.fillStyle=col;G.beginPath();[[al0,-w],[al1,-w],[al1,w],[al0,w]].forEach(([a,b],i)=>{const[fx,fy]=toF(cx+ux*a-uy*b,cy+uy*a+ux*b);i?G.lineTo(Math.round(fx),Math.round(fy)):G.moveTo(Math.round(fx),Math.round(fy))});G.closePath();G.fill()};
@@ -1899,7 +1898,7 @@ function eventsStep(dt){const L=S.L;
   const E_=L.emg||(L.endless&&pairList.length>=3?{every:38}:null);
   if(E_){emgT-=dt;if(emgT<=0){emgT=E_.every*(.8+Math.random()*.4);const from=(E_.from||ends.map((e,i)=>i)).filter(i=>ends[i]?.out.length&&!(L.endless&&holding(ends[i])));
     if(from.length){const en=ends[from[Math.random()*from.length|0]];en.q.unshift(mkCar(en,{emg:1}));sfx.siren?.()}}}
-  if(L.surge){surgeT-=dt;if(surgeT<=0){surgeT=L.surge.every;for(const i of L.surge.gates)ends[i].burst=(ends[i].burst||0)+L.surge.n;toast('Final buzzer. Here they come','#45e8ff');sfx.crowd?.()}}
+  if(L.surge){surgeT-=dt;if(surgeT<=0){surgeT=L.surge.every;for(const i of L.surge.gates)ends[i].burst=(ends[i].burst||0)+L.surge.n;toast('Final buzzer','#45e8ff');sfx.crowd?.()}}
   if(L.endless){S.trucks=Math.min(.2,Math.max(0,(t-90)/600));S.bus=Math.min(.08,Math.max(0,(t-120)/600))}
 }
 function ambPix(ph){const key='amb'+ph;let sp=spriteCache.get(key);if(sp)return sp;const L=13,W=6,c=mkC(L,W),x=c.getContext('2d');
@@ -2093,7 +2092,7 @@ function update(dt){
         let lim=Math.min(leadLim(e,ln,i,c,e.icy?ICEGAP:c.gap||GAP),deckStop(e,from,c),ferryStop(e,from,c));
         if(c.spin>0){c.spin-=dt*(e.sw?3:1);lim=c.pos;c.sp=0}
         else if(spinR&&c.sp>.3&&(e.icy||S.L?.winter)){const r=slipRisk(e,from,c);if(r&&spinR()<r*dt){spinN++;window.__spinN=spinN;c.spin=SPINT;c.spd=spinR()<.5?1:-1;c.sp=0;lim=c.pos;
-          if(!spinWarned&&state==='run'){spinWarned=true;const[x,y]=at(e,from,c.pos);fx.push({ring:1,x,y,col:'#ffb43c',t:0});toast(e.icy?'A car spun out on the ice. Gentle curves keep drivers on the road':'A car spun out in the snow. Gentle curves and plowed roads keep drivers on the road','#ffb43c')}}}
+          if(!spinWarned&&state==='run'){spinWarned=true;const[x,y]=at(e,from,c.pos);fx.push({ring:1,x,y,col:'#ffb43c',t:0});toast(e.icy?'Spinout on the ice. Ease the curve':'Spinout in the snow. Ease the curve','#ffb43c')}}}
         if(c.bus&&!c.bsd){const b=busStop(c,e,from);if(b!=null){lim=Math.min(lim,b);if(c.pos>=b-.02&&c.sp<.3){c.dw=(c.dw??DWELL)-dt;if(c.dw<=0)c.bsd=1}}}
         const before=c.pos;
         // drivers ease off as the gap closes, and pull away a beat late: stop-and-go waves
@@ -2111,10 +2110,10 @@ function update(dt){
         else if(!(c.spin>0)&&(i===0||(ln.wide&&i===1&&ln[0].sub!==c.sub))&&c.pos>=e.len-stopAt){
           const to=other(e,from);
           if(WASH&&c.dest===WASH.i&&to===ends[c.dest].m){ln.splice(i,1);i--;WASH.cur=c;WASH.tm=WASH.svc*(c.truck?1.6:1);continue}
-          if(to===ends[c.dest].m){ln.splice(i,1);i--;delivered+=c.truck||c.bus?2:1;trips.push((t-c.t0)/Math.max(.6,c.ideal||1));wear(c,(t-c.t0)/Math.max(.6,c.ideal||1));if(c===follow){if(state==='run')toast(`Your driver made ${exitName(ends[c.dest])} in ${Math.round(t-c.t0)} min, ${mphOf((t-c.t0)/Math.max(.6,c.ideal||1))} mph as the crow flies`);follow=null}
+          if(to===ends[c.dest].m){ln.splice(i,1);i--;delivered+=c.truck||c.bus?2:1;trips.push((t-c.t0)/Math.max(.6,c.ideal||1));wear(c,(t-c.t0)/Math.max(.6,c.ideal||1));if(c===follow){if(state==='run')toast(`${exitName(ends[c.dest])}: ${Math.round(t-c.t0)} min, ${mphOf((t-c.t0)/Math.max(.6,c.ideal||1))} mph`);follow=null}
             if(S.L.endless&&Math.floor(delivered/25)>bonusN){bonusN=Math.floor(delivered/25);bonus+=S.load;pushTxt({txt:money(S.load),x:to.x,y:to.y-.6,t:-.2,col:'#a6e36a',plain:1});const bs=$('budstat');bs.classList.remove('gain');void bs.offsetWidth;bs.classList.add('gain')}fx.push({ring:1,x:to.x,y:to.y,col:ends[c.dest].col,t:0});blip(c.dest);if(delivered>=S.goal&&state==='run'&&!keepGoing)win();continue}
           const ne=pick(to,c.dest,e,c.tall?2:c.truck||c.bus);
-          if(!ne){c.stuck+=dt;c.pos=Math.min(c.pos,e.len-stopAt);if(c.stuck>8){ln.splice(i,1);i--;lost++;/* a driver who gives up counts as a very slow trip */trips.push(3);wear(c,9);if(state==='run'&&t-lostToast>12){lostToast=t;toast(`Got a car for ${CNAME[ends[c.dest].col]?.toLowerCase()||'one exit'} with no way through. Check the route`,'#ff3b30')}}}
+          if(!ne){c.stuck+=dt;c.pos=Math.min(c.pos,e.len-stopAt);if(c.stuck>8){ln.splice(i,1);i--;lost++;/* a driver who gives up counts as a very slow trip */trips.push(3);wear(c,9);if(state==='run'&&t-lostToast>12){lostToast=t;toast(`No way to ${CNAME[ends[c.dest].col]?.toLowerCase()||'an exit'}`,'#ff3b30')}}}
           else{
             const nl=entry(ne,to);
             const cx_=to.cx;if(cx_)c.halt=(c.halt||0)+dt;
@@ -2173,7 +2172,7 @@ function win(){
     $('endstars').innerHTML=starHTML(0);
     const nb=(v,k)=>b0&&b0[k]!=null&&(k==='r'?mC:+v)<b0[k]?' <span class="nb">new best</span>':'';
     const row=(k,v,t,ok,key,num)=>`<div class="score ${ok?'ok':''}"><span>${k}</span><b>${v}</b><small>${t}${nb(num,key)}</small><i>${ok?'★':''}</i></div>`;
-    $('endp').innerHTML=(card?`<img class="post" src="${card}" alt="Postcard of your roads at ${T.name}">`:'')+(tg?`<div class="scores"><div class="score ok"><span>Trips</span><b>${delivered}</b><small>all arrived</small><i>★</i></div>${row('Cost',money(mA),'target '+money(tg.a),met[0],'a',mA)}${row('Speed',mS+' mph','target '+tS+'+',met[1],'r',mS)}${lost?`<p class="lost">${lost} car${lost>1?'s':''} had no way through and gave up.</p>`:''}${desireNote()?`<p class="lost">${desireNote().trim()}</p>`:''}</div>`:'');
+    $('endp').innerHTML=(card?`<img class="post" src="${card}" alt="Postcard of your roads at ${T.name}">`:'')+(tg?`<div class="scores"><div class="score ok"><span>Trips</span><b>${delivered}</b><small>all arrived</small><i>★</i></div>${row('Cost',money(mA),'target '+money(tg.a),met[0],'a',mA)}${row('Speed',mS+' mph','target '+tS+'+',met[1],'r',mS)}${lost?`<p class="lost">${lost} car${lost>1?'s':''} gave up.</p>`:''}</div>`:'');
     const nx=TILES[T.id+1];
     $('endrow').innerHTML=(nx?'<button class="pri" id="enext">Next job</button>':'')+(T.id<LEVELS.length?'<button id="ecity">See the city</button>':'')+'<button id="ekeep2">Keep watching</button>'+`<button ${nx?'':'class="pri" '}id="emap">Jobs</button>`;
     setTimeout(()=>{const sp=[...$('endstars').children];sp.forEach((x,i)=>setTimeout(()=>{if(i<st){x.className='pop';tone(CH[i*2%CH.length]*2,{d:.35,v:.06,type:'triangle'})}},250+i*280))},50);
@@ -2196,8 +2195,8 @@ function fail(en,why0,now_){
   setHead('Gridlock','#ff3b30');$('endstars').innerHTML='';
   const lit=nodes.some(isCross),dbj=bridges.length&&S.L.boats?.mode==='auto',rlj=xings.length>0;
   failSpot=failSpot||jamSpot();
-  const why=why0||(S.L.market&&mktShut?'Roadwork closed the only way through.':FERRY&&!lit&&FERRY.e.A.length+FERRY.e.B.length>=4?'The ferry couldn\'t keep up.':rlj&&!lit?'Trains kept the gates down.':dbj&&!lit?'The drawbridge kept going up.':failSpot?'This crossing is the problem.':'');
-  $('endp').textContent=`${delivered} of ${S.goal} made it. ${why}${desireNote()}`;
+  const why=why0||(S.L.market&&mktShut?'Roadwork closed the only way.':FERRY&&!lit&&FERRY.e.A.length+FERRY.e.B.length>=4?'The ferry fell behind.':rlj&&!lit?'Trains held the gates.':dbj&&!lit?'The drawbridge kept rising.':'');
+  $('endp').textContent=`${delivered} of ${S.goal} made it. ${why}`;
   /* the card moves out of the way of the jam: to the top if the jam is low on screen */
   {const E_=$('end');E_.classList.add('strip');let low=true;if(failSpot){const[,sy]=toS(failSpot.x,failSpot.y);low=sy>cv.clientHeight*.5}const side=innerHeight<500&&innerWidth>innerHeight*1.3;E_.classList.toggle('side',side);if(side){let lft=false;if(failSpot){const[sx]=toS(failSpot.x,failSpot.y);lft=sx>cv.clientWidth*.5}E_.classList.toggle('left',lft)}E_.classList.toggle('top',!side&&!!failSpot&&low);E_.style.paddingTop=E_.classList.contains('top')?Math.round(document.querySelector('header').getBoundingClientRect().bottom+6)+'px':''}
   for(let h_=0;h_<4;h_++)setTimeout(()=>sfx.honk?.(),h_*110);
@@ -2216,8 +2215,8 @@ function tooSlow(mS,tS){
   state='fail';paused=true;sfx.fail();
   setHead('Too slow','#ff3b30');$('endstars').innerHTML='';
   const lit=nodes.some(isCross),rl=xings.length>0,db=bridges.length>0;
-  const why=rl&&!lit?' Waiting at the rail gates cost the most.':db&&!lit?' Waiting for the drawbridge cost the most.':lit?' Waiting at crossings cost the most.':'';
-  $('endp').textContent=`Everyone made it, but traffic averaged ${mS} mph. This job needs ${tS}.${why}${desireNote()}`;
+  const why=rl&&!lit?' Most time lost at the rail gates.':db&&!lit?' Most time lost at the drawbridge.':lit?' Most time lost at crossings.':'';
+  $('endp').textContent=`${mS} mph. Goal ${tS}.${why}`;
   failSpot=null;failHint=lit?(S.fly?'fly':S.tun?'tun':'road'):null;
   $('endrow').innerHTML='<button class="pri" id="ekeep">Fix my roads</button><button id="erestart">Start over</button><button id="emap">Jobs</button>';
   endBtns();$('end').classList.add('on');$('end').classList.remove('strip','top','side','left');hud()}
@@ -3025,12 +3024,12 @@ function drawEndlessLive(d,now){
 // when new exits open, the game stops for a moment and you pick what helps most
 function rewardPick(names){paused=true;hud();
   setHead('New exits','#ffb000');$('endstars').innerHTML='';
-  $('endp').innerHTML=`<p>Two new ${names} exits. Join them before the ring runs out. Pick one:</p>`;
-  $('endrow').innerHTML='<button class="pri" id="rw1">+$70k budget</button><button id="rw2">Calmer traffic</button><button id="rw3">More time to join</button>';
+  $('endp').innerHTML=`<p>New ${names} exits. Pick one.</p>`;
+  $('endrow').innerHTML='<button class="pri" id="rw1">+$70k budget</button><button id="rw2">Calmer traffic</button><button id="rw3">More time</button>';
   const go=f=>()=>{f();$('end').classList.remove('on');paused=false;hud()};
   $('rw1').onclick=go(()=>{bonus+=70;toast('+$70k budget')});
-  $('rw2').onclick=go(()=>{ease+=45;toast('Traffic eases off for a bit')});
-  $('rw3').onclick=go(()=>{for(const en of ends)if(en.grace&&en.grace>t){en.grace=t+90;en.gw=90}toast('The new exits will hold for 90 seconds')});
+  $('rw2').onclick=go(()=>{ease+=45;toast('Traffic eased')});
+  $('rw3').onclick=go(()=>{for(const en of ends)if(en.grace&&en.grace>t){en.grace=t+90;en.gw=90}toast('New exits hold 90s')});
   $('end').classList.add('on');$('end').classList.remove('strip','top','side','left')}
 
 function drawGate(c,en){
@@ -3571,7 +3570,7 @@ function hud(){for(const el of document.querySelectorAll('.m .k:not(#effk)'))pxT
   $('budtick').hidden=!!EL;$('budtick').style.left=Math.max(0,Math.min(100,(tot-S.par)/tot*100))+'%';$('budstat').title=`Budget left. Spend ${money(S.par)} or less for the star`;
   const tg=S.L.target,m3=$('mthird');
   if(state==='build'){const ok=pairList.filter(routeOK).length;pxText($('effk'),'Routes');$('eff').textContent=`${ok}/${pairList.length}`;m3.className='m'+(ok===pairList.length?' ok':'');m3.title='Tap to see which routes are missing'}
-  else{const cm=commute();{const nar=matchMedia('(max-width:700px)').matches;pxText($('effk'),nar?`mph, goal ${mphOf(tg.c)}`:`Speed, goal ${mphOf(tg.c)}+`);/* on a phone the unit moves up into the label so the number always fits */const h=cm?(nar?String(mphOf(cm)):`${mphOf(cm)}<small>mph</small>`):'–',el=$('eff');if(el.innerHTML!==h)el.innerHTML=h}m3.className='m'+(cm?(mphOf(cm)>=mphOf(tg.c)?' ok':' bad'):'');m3.title=`Average speed as the crow flies: straight-line distance over trip time. Target ${mphOf(tg.c)} mph or more`;}
+  else{const cm=commute();{const nar=matchMedia('(max-width:700px)').matches;pxText($('effk'),nar?`mph, goal ${mphOf(tg.c)}`:`Speed, goal ${mphOf(tg.c)}+`);/* on a phone the unit moves up into the label so the number always fits */const h=cm?(nar?String(mphOf(cm)):`${mphOf(cm)}<small>mph</small>`):'–',el=$('eff');if(el.innerHTML!==h)el.innerHTML=h}m3.className='m'+(cm?(mphOf(cm)>=mphOf(tg.c)?' ok':' bad'):'');m3.title=`Straight-line speed. Goal ${mphOf(tg.c)}+ mph`;}
   const pl=state!=='build'&&!paused;$('playv').textContent=state==='build'?'Start':paused?'Resume':'Pause';
   $('play').classList.toggle('ready',state==='build'&&pairList.length>0&&pairList.every(routeOK));
   const pi=$('play').querySelector('[data-ico]');if(pi.dataset.ico!==(pl?'pause':'play')){pi.dataset.ico=pl?'pause':'play';pi.innerHTML=ico(pi.dataset.ico)}
@@ -3624,24 +3623,24 @@ function roadTap(){const L=levels(),cur=tool==='fly'?bz:tool==='tun'?-1:tool==='
   if(!$('tray').hidden){trayClose();return}
   trayOpen()}
 function pickLevel(nx){
-  if(nx>0){bz=nx;setTool('fly');toast(nx===1?'Overpass: goes over whatever\'s in the way':`Level ${nx}: clears the other overpasses`,'#c8b8e8')}
-  else if(nx===-3){setTool('wide');toast('Wide road: twice the lanes, twice the cost','#c8b8e8')}
-  else if(nx===-2){setTool('grav');toast('Gravel: half price, slow going','#c08a8a')}
-  else if(nx<0){setTool('tun');toast('Tunnel: under rail lines and water','#b8b2d0')}
+  if(nx>0){bz=nx;setTool('fly');toast(nx===1?'Overpass':`Overpass, level ${nx}`,'#c8b8e8')}
+  else if(nx===-3){setTool('wide');toast('Wide road: 2× lanes, 2× cost','#c8b8e8')}
+  else if(nx===-2){setTool('grav');toast('Gravel: half price, slow','#c08a8a')}
+  else if(nx<0){setTool('tun');toast('Tunnel','#b8b2d0')}
   else setTool('road')}
 function bridgeLabel(){const b=document.querySelector('[data-tool=fly]');b.querySelector('.lab').textContent='Overpass';b.querySelector('.cost').textContent=S?.fly>1?'≤'+S.fly:'';b.title='Overpass (2): the road stays on the ground and lifts only where it crosses another road or water. Stacks up as high as the job allows'}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const x=b.dataset.tool;if(x==='road')roadTap();else{if(x==='fly')bz=Math.max(1,bz);setTool(x)}});
 $('undo').onclick=undo;
 $('clear').onclick=clearRoads;
-$('follow').onclick=()=>{following=!following;follow=null;$('follow').setAttribute('aria-pressed',following);if(following&&state==='build')toast('Press Start, then watch one commuter\'s trip')};
+$('follow').onclick=()=>{following=!following;follow=null;$('follow').setAttribute('aria-pressed',following);if(following&&state==='build')toast('Press Start first')};
 $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 /* the routes not joined yet: show their hint lines and name them. Used by Start and by tapping Routes */
-function showOpen(){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'The trucks are too tall for a tunnel. Find them a way over or through':(S.L.ice?'Trucks can\'t drive on the ice. Take them around the lake or under it':'Trucks can\'t use the No Trucks roads. Find them another way'));return true}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined yet`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined both ways yet`);return true}return false}
+function showOpen(){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'Trucks too tall for the tunnel':(S.L.ice?'No trucks on ice':'Trucks need another way'));return true}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=open.map(nm);toast(L_.length===1?(half(open[0])?`${L_[0]} runs one way only`:`${L_[0]} isn't joined`):`${L_.slice(0,-1).join(', ')} and ${L_.at(-1).toLowerCase()} aren't joined`);return true}return false}
 function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='build')failSpot=null;audioInit();if(state==='build'&&S.L&&showOpen())return;if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
-$('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
+$('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='164';
+const BUILD='165';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -3709,17 +3708,17 @@ function renderAtlas(){
   LEVELS.forEach((L,i)=>{const ci=CH.findIndex(c=>c[0]===i);if(ci>=0){const e=CH[ci+1]?.[0]??LEVELS.length,dn=LEVELS.slice(i,e).filter((_,k)=>store.tiles[i+k]?.done).length,h=document.createElement('div');h.className='chap';
       h.innerHTML=`<h2>${ci+1<CH.length?'Chapter '+(ci+1):'Finale'}</h2><span>${CH[ci][1]}</span><span class="${dn===e-i?'n':''}">${dn} of ${e-i}</span>`;A.appendChild(h)}const rec=store.tiles[i],op=unlocked(i),d=document.createElement('div');d.className='card'+(op?'':' locked');
     const b=rec?.best,no=String(i+1).padStart(2,'0'),st=op&&rec?.done?[0,1,2].map(k=>`<span class="${k<rec.stars?'on':''}">★</span>`).join(''):'';
-    d.innerHTML=`<div class="pic">${op?(rec?.card?`<img alt="Postcard of ${L.name}">`:'<canvas></canvas>'):''}</div><div class="cap"><span class="no">${no}</span><h3>${op?L.name:'Locked'}${op&&L.fin?'<span class="fin" title="Chapter finale">◆</span>':''}</h3><span class="st">${st}</span></div><div class="sub">${!op?`Opens after job ${String(i).padStart(2,'0')}`:rec?.done&&b?`Best ${money(b.a)}${b.r?`, ${mphOf(b.r)} mph`:''}`:L.cap}</div>`;
+    d.innerHTML=`<div class="pic">${op?(rec?.card?`<img alt="Postcard of ${L.name}">`:'<canvas></canvas>'):''}</div><div class="cap"><span class="no">${no}</span><h3>${op?L.name:'Locked'}${op&&L.fin?'<span class="fin" title="Chapter finale">◆</span>':''}</h3><span class="st">${st}</span></div><div class="sub">${!op?`Opens after job ${String(i).padStart(2,'0')}`:rec?.done&&b?`Best ${money(b.a)}${b.r?`, ${mphOf(b.r)} mph`:''}`:''}</div>`;
     if(op){if(rec?.card)d.querySelector('img').src=rec.card;else thumb(d.querySelector('canvas'),L,rec)}
     d.tabIndex=0;d.setAttribute('role','button');d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();d.onclick()}};
     d.onclick=()=>{if(op)enter(i);else toast2(`Finish job ${String(i).padStart(2,'0')} first`)};A.appendChild(d)});
   {const op=ENDLESS_OPEN(),b=store.endless,d=document.createElement('div');d.className='card endless'+(op?'':' locked');
-    d.innerHTML=`<div class="pic">${op?'<canvas></canvas>':''}</div><div class="cap"><span class="no">∞</span><h3>${op?'Endless':'Locked'}</h3><span class="st"></span></div><div class="sub">${!op?'Opens after job 05':b?`Best ${b.cars} cars, ${b.t} min`:'A city that keeps growing. How long can you keep it moving?'}</div>`;
+    d.innerHTML=`<div class="pic">${op?'<canvas></canvas>':''}</div><div class="cap"><span class="no">∞</span><h3>${op?'Endless':'Locked'}</h3><span class="st"></span></div><div class="sub">${!op?'Opens after job 05':b?`Best ${b.cars} cars, ${b.t} min`:''}</div>`;
     if(op)thumb(d.querySelector('canvas'),{towns:[],routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],gates:[['W',4,0],['E',10,0],['N',6,0],['S',17,0],['W',11,0],['N',19,0]],rivers:[{w:1.8,p:[[12.4,-.5],[11.7,4],[12.5,9],[11.8,14.5]]}]},null);
     d.tabIndex=0;d.setAttribute('role','button');d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();d.onclick()}};
-    d.onclick=()=>{if(op)enter(ENDLESS.id);else toast2('Finish job 05 first')};const fh=document.createElement('div');fh.className='chap';fh.innerHTML='<h2>Free play</h2><span>Endless and the daily city</span>';if(op){A.prepend(d);A.prepend(fh)}else{A.appendChild(fh);A.appendChild(d)}
+    d.onclick=()=>{if(op)enter(ENDLESS.id);else toast2('Finish job 05 first')};const fh=document.createElement('div');fh.className='chap';fh.innerHTML='<h2>Free play</h2>';if(op){A.prepend(d);A.prepend(fh)}else{A.appendChild(fh);A.appendChild(d)}
     if(op){const dy=store.daily?.day===today()?store.daily:null,e=document.createElement('div');e.className='card endless';
-      e.innerHTML=`<div class="pic"><canvas></canvas></div><div class="cap"><span class="no">${new Date().getDate()}</span><h3>Daily</h3><span class="st"></span></div><div class="sub">${dy?`Today's best ${dy.cars} cars, ${dy.t} min`:`Today's city, ${dayName()}. A new one every day.`}${streakNow()>1?` ${streakNow()} days in a row.`:''}</div>`;
+      e.innerHTML=`<div class="pic"><canvas></canvas></div><div class="cap"><span class="no">${new Date().getDate()}</span><h3>Daily</h3><span class="st"></span></div><div class="sub">${dy?`Today's best ${dy.cars} cars, ${dy.t} min`:dayName()}${streakNow()>1?` ${streakNow()} days in a row.`:''}</div>`;
       thumb(e.querySelector('canvas'),dailyThumb(),null);
       e.tabIndex=0;e.setAttribute('role','button');e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();e.onclick()}};
       e.onclick=()=>enter(DAILY.id);d.after(e)}}
@@ -3909,14 +3908,11 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
     if(!edge&&lt&&!M.xwl[i]&&hsh(x,y)<.03)XB[i]=hexA('#e8c070')}
   xc.putImageData(xi,0,0);
   return{base,gl,G2,Wp,Hp,xw,routes:routes.filter(r=>r.len>4),cranes,dawn,litAt,MAT}}
-function cityRadio(){const n=LEVELS.filter((_,i)=>store.tiles[i]?.done).length;if(!n)return'The whole city\'s dark. First Road is waiting.';if(n===LEVELS.length)return'Every district\'s lit. Here comes the sun. Good shift, dispatcher.';
-  const last=store.tiles[store.cur]?.done?store.cur:LEVELS.findLastIndex((_,i)=>store.tiles[i]?.done),nx=LEVELS.findIndex((_,i)=>!store.tiles[i]?.done);
-  return`${LEVELS[last].name} is lit up. ${LEVELS[nx].name} is still dark. ${LEVELS.length-n} district${LEVELS.length-n>1?'s':''} to go.`}
 // the built city is kept until a job's result changes, and is drawn ahead of time while the Jobs screen is open
 const cityKey=()=>LEVELS.map((_,i)=>{const r=store.tiles[i];return r?.done?(r.stars||0)+':'+(r.net?.E?.length||0):'-'}).join(',');
 function cityPrep(){const k=cityKey();if(CITY.key===k&&CITY.st)return;CITY.key=k;CITY.lay=cityLayout();CITY.st=cityStatic();CITY.cars=null}
 function cityOpen(){cityPrep();CITY.sel=-1;CITY.hov=-1;
-  const done=LEVELS.filter((_,i)=>store.tiles[i]?.done).length;$('cprog').innerHTML=`<b>${done}</b> of ${LEVELS.length} districts lit`;$('cradio').innerHTML=`<i>DISPATCH:</i> ${cityRadio()}`;
+  const done=LEVELS.filter((_,i)=>store.tiles[i]?.done).length;$('cprog').innerHTML=`<b>${done}</b> / ${LEVELS.length}`;$('cradio').innerHTML='';
   $('city').classList.add('on');cityFit();cancelAnimationFrame(CITY.raf);let last=performance.now();
   const tick=now=>{if(!$('city').classList.contains('on'))return;const dt=Math.min(.05,(now-last)/1000);last=now;cityDraw(dt,now/1000);CITY.raf=requestAnimationFrame(tick)};CITY.raf=requestAnimationFrame(tick)}
 // after a win: the city opens on the district you just finished, still dark, and its lights come on
@@ -3980,7 +3976,7 @@ function confirmBox(h,p,yes,f){
 // big symbols: for telling pairs apart by shape, not colour
 const cbLabel=()=>{const b=$('cbm');b.textContent='Symbols: '+(store.cb?'on':'off');b.setAttribute('aria-pressed',store.cb?'true':'false')};
 $('cbm').onclick=()=>{store.cb=!store.cb;persist();cbLabel();treesDirty=1;dirty=1};
-$('newcity').onclick=()=>confirmBox('Reset all jobs?','Wipes every road and every star.','Start over',()=>{store={tiles:{},cur:0,cb:store.cb};persist();T=null;menu()});
+$('newcity').onclick=()=>confirmBox('Reset all jobs?','Deletes all roads and stars.','Start over',()=>{store={tiles:{},cur:0,cb:store.cb};persist();T=null;menu()});
 addEventListener('keydown',e=>{
   if(e.key===' '){e.preventDefault();togglePlay()}
   else if(e.key==='z'||e.key==='Z')undo();
