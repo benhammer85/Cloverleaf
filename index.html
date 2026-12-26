@@ -611,18 +611,18 @@ function analyze(P,f,z){
     const ax=P[2*i]-P[2*i-2],ay=P[2*i+1]-P[2*i-1],bx=P[2*i+2]-P[2*i],by=P[2*i+3]-P[2*i+1];
     k[i]=Math.abs(Math.atan2(ax*by-ay*bx,ax*bx+ay*by))/Math.max(.05,(cum[i+1]-cum[i-1])/2);
   }
-  const sf=new Float32Array(Math.max(1,n-1)),wet=new Uint8Array(Math.max(1,n-1));let tt=0,good=0,cost=0,ice=0;
+  const sf=new Float32Array(Math.max(1,n-1)),wet=new Uint8Array(Math.max(1,n-1)),cv=new Float32Array(Math.max(1,n-1)),ic=new Uint8Array(Math.max(1,n-1));let tt=0,good=0,cost=0,ice=0;
   for(let i=0;i<n-1;i++){
     let s=0,c=0;for(let j=Math.max(0,i-3);j<=Math.min(n-1,i+4);j++){s+=k[j];c++}
     const base=Math.max(.28,1/(1+(f===1&&T?.L?.stack?1.4:.5)*s/c)),mx=(P[2*i]+P[2*i+2])/2,my=(P[2*i+1]+P[2*i+3])/2;
     wet[i]=!f&&inWater(mx,my);const icy=!f&&!wet[i]&&WORLD.ice.length&&inIce(mx,my),gr=!f&&!wet[i]&&!icy&&gravNow;
-    if(icy)ice=1;
+    if(icy)ice=1;cv[i]=base;ic[i]=icy?1:0;
     sf[i]=base*(icy?ICEV:gr?GRV:1);
     const sl=cum[i+1]-cum[i];tt+=sl/sf[i];good+=sl*base;
     cost+=sl*1.6*(!f&&wideNow?2:1)*(f===2?2:f===1?2+(z||1):wet[i]?3:icy?.6:gr?.45:1);
   }
   const chord=Math.hypot(P[2*n-2]-P[0],P[2*n-1]-P[1]);
-  return{cum,len,sf,wet,tt,cost,ice,eff:Math.min(1,chord/len)*(good/len)};
+  return{cum,len,sf,wet,cv,ic,tt,cost,ice,eff:Math.min(1,chord/len)*(good/len)};
 }
 function mkEdge(a,b,f,P,ow=0,demo=0,pre=0,z=0){
   f=+f||0;z=f===1?(z||1):0;const an=analyze(P,f,z);
@@ -750,6 +750,13 @@ function sweepStep(dt){const ST=S.L?.storm,SN=S.L?.snow,dp=depotOf();if(!sweepN|
 // snow: while it falls every open road gathers it, bridges and decks faster, tunnels not at all. Deep snow slows cars,
 // and a road buried to the curbs closes. Plows from the yard clear it, deepest first, even while it's still coming down
 let snowing=0,snowWarned=false;
+// spin-outs: on ice or deep unplowed snow a driver taking a tight curve at speed can lose it and end up sideways,
+// blocking the lane until they get going again (sooner if a plow comes through). Straight or gentle roads are safe
+const SPINT=5,SLIPK=2;let spinR=null,spinWarned=false,spinN=0;
+function slipRisk(e,from,c){if(!e.cv||c.emg)return 0;const d=from===e.a?c.pos:e.len-c.pos,C=e.cum;let lo=0,hi=C.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(C[m]<=d)lo=m;else hi=m}
+  const i=Math.min(lo,e.cv.length-1),sharp=Math.max(0,.9-e.cv[i]);if(!sharp)return 0;
+  let slick=e.ic[i]?1:0;if(S.L?.winter&&e.f!==2){if((e.snow||0)>.25)slick+=e.snow*1.5;if(e.f===1&&snowing)slick+=.4}
+  return SLIPK*slick*sharp*Math.min(1,c.sp/Math.max(.1,c.v))}
 const snowV=e=>e.snow?1-.6*e.snow:1,wetAny=e=>e.wetA??=(e.wet&&[...e.wet].some(v=>v))?1:0;
 function snowStep(dt){const SN=S.L?.snow;if(!SN){snowing=0;return}const u=t-SN.first;snowing=u>=0&&u%SN.every<SN.len?1:0;
   if(!snowWarned&&u>-5&&state==='run'){snowWarned=true;toast(depotOf()?'Snow\'s coming. Roads fill up while it falls. Plows clear them':'Snow\'s coming. Roads fill up while it falls','#cfe6ff')}
@@ -849,7 +856,7 @@ function rushStep(){const L=S.L;if(state!=='run')return;
     else if(ph<-.6&&rushS!==-1){rushS=-1;toast(L.surge?'Fans heading home':'Evening rush. Everyone\'s heading home','#b48cff')}}
   else if(L.endless&&t>150){const w=Math.sin(2*Math.PI*(t-150)/170);if(w>.55&&rushS!==1){rushS=1;toast('Rush hour. Getting busy everywhere','#ffc457')}else if(w<0)rushS=0}}
 const swell=()=>S.L.endless&&t>150?1+.45*Math.max(0,Math.sin(2*Math.PI*(t-150)/170)):1;
-function clearTraffic(){runTape=[];tapeT=0;tapeI=.25;replay=null;slowFail=null;rushS=0;stormY=null;stormWarned=false;sweepers=[];snowing=0;snowWarned=false;for(const e of edges){e.burT=0;e.bur=0;e.sw=null;e.snow=0;e.snC=false}tideL=0;tideShut=false;tideWarned=false;mktShut=false;mktWarned=false;emgT=(S?.L?.emg?.first)??14;surgeT=(S?.L?.surge?.first)??14;for(const en of ends){en.burst=0;en.bt=0;/* the same cars every attempt, so a retry tests the roads, not the luck */en.rr=S?.L?.endless?null:seedR('cars'+(S?.L?.seed||'')+'|'+(S?.L?.name||'')+'|'+en.i);if(en.rr)en.tm=.3+en.rr()*2}if(FERRY)Object.assign(FERRY,{side:0,x:FERRY.s0+FD/2,v:0,st:'load',tl:0,bt:0,ride:[],go:0});boats=[];boatT=4;boatR=seedR('boats|'+(S?.L?.name||''));trains=[];trainT=3;for(const e of edges)if(e.db)for(const b of e.db){b.st=0;b.k=0;b.hold=0}
+function clearTraffic(){runTape=[];tapeT=0;tapeI=.25;replay=null;slowFail=null;rushS=0;stormY=null;stormWarned=false;sweepers=[];snowing=0;snowWarned=false;spinWarned=false;spinN=0;spinR=seedR('spin|'+(S?.L?.name||''));for(const e of edges){e.burT=0;e.bur=0;e.sw=null;e.snow=0;e.snC=false}tideL=0;tideShut=false;tideWarned=false;mktShut=false;mktWarned=false;emgT=(S?.L?.emg?.first)??14;surgeT=(S?.L?.surge?.first)??14;for(const en of ends){en.burst=0;en.bt=0;/* the same cars every attempt, so a retry tests the roads, not the luck */en.rr=S?.L?.endless?null:seedR('cars'+(S?.L?.seed||'')+'|'+(S?.L?.name||'')+'|'+en.i);if(en.rr)en.tm=.3+en.rr()*2}if(FERRY)Object.assign(FERRY,{side:0,x:FERRY.s0+FD/2,v:0,st:'load',tl:0,bt:0,ride:[],go:0});boats=[];boatT=4;boatR=seedR('boats|'+(S?.L?.name||''));trains=[];trainT=3;for(const e of edges)if(e.db)for(const b of e.db){b.st=0;b.k=0;b.hold=0}
 for(const e of edges){e.A.length=0;e.B.length=0}ends.forEach(en=>{en.q=[];en.pat=1});nodes.forEach(n=>n.busy=0)}
 function saveTile(){if(T?.endless)return;const r=tileRec(T.id);r.net=ser();store.cur=T.id;persist()}
 
@@ -1992,6 +1999,9 @@ function update(dt){
         let v=c.v*(c.vk||1)*(e.f===1?FLYV()*(e.sv||1):1)*snowV(e)*(e.wv||1)*sfAt(e,from,c.pos)*((c.truck||c.bus)&&e.f?grade(e,from,c.pos):1);
         if(e.ring&&e.rv)v=Math.min(v,c.v*(c.vk||1)*e.rv);
         let lim=Math.min(leadLim(e,ln,i,c,e.icy?ICEGAP:c.gap||GAP),deckStop(e,from,c),ferryStop(e,from,c));
+        if(c.spin>0){c.spin-=dt*(e.sw?3:1);lim=c.pos;c.sp=0}
+        else if(spinR&&c.sp>.3&&(e.icy||S.L?.winter)){const r=slipRisk(e,from,c);if(r&&spinR()<r*dt){spinN++;window.__spinN=spinN;c.spin=SPINT;c.spd=spinR()<.5?1:-1;c.sp=0;lim=c.pos;
+          if(!spinWarned&&state==='run'){spinWarned=true;const[x,y]=at(e,from,c.pos);fx.push({ring:1,x,y,col:'#ffb43c',t:0});toast(e.icy?'A car spun out on the ice. Gentle curves keep drivers on the road':'A car spun out in the snow. Gentle curves and plowed roads keep drivers on the road','#ffb43c')}}}
         if(c.bus&&!c.bsd){const b=busStop(c,e,from);if(b!=null){lim=Math.min(lim,b);if(c.pos>=b-.02&&c.sp<.3){c.dw=(c.dw??DWELL)-dt;if(c.dw<=0)c.bsd=1}}}
         const before=c.pos;
         // drivers ease off as the gap closes, and pull away a beat late: stop-and-go waves
@@ -2006,7 +2016,7 @@ function update(dt){
           if(c.sp<.2){c.ew=(c.ew||0)+dt;if(c.ew>EMGW&&state==='run'){failEmg();return}}else c.ew=Math.max(0,(c.ew||0)-dt*.5)}
         const toN=other(e,from),stopAt=toN.cx?Math.min(RW/2+c.ln/2+.06,e.len*.45):toN.rj&&!e.ring?Math.min(clearAt(e,toN)+c.ln/2+.06,e.len*.75):Math.min(.35,e.len*.3);
         if((i===0||(ln.wide&&i===1&&ln[0].sub!==c.sub))&&c.pos>=e.len-stopAt&&WASH?.cur&&c.dest===WASH.i&&toN===ends[WASH.i].m){c.pos=Math.min(c.pos,e.len-stopAt);c.sp=Math.min(c.sp,.3)}
-        else if((i===0||(ln.wide&&i===1&&ln[0].sub!==c.sub))&&c.pos>=e.len-stopAt){
+        else if(!(c.spin>0)&&(i===0||(ln.wide&&i===1&&ln[0].sub!==c.sub))&&c.pos>=e.len-stopAt){
           const to=other(e,from);
           if(WASH&&c.dest===WASH.i&&to===ends[c.dest].m){ln.splice(i,1);i--;WASH.cur=c;WASH.tm=WASH.svc*(c.truck?1.6:1);continue}
           if(to===ends[c.dest].m){ln.splice(i,1);i--;delivered+=c.truck||c.bus?2:1;trips.push((t-c.t0)/Math.max(.6,c.ideal||1));if(c===follow){if(state==='run')toast(`Your driver made ${exitName(ends[c.dest])} in ${Math.round(t-c.t0)} min, ${mphOf((t-c.t0)/Math.max(.6,c.ideal||1))} mph as the crow flies`);follow=null}
@@ -3104,7 +3114,8 @@ function drawCars(list){
         const lo=(c.lat||0)*(.4+(c.stop||0));
     const[fx,fy]=toF(px-uy*lo,py+ux*lo);
     if(window.__rec)__rec(c,px-uy*lo,py+ux*lo,ux,uy,e);
-    if(c.yaw){const ag=c.yaw*(.25+(c.stop||0)),ca=Math.cos(ag),sa=Math.sin(ag);[ux,uy]=[ux*ca-uy*sa,ux*sa+uy*ca]}
+    if(c.spin>0){const k=Math.min(1,(SPINT-c.spin)/.5),ag=c.spd*(1.35*k+.06*Math.sin(k*9)),ca=Math.cos(ag),sa=Math.sin(ag);[ux,uy]=[ux*ca-uy*sa,ux*sa+uy*ca]}
+    else if(c.yaw){const ag=c.yaw*(.25+(c.stop||0)),ca=Math.cos(ag),sa=Math.sin(ag);[ux,uy]=[ux*ca-uy*sa,ux*sa+uy*ca]}
     {const col=ends[c.dest]?.col||'#888',dk=dir16(ux,uy),sp=c.emg?vehSpr('amb',col,false,dk,(performance.now()/140|0)%2):c.moto?vehSpr('moto',col,c.stop>.5,dk):c.bus?vehSpr('bus',col,c.stop>.5||c.dw>0&&!c.bsd,dk):c.truck?vehSpr(c.tall?'tall':'truck',col,c.stop>.5,dk):carSpr(carType(c),col,c.stop>.5,dk),X=Math.round(fx),Y=Math.round(fy);
       if(following&&!follow&&c.pos<1&&!c.truck&&!c.bus)follow=c;if(c===follow)followXY=[px,py,c];
       G.setTransform(...FM);G.drawImage(sp,X-sp.R,Y-sp.R);
@@ -3114,6 +3125,8 @@ function drawCars(list){
           if(ne){const u1=at(e,from,e.len),u2=at(ne,to,Math.min(.6,ne.len)),dt_=u1[2]*u2[2]+u1[3]*u2[3];c.turn=dt_<.8?Math.sign(u1[2]*u2[3]-u1[3]*u2[2]):0}}c.tsE=e}
       if(c.turn&&!c.emg&&((performance.now()/1000+(c.id%7)*.11)%.7)<.36){const hl=(sp.len/2-.5)*sp.s,hw=(sp.wid/2-.5)*sp.s*c.turn;G.fillStyle='#ffb43c';
         for(const f of[1,-1])G.fillRect(Math.round(X+ux*hl*f-uy*hw),Math.round(Y+uy*hl*f+ux*hw),sp.s,sp.s)}
+      // a spun-out car sits sideways with its hazards on
+      if(c.spin>0&&(performance.now()/1000+(c.id%5)*.1)%.6<.3){const hl=(sp.len/2-.5)*sp.s,hw=(sp.wid/2-.5)*sp.s;G.fillStyle='#ffb43c';for(const f of[1,-1])for(const k of[1,-1])G.fillRect(Math.round(X+ux*hl*f-uy*hw*k),Math.round(Y+uy*hl*f+ux*hw*k),sp.s,sp.s)}
       continue}
     const sp=c.emg?ambPix((performance.now()/140|0)%2):c.moto?motoPix(ends[c.dest]?.col||'#888',c.stop>.5):c.bus?busPix(ends[c.dest]?.col||'#888',c.stop>.5||c.dw>0&&!c.bsd):carPix(ends[c.dest]?.col||'#888',c.truck,c.stop>.5,c.tall);
     const L=(c.truck?.98:c.bus?1.12:c.emg?.62:c.moto?.46:.56)*PPU,W=L*sp.height/sp.width;
@@ -3528,7 +3541,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='142';
+const BUILD='143';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
