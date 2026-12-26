@@ -2187,8 +2187,10 @@ function lookFor(T){if(T.endless){const R_=rng((T.L?.seed||7)*31+5),ks=['old','y
   const i=T.id,CH=CHAPTERS.map(([n])=>LEVELS.findIndex(L=>L.name===n));let c=0;for(let k=0;k<CH.length;k++)if(CH[k]>=0&&i>=CH[k])c=k;
   const b=LOOKS[c],j=JOBLOOK[T.L?.name]||{};return{d:j.d!==undefined?j.d:b.d,mood:j.mood||b.mood||T.L?.mood,hour:j.hour??b.hour,wx:j.wx||b.wx||'rain'}}
 const SAND=['#100a1c','#1a0f2a','#261434','#341a3c','#7a3442','#c45e40'];
-const SNOWG=['#141a28','#1c2436','#26304a','#36425e','#8696b6','#d4def0'];
-function setLook(T){LOOK=lookFor(T);setMood(LOOK.mood);if(T.L?.desert)RAMPS[M_GROUND]=SAND.map(hexI);if(T.L?.winter)RAMPS[M_GROUND]=SNOWG.map(hexI);RAMPS[M_ROOF]=(DROOF[LOOK.d]||[]).length?DROOF[LOOK.d].map(hexI):RAMPS0[M_ROOF].slice()}
+// a snowed-in town: moonlit drifts on the ground, snow on the roofs over dark walls
+const SNOWR=['#262c40','#6a7898','#a4b2cc','#c2cee2','#dae2f0','#eef2fa'];
+const SNOWG=['#4a5878','#5a6a8c','#6c7ea0','#8294b6','#a8b8d4','#dce6f4'];
+function setLook(T){LOOK=lookFor(T);setMood(LOOK.mood);if(T.L?.desert)RAMPS[M_GROUND]=SAND.map(hexI);if(T.L?.winter)RAMPS[M_GROUND]=SNOWG.map(hexI);RAMPS[M_ROOF]=(DROOF[LOOK.d]||[]).length?DROOF[LOOK.d].map(hexI):RAMPS0[M_ROOF].slice();if(T.L?.winter)RAMPS[M_ROOF]=SNOWR.map(hexI)}
 // rooftops by neighborhood. Returns true when the style replaces the plain roof clutter
 function roofStyle(b,fx,fy,fw,fh){const D=LOOK.d;if(!D)return false;fx=Math.round(fx);fy=Math.round(fy);fw=Math.round(fw);fh=Math.round(fh);
   const R_=rng(Math.round(b.x*131+b.y*977)),inside=(x,y)=>x>0&&y>0&&x<fw-1&&y<fh-1,px=(x,y,m,l)=>setPx(fx+x,fy+y,m,l),hz=fw>=fh;
@@ -3543,7 +3545,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('Every route is joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='144';
+const BUILD='145';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
