@@ -2262,19 +2262,10 @@ function drawReplay(now,z=0){const fr=replayFrame(now);const f=runTape[fr?Math.r
     L=(k===1||k===5?.98:k===2?1.12:k===3?.62:k===4?.46:.56)*PPU,W=L*sp.height/sp.width,a=A*ux+C*uy,b=B*ux+Dd*uy,cc=-A*uy+C*ux,d=-B*uy+Dd*ux,ex=A*fx+C*fy+E,fy2=B*fx+Dd*fy+Fq;
     G.setTransform(a,b,cc,d,ex,fy2);G.drawImage(sp,-L/2,-W/2,L,W)}
   G.setTransform(...FM)}
+// the replay is a photograph being exposed, not camera footage: nothing on it but a hairline of progress along the bottom
 function replayOSD(d,now){if(!replay)return;const fr=replayFrame(now);if(!fr)return;
-  // the run plays back like footage from a traffic camera: camera number, clock, and a blinking record light
-  const cam='CAM '+String(10+(T.id*7)%89),H0=[21,22,23,0,1,2,4][chapOf(T)]??23,tm=fr.i/Math.max(1,runTape.length-1)*t,mins=Math.floor(tm)+((T.id*13)%40),hh=(H0+Math.floor(mins/60))%24,mm=mins%60,ss=Math.floor((tm%1)*60),z2=v=>String(v).padStart(2,'0');
-  const clk=`${z2(hh)}:${z2(mm)}:${z2(ss)}`;
-  // the overlay spans the whole map, which runs past the screen edges: keep the text on the visible part
-  const L0=Math.max(0,Math.ceil(-ox/K))+6,R0=Math.min(Ow,Math.floor((cw-ox)/K))-6,T0=Math.max(0,Math.ceil(-oy/K))+5,B0=Math.min(Oh,Math.floor((chh-oy)/K));d.globalAlpha=.85;text(d,cam,L0,T0,'#d8e4dc',1,P.ink);text(d,clk,R0-textW(clk),T0,'#d8e4dc',1,P.ink);
-  if(fr.back)text(d,'←← REWIND',L0,B0-14,'#b8b2d0',1,P.ink);else{if(Math.floor(now*1.6)%2){d.fillStyle=P.ink;d.fillRect(L0-1,B0-14,7,7);d.fillStyle='#ff3040';d.fillRect(L0,B0-13,5,5)}text(d,'PLAY',L0+9,B0-14,'#d8e4dc',1,P.ink)}
-  d.fillStyle='#d8e4dc';d.globalAlpha=.4;d.fillRect(L0,B0-4,Math.round((R0-L0)*fr.p),1);
-  // corner brackets frame the picture
-  d.globalAlpha=.6;const c=6;for(const[x,y,sx,sy]of[[3,3,1,1],[Ow-4,3,-1,1],[3,Oh-20,1,-1],[Ow-4,Oh-20,-1,-1]]){d.fillRect(x,y,sx*c,1);d.fillRect(sx>0?x:x,y,1,sy*c)}
-  // tracking lines roll down the picture while it rewinds, and once in a while as it plays
-  const roll=fr.back?2:(now%6<.5?1:0);if(roll){d.fillStyle='#f0ecff';for(let k=0;k<roll;k++){const y=Math.round(((now*1.7+k*.5)%1)*Oh);d.globalAlpha=.07;d.fillRect(0,y,Ow,2);d.globalAlpha=.04;d.fillRect(0,y+3,Ow,1)}}
-  d.globalAlpha=1}
+  const L0=Math.max(0,Math.ceil(-ox/K))+6,R0=Math.min(Ow,Math.floor((cw-ox)/K))-6,B0=Math.min(Oh,Math.floor((chh-oy)/K));
+  d.fillStyle='#f0ecff';d.globalAlpha=.3;d.fillRect(L0,B0-4,Math.round((R0-L0)*fr.p),1);d.globalAlpha=1}
 // now and then a freight train rolls along a rail embankment, in and out of its portals. Scenery only
 let ebTrains=[],ebT=5,ebLast=0;
 function embTrack(r){const hz=r[2]-r[0]>=r[3]-r[1],wd=hz?r[3]-r[1]:r[2]-r[0],nt=wd>2.4?3:2,sp=Math.min(.62,wd*.24);
@@ -4546,7 +4537,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='221';
+const BUILD='222';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
