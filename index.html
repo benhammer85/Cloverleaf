@@ -2854,11 +2854,11 @@ function drawAmbient(d,now){if(!T||!S?.L)return;const dt=Math.min(.1,Math.max(0,
   // trees: crowns lean and spring back with the gusts
   for(const tr of treeS){const[x,y]=toO(tr.x,tr.y),sw=Math.sin(now*1.7+tr.ph)*windS*1.4+W0*1.2,sy=Math.cos(now*1.3+tr.ph)*windS*.6;d.globalAlpha=.5*night;d.fillStyle='#4f8a4a';d.fillRect(Math.round(x+sw),Math.round(y-1+sy),2,1);d.fillStyle='#1d3320';d.fillRect(Math.round(x-sw*.5),Math.round(y+1),2,1)}
   // leaves in the parks and old streets, paper and wrappers downtown, blown along by the wind
-  const lf=LOOK.d==='old'||LOOK.d==='yard'||treeS.length>20,want=Math.round(Ow*Oh/14000*(.4+windS)*(LOOK.g==='sand'?.3:1));
-  while(gustP.length<want)gustP.push({x:Math.random()*Ow,y:Math.random()*Oh,ph:Math.random()*6,v:.7+Math.random()*.6,c:lf?['#c87a3a','#e0a040','#8a5a2a'][Math.random()*3|0]:['#d8d4e8','#a8a4b8','#e8e0c0'][Math.random()*3|0]});
-  if(gustP.length>want)gustP.length=want;
+  const sn=LOOK.g==='snow'||!!S.L.winter,lf=LOOK.d==='old'||LOOK.d==='yard'||treeS.length>20,want=Math.round(Ow*Oh/14000*(.4+windS)*(LOOK.g==='sand'?.3:LOOK.g==='snow'||S.L.winter?2.2:1));
+  while(gustP.length<want)gustP.push({x:Math.random()*Ow,y:Math.random()*Oh,ph:Math.random()*6,v:.7+Math.random()*.6,c:sn?['#f4f8ff','#dce6ff','#ffffff'][Math.random()*3|0]:lf?['#c87a3a','#e0a040','#8a5a2a'][Math.random()*3|0]:['#d8d4e8','#a8a4b8','#e8e0c0'][Math.random()*3|0],sn});
+  if(gustP.length>want)gustP.length=want;for(const q of gustP)if(q.sn!==sn){q.sn=sn;q.c=sn?'#f4f8ff':lf?'#c87a3a':'#d8d4e8'}
   for(const q of gustP){q.ph+=dt*6;const sp=OPU*(.9+windS*1.6)*q.v*dt;q.x+=W0/Math.max(.2,windS)*sp+Math.sin(q.ph*.7)*.3;q.y+=W1/Math.max(.2,windS)*sp+Math.cos(q.ph)*.4;
-    if(q.x<-4)q.x=Ow+3;if(q.x>Ow+4)q.x=-3;if(q.y<-4)q.y=Oh+3;if(q.y>Oh+4)q.y=-3;d.globalAlpha=.75*night;d.fillStyle=q.c;const fl=(q.ph|0)%2;d.fillRect(Math.round(q.x),Math.round(q.y),fl?2:1,fl?1:2)}
+    if(q.x<-4)q.x=Ow+3;if(q.x>Ow+4)q.x=-3;if(q.y<-4)q.y=Oh+3;if(q.y>Oh+4)q.y=-3;if(q.sn){q.x+=Math.sin(q.ph*1.3)*.4;d.globalAlpha=.6*night;d.fillStyle=q.c;d.fillRect(Math.round(q.x),Math.round(q.y),1,1);continue}d.globalAlpha=.75*night;d.fillStyle=q.c;const fl=(q.ph|0)%2;d.fillRect(Math.round(q.x),Math.round(q.y),fl?2:1,fl?1:2)}
   // the river runs: pale flecks ride the current, white water churns at the bends
   for(const f of flecks){const r=WORLD.rivers[f.ri];if(!r)continue;f.u+=f.v*dt*.9;if(f.u>r.len)f.u-=r.len;const[x,y,ux,uy]=riverAt(r,f.u),wx_=x-uy*f.o,wy_=y+ux*f.o,[a,b]=toO(wx_,wy_),[a2,b2]=toO(wx_+ux*.18,wy_+uy*.18);
     const al=Math.min(1,Math.min(f.u,r.len-f.u)*2);d.globalAlpha=.3*al*night;d.strokeStyle='#c8e8ff';d.lineWidth=1;d.beginPath();d.moveTo(Math.round(a)+.5,Math.round(b)+.5);d.lineTo(Math.round(a2)+.5,Math.round(b2)+.5);d.stroke()}
@@ -2871,8 +2871,8 @@ function drawAmbient(d,now){if(!T||!S?.L)return;const dt=Math.min(.1,Math.max(0,
   // fans turning in the rooftop units
   for(const F of fans){const[x,y]=toO(F.x,F.y),k=(now*8|0)%2,X=Math.round(x),Y=Math.round(y);d.globalAlpha=.8;d.fillStyle='#2a2438';d.fillRect(X-1,Y-1,3,3);d.fillStyle='#a8a4c0';if(k)d.fillRect(X-1,Y,3,1);else d.fillRect(X,Y-1,1,3)}
   // flags: a pole and a cloth that ripples out downwind
-  for(const F of flagS){const[x,y]=toO(F.x,F.y),X=Math.round(x),Y=Math.round(y),dir=W0>=0?1:-1;d.globalAlpha=1;d.fillStyle='#d8d4e8';d.fillRect(X,Y-7,1,8);d.fillStyle=F.c;
-    for(let i=1;i<=5;i++){const wv=Math.round(Math.sin(now*(5+windS*4)-i*.9)*Math.min(1,windS*1.5));d.fillRect(X+dir*i,Y-7+wv+Math.round((1-Math.min(1,windS*1.4))*i*.5),1,3)}}
+  for(const F of flagS){const[x,y]=toO(F.x,F.y),X=Math.round(x),Y=Math.round(y),dir=W0>=0?1:-1;d.globalAlpha=1;d.fillStyle='#d8d4e8';d.fillRect(X,Y-4,1,5);d.fillStyle=F.c;
+    for(let i=1;i<=3;i++){const wv=(Math.sin(now*(5+windS*4)-i*1.1)*Math.min(1,windS*1.5))>.5?1:0;d.fillRect(X+dir*i,Y-4+wv+(windS<.5&&i===3?1:0),1,2)}}
   // steam out of the manholes: on cold nights and downtown
   if(LOOK.g==='snow'||S.L.winter||LOOK.d==='down'){if(holeVer!==netVer){holeVer=netVer;holeSteam=[];for(const e of edges){if(e.f||e.stub||e.len<2.5||e.mway)continue;for(let u=1.2;u<e.len-1;u+=2.6)if(hsh(Math.round(e.len*10)+Math.round(u*7),e.a.i)<.45){const[x,y,ux,uy]=at(e,e.a,u);holeSteam.push({x:x-uy*.1,y:y+ux*.1})}}}
     for(const H of holeSteam){const[ox,oy]=toO(H.x,H.y);d.fillStyle='#2a2438';d.globalAlpha=.8;d.fillRect(Math.round(ox)-1,Math.round(oy)-1,3,2);d.fillStyle='#c8cce0';
@@ -4329,7 +4329,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='203';
+const BUILD='204';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
