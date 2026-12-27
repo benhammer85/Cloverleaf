@@ -3349,10 +3349,30 @@ function buildLayers(){
     for(let i=0;i<N;i++)if(om[i]&&MAT[i]===M_ASPH){const x=i%W,y=i/W|0,h=hsh((x/k|0),(y/k|0)+311),h2=hsh((x/(k*2)|0)+9,((y+k)/(k*2)|0)+57);
       const patch=h<.2||h2<.16,crack=!patch&&hsh(x+(y>>2)*3,y*7+5)<.03;
       LVL[i]=patch?1:crack?0:2}}
-  else if(oldE.length){const om=M(c=>{c.lineWidth=rw;for(const e of oldE){polyPath(c,e.pts);c.stroke()}});
+  else if(oldE.some(e=>!e.lim)){const om=M(c=>{c.lineWidth=rw;for(const e of oldE)if(!e.lim){polyPath(c,e.pts);c.stroke()}});
     for(let i=0;i<N;i++)if(om[i]&&MAT[i]===M_ASPH){const x=i%W,y=i/W|0,k=Math.max(3,Math.round(PPU/5)),row=(y/k|0),col=((x+(row%2)*Math.round(k/2))/k|0);
       MAT[i]=M_CURB;LVL[i]=(x+(row%2)*Math.round(k/2))%k===0||y%k===0?1:hsh(col,row)<.12?3:2}}
   for(let i=0;i<N;i++)if(curbM[i]&&!asM[i]){const lit=(asM[i+1]||asM[i+W]||asM[i+W+1]);LVL[i]=lit?3:1;if(railM[i]&&((i%W)+(i/W|0))%3===0)MAT[i]=M_BULB}
+  // the old stone bridge: full road width, worn dark asphalt, low stone walls, arches and piers in the water, a lamp at each corner
+  for(const e of oldE.filter(e=>e.lim)){let s0=null,s1=0;for(let d=0;d<=e.len;d+=.05){const[x,y]=at(e,e.a,d);if(inWater(x,y)){if(s0===null)s0=d;s1=d}}if(s0===null)continue;
+    s0=Math.max(0,s0-.25);s1=Math.min(e.len,s1+.25);const L=s1-s0,nA=Math.max(3,Math.round(L/.7)),sp=L/nA,hw=rw/2,wall=4*px;
+    const run=(c,a,b)=>{c.beginPath();for(let d=a;d<=b+1e-6;d+=.05){const[x,y]=at(e,e.a,Math.min(d,b));d===a?c.moveTo(x,y):c.lineTo(x,y)}};
+    const road=M(c=>{c.lineWidth=rw;c.lineCap='butt';polyPath(c,e.pts);c.stroke()});
+    const wallM=M(c=>{c.lineWidth=rw+2*wall;c.lineCap='butt';run(c,s0,s1);c.stroke()});
+    // which side the shadows fall on
+    const[mx,my,ux,uy]=at(e,e.a,(s0+s1)/2),sg=(-uy+ux)>0?1:-1;
+    const arch=M(c=>{for(let k=0;k<nA;k++){const a=s0+k*sp,b=a+sp;c.beginPath();for(let j=0;j<=16;j++){const d=a+sp*j/16,[x,y,vx,vy]=at(e,e.a,d),o=hw+wall+.04+.24*Math.sin(Math.PI*j/16);const nx=-vy*sg,ny=vx*sg;j?c.lineTo(x+nx*o,y+ny*o):c.moveTo(x+nx*(hw+wall),y+ny*(hw+wall))}
+      const[x1,y1,vx1,vy1]=at(e,e.a,b);c.lineTo(x1-vy1*sg*(hw+wall),y1+vx1*sg*(hw+wall));c.closePath();c.fill()}});
+    const pier=M(c=>{for(let k=1;k<nA;k++){const[x,y,vx,vy]=at(e,e.a,s0+k*sp);for(const q of[-1,1]){const b=hw+wall,o=b+.22,w=.1;c.beginPath();c.moveTo(x+vx*w-vy*q*b,y+vy*w+vx*q*b);c.lineTo(x-vy*q*o,y+vx*q*o);c.lineTo(x-vx*w-vy*q*b,y-vy*w+vx*q*b);c.closePath();c.fill()}}});
+    for(let i=0;i<N;i++){
+      if(road[i]){MAT[i]=M_ASPH;const x=i%W,y=i/W|0,k=Math.max(4,Math.round(PPU*.5));LVL[i]=vn(x/(k*1.7),y/(k*1.7)+31)<.3?3:4;continue}
+      if(wallM[i]){MAT[i]=M_WHT;const lit=road[i+W]||road[i+1]||road[i+W+1],top=road[i-W]||road[i-1];LVL[i]=lit?2:1;if(hsh(i%W,i/W|0)<.12)LVL[i]=Math.max(0,LVL[i]-1);continue}
+      if(pier[i]&&(MAT[i]===M_WATER||MAT[i]===M_BANK)){MAT[i]=M_WHT;LVL[i]=pier[i-W]&&pier[i-1]?0:1;continue}
+      if(arch[i]&&MAT[i]===M_WATER){MAT[i]=M_RAIL;LVL[i]=0}}
+    // a hairline crack mid-span, and the four lamps
+    {const[x,y,vx,vy]=at(e,e.a,(s0+s1)/2+.2);for(let j=-3;j<=3;j++){const[fx,fy]=toF(x-vy*j*hw/4+vx*((j&1)*.05),y+vx*j*hw/4+vy*((j&1)*.05));const i=Math.round(fy)*W+Math.round(fx);if(road[i])LVL[i]=0}}
+    for(const d of[s0+.08,s1-.08])for(const q of[-1,1]){const[x,y,vx,vy]=at(e,e.a,d),o=hw+wall/2,[fx,fy]=toF(x-vy*q*o,y+vx*q*o);const i=Math.round(fy)*W+Math.round(fx);MAT[i]=M_LAMP;LVL[i]=0;MAT[i+1]=M_LAMP;LVL[i+1]=0}
+  }
   if(rings.length){
     set(M(c=>{for(const n of rings){c.beginPath();c.arc(n.x,n.y,Math.max(n.round,RW)-rw/2-px,0,7);c.fill()}}),M_CURB,2);
     set(M(c=>{for(const n of rings){c.beginPath();c.arc(n.x,n.y,Math.max(n.round,RW)-rw/2-2*px,0,7);c.fill()}}),M_PARK,1);
@@ -3701,11 +3721,17 @@ function noLeftSign(tc,x,y){const N=13,[cx,cy]=toO(x,y),X=Math.round(cx-N/2),Y=M
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const d=Math.hypot(i-6,j-6);if(d>=4.6&&d<=6.1)px(i,j,'#e8203a')}
   for(let i=3;i<=8;i++)px(i,6,'#14101e');for(let j=6;j<=10;j++)px(8,j,'#14101e');px(4,5,'#14101e');px(4,7,'#14101e');px(5,4,'#14101e');px(5,8,'#14101e');
   for(let i=2;i<=10;i++)if(i!==5&&i!==4)px(i,i,'#e8203a')}
+function noTruckSign(tc,x,y){const N=13,[cx,cy]=toO(x,y),X=Math.round(cx-N/2),Y=Math.round(cy-N/2),r=[X-1,Y-1,N+2,N+2];if(clash(r))return;taken.push(r);
+  tc.fillStyle='#05040a';tc.fillRect(X-1,Y-1,N+2,N+2);tc.fillStyle='#f0ecff';tc.fillRect(X,Y,N,N);
+  const px=(i,j,c)=>{tc.fillStyle=c;tc.fillRect(X+i,Y+j,1,1)};
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const d=Math.hypot(i-6,j-6);if(d>=4.6&&d<=6.1)px(i,j,'#e8203a')}
+  for(let j=4;j<=7;j++)for(let i=3;i<=7;i++)px(i,j,'#14101e');for(let j=5;j<=7;j++)for(let i=8;i<=9;i++)px(i,j,'#14101e');px(4,8,'#14101e');px(8,8,'#14101e');
+  for(let i=2;i<=10;i++)px(i,i,'#e8203a')}
 function roadSigns(tc){if(!S?.L)return;
   // weight limits: at each end of the weak span
   const put=[];
   for(const e of edges)if(e.lim&&!e.f){const weak=(x,y)=>e.icy?inIce(x,y):inWater(x,y);let s0=null,s1=0;for(let d=0;d<=e.len;d+=.1){const[x,y]=at(e,e.a,d);if(weak(x,y)){if(s0===null)s0=d;s1=d}}if(s0===null)continue;
-    for(const[d,sd]of[[Math.max(.2,s0-.7),1],[Math.min(e.len-.2,s1+.7),-1]]){const[x,y,ux,uy]=at(e,e.a,d);if(put.length>=(S.L.ice?2:4)||put.some(([px,py])=>Math.hypot(px-x,py-y)<3.2))continue;put.push([x,y]);signPlate(tc,'NO TRUCKS',x,y,-uy*sd,ux*sd,'#f0ecff','#14101e')}}
+    const hs=8/OPU;for(const[d,sd]of[[Math.max(.2,s0-hs-.35),1]]){const[x,y,ux,uy]=at(e,e.a,d);if(put.length>=(S.L.ice?2:4)||put.some(([px,py])=>Math.hypot(px-x,py-y)<1.5))continue;put.push([x,y]);const o=RW/2+hs+.15;noTruckSign(tc,x-uy*sd*o,y+ux*sd*o)}}
   // tunnels too low for the tall trucks: a yellow plate at each mouth
   if(tallOK())for(const e of edges)if(e.f===2)for(const n of[e.a,e.b]){if(!n.adj.some(f=>f!==e&&!f.f))continue;const[x,y,ux,uy]=at(e,n,.2);signPlate(tc,'LOW CLR',x,y,-ux,-uy,'#ffc457','#14101e')}
   // no left turns: the symbol sign, on the street corners nearest the middle of town
@@ -4253,7 +4279,7 @@ function draw(){
   for(const[x,y,col,ph,L_]of waves){const st=Math.floor(now*1.1+ph*1.6)%6;if(st>2)continue;c.fillStyle=col;
     if(st===0)c.fillRect(x+(L_>>1)-1,y,2,1);else if(st===1)c.fillRect(x,y,L_,1);else{c.fillRect(x-1,y,1,1);c.fillRect(x+L_,y,1,1)}}
   // foam on the island coasts: the inner line stays, the outer one comes in as a swell runs around the shore
-  if(foam.length){const t=now*.8;for(const[x,y,o,a]of foam){const s=Math.sin(t+a*2);if(o?!(s>.6&&s<.85):s<-.2)continue;c.fillStyle=o?'#2e4f8c':s>.8?'#9ab0e0':'#4a6aac';c.fillRect(x,y,1,1)}}
+  if(foam.length){const t=now*.8;for(const[x,y,o,a]of foam){const s=Math.sin(t+a*2);if(o?!(s>.6&&s<.85):s<-.2)continue;const m_=MAT[y*Fw+x];if(m_!==M_WATER&&m_!==M_BANK)continue;c.fillStyle=o?'#2e4f8c':s>.8?'#9ab0e0':'#4a6aac';c.fillRect(x,y,1,1)}}
   // reflections: every other row, each shimmering sideways by a pixel
   for(const[x,y,w,t,q,len]of refl){if(q>1&&q%2)continue;const v=TINTS[t]?.[0];if(v==null)continue;
     c.globalAlpha=.55*(1-q/len);c.fillStyle='rgb('+(v&255)+','+(v>>8&255)+','+(v>>16&255)+')';c.fillRect(x+Math.round(Math.sin(now*1.7+q*.9+x*.13)*(q>2?1:0)),y,w,1)}
@@ -4543,7 +4569,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='223';
+const BUILD='224';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
