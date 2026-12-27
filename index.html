@@ -869,13 +869,7 @@ function lifeReset(){xtReset();crashes=[];tows=[];vans=[];holes=[];honks=[];iceS
 let wxK=1;
 function roadStep(dt){const W_=LOOK.wx;wxK=S.L?.snow&&snowing?.85:S.L?.winter||W_==='snow'?.9:W_==='downpour'?.88:W_==='rain'?.94:W_==='fog'?.94:1;
   if(state!=='run'||!S.L)return;const L=S.L;
-  // fender-benders: only where a flat crossing is badly backed up, and never two at once
   if((lifeK+=dt)>.5){lifeK=0;
-    if(!crashes.length&&T?.id>0){const Q=new Map();
-      for(const e of edges){if(e.stub||e.f)continue;for(const[ln,from]of lanesOf(e)){const to=other(e,from);if(!to.cx||to.sig)continue;let k=0;for(const c of ln)if(c.sp<.1&&e.len-c.pos<3)k++;
-        if(k){const o=Q.get(to)||{n:0,best:null,bk:0};o.n+=k;if(k>o.bk&&ln.length>=2&&e.len-ln[0].pos<1.2&&!ln[0].emg&&!ln[1].emg&&!ln[0].van&&!ln[1].van){o.bk=k;o.best=[e,ln,from]}Q.set(to,o)}}}
-      for(const[n,o]of Q){if(o.n<7||!o.best||t<(crashCD.get(n)||0))continue;if(Math.random()<.015*(o.n-6)){crashCD.set(n,t+45);const[e,ln,from]=o.best,a=ln[0],b=ln[1];a.crash=b.crash=1;
-        const[x,y]=at(e,from,a.pos),cr={e,ln,from,a,b,x,y,t0:t};crashes.push(cr);tows.push({e,ln,from,d:0,st:'wait',w:2.5,cr});rubber(x,y);fx.push({ring:1,x,y,col:'#ffb43c',t:0});sfx.crunch?.();tell('crash','Fender-bender. Tow truck coming');break}}}
     // taxi stands: the curb nearest each lit sign
     if((taxiT-=.5)<=0){taxiT=4;for(const e of edges)e.tx=null;
       for(const b of blockVis){if(!b.sign)continue;const cx=b.x+b.w/2,cy=b.y+b.h/2;let best=null,bd=1.6;
@@ -887,19 +881,18 @@ function roadStep(dt){const W_=LOOK.wx;wxK=S.L?.snow&&snowing?.85:S.L?.winter||W
     else if(w.st==='hook'){e.tw={from:w.from,d:w.d};w.w-=dt;if(w.w<=0){const i=w.ln.indexOf(cr.a);if(i>=0){w.ln.splice(i,1);trips.push(2.5)}cr.b.crash=0;cr.done=1;w.st='out';e.tw=null}}
     else{w.d+=dt*2.2;if(w.d>e.len+.4)w.done=1}}
   tows=tows.filter(w=>!w.done);crashes=crashes.filter(c=>!c.done);
-  // a delivery van double-parks for a few seconds: on a wide road cars get round it, on a narrow one they wait
+  // a delivery van pulls up at the curb outside a shop and unloads. Only for looks: it stays out of the lane
   if(vanLv(L)){vanT-=dt;if(vanT<=0&&vans.length<2){vanT=16+Math.random()*8;const C=[...edges].filter(e=>!e.f&&!e.stub&&!e.ring&&!e.old&&!e.mway&&e.len>=2.6&&!e.hole);
       if(C.length){const C2=C.filter(e=>e.tx?.length),e=(C2.length&&Math.random()<.7?C2:C)[Math.random()*(C2.length&&Math.random()<.7?C2:C).length|0],LS=lanesOf(e),[ln,fr,sdv]=LS[Math.random()*LS.length|0];let p=e.len*(.35+Math.random()*.3);if(e.tx?.length){const a=fr===e.a?e.tx[0].d:e.len-e.tx[0].d;p=Math.max(.8,Math.min(e.len-.8,a+.5))}
-        if(!ln.some(c=>Math.abs(c.pos-p)<.8)){const v={van:1,id:++carSeq,pos:p,ln:.62,v:0,sp:0,dest:0,src:0,t0:t,ideal:1,f:0,stuck:0,stop:1,gap:GAP,vk:1,react:.2,wt:0,lat:0,yaw:0,sub:ln.wide?1:0,hk:1};
-          let k=0;while(k<ln.length&&ln[k].pos>p)k++;ln.splice(k,0,v);vans.push({v,ln,e,fr,sd:sdv??1,t0:t,t1:t+5,door:vanDoor(e,fr,sdv??1,p)});tell('van',ln.wide?'Double-parked. Cars get round it':'Double-parked van')}}}}
-  for(const o of vans)if(t>o.t1||!edges.has(o.e)){const i=o.ln.indexOf(o.v);if(i>=0)o.ln.splice(i,1);o.done=1}vans=vans.filter(o=>!o.done);
+        if(!vans.some(o=>o.e===e)){vans.push({v:{pos:p},e,fr,sd:sdv??1,t0:t,t1:t+6,door:vanDoor(e,fr,sdv??1,p)})}}}}
+  for(const o of vans)if(t>o.t1||!edges.has(o.e))o.done=1;vans=vans.filter(o=>!o.done);
   // the school bus and the ice cream truck join the traffic now and then
   const spawnX=(o)=>{const E_=ends.filter(en=>en.out.length&&!en.gt?.door);if(!E_.length)return;const en=E_[Math.random()*E_.length|0],c=mkCar(en);Object.assign(c,{truck:false,tall:false,moto:false,bus:false,taxi:0,bold:0,phone:0},o(c));en.q.push(c)};
   if(L.sbus&&(sbusT-=dt)<=0){sbusT=L.sbus.every;spawnX(c=>({bus:true,sch:1,v:1.9,ln:.9,dw:3,ideal:c.ideal*1.26+3}))}
   if((L.endless||ICELV.includes(L.name))&&(iceT-=dt)<=0){iceT=20+Math.random()*8;spawnX(c=>({ice:1,v:1.25,ln:.62,dw:3.2,ideal:c.ideal*1.9+3.2}))}
   // potholes open up on busy winter roads; a crew turns up and patches them
   if(L.winter||L.snow){if((holeT-=dt)<=0&&holes.length<2){holeT=8+Math.random()*4;const C=[...edges].filter(e=>!e.f&&!e.stub&&e.len>=2&&!e.hole&&e.A.length+e.B.length>=2);
-      if(C.length){const e=C[Math.random()*C.length|0],h={d:.6+Math.random()*(e.len-1.2),t0:t,e,sd:Math.random()<.5?1:-1};e.hole=h;holes.push(h);tell('hole','Pothole. Crew on the way')}}
+      if(C.length){const e=C[Math.random()*C.length|0],h={d:.6+Math.random()*(e.len-1.2),t0:t,e,sd:Math.random()<.5?1:-1};e.hole=h;holes.push(h);}}
     for(const h of holes)if(t>h.t0+14||!edges.has(h.e)){if(h.e.hole===h)h.e.hole=null;h.done=1}holes=holes.filter(h=>!h.done)}
   honks=honks.filter(h=>t-h.t0<1.2)}
 // snow: while it falls every open road gathers it, bridges and decks faster, tunnels not at all. Deep snow slows cars,
@@ -1020,7 +1013,7 @@ function xtStep(dt){if(state!=='run')return;if(!XT.init)xtInit();
     if(tg){const px=Math.max(P.x,Math.min(P.x+P.w,tg.x)),py=Math.max(P.y,Math.min(P.y+P.h,tg.y)),dd=Math.hypot(tg.x-px,tg.y-py)||1,dx=px+(tg.x-px)/dd*.2,dy=py+(tg.y-py)/dd*.2,n=4+(Math.random()*4|0),
       col={mill:'#ff8a3d',yard:'#ffd040',port:'#70c0ff'}[LOOK.d]||'#ff8a3d';
       for(let k=0;k<n;k++){const j=(k-(n-1)/2)*.14;XT.sh.push({x:dx-(tg.y-py)/dd*j,y:dy+(tg.x-px)/dd*j,tx:tg.x+(Math.random()-.5)*.3,ty:tg.y+(Math.random()-.5)*.3,w:k*.45+Math.random()*.3,v:.42+Math.random()*.16,c:col,sk:PEDS[k%4],stop:st?.q||null,home:st?null:tg,st:0})}
-      sfx.whistle?.();if(st)tell('shift','Shift change. The bus stop fills up','#ffc457')}}
+      sfx.whistle?.();}}
   for(const m of XT.sh){if((m.w-=dt)>0)continue;const dx=m.tx-m.x,dy=m.ty-m.y,d=Math.hypot(dx,dy),s=m.v*dt;
     if(d>s){m.x+=dx/d*s;m.y+=dy/d*s;m.mv=1;continue}m.x=m.tx;m.y=m.ty;
     if(m.stop){m.stop.n=Math.min(9,(m.stop.n||0)+1);m.done=1}
@@ -1038,7 +1031,8 @@ function drawXtra(){if(state==='build')return;g.setTransform(...FM);g.globalAlph
     const C=PEDC[(Math.round(q.bx*3)+Math.round(q.by*5))%7],sk=PEDS[Math.round(q.bx)%4];pedMan(q.kx,q.ky,C,sk,0);
     if((now*1.6+q.d)%3<2){const[fx,fy]=toF(q.kx,q.ky),X=Math.round(fx),Y=Math.round(fy);g.fillStyle='#05040a';upR(X,Y,1,-7,3,5);g.fillStyle=sk;upR(X,Y,2,-6,1,3)}}
   // the delivery crew: out of the van, box to the door, back for the next one
-  for(const o of vans){if(!o.door||!edges.has(o.e))continue;const u=(t-o.t0)/5;if(u<.06||u>.96)continue;const[cx,cy]=curbPt(o.e,o.fr,o.v.pos,o.sd,-.02),[dx,dy]=o.door;
+  for(const o of vans){if(!o.door||!edges.has(o.e))continue;{const[vx,vy,ux,uy]=curbPt(o.e,o.fr,o.v.pos,o.sd,-.1),[fx,fy]=toF(vx,vy),sp=vehSpr('truck','#e8e4f0',false,dir16(ux,uy));g.drawImage(sp,Math.round(fx)-sp.R,Math.round(fy)-sp.R);if((t*1.6|0)%2){g.fillStyle='#ffb43c';g.fillRect(Math.round(fx-ux*sp.s*3)-1,Math.round(fy-uy*sp.s*3)-1,2,2)}}
+    const u=(t-o.t0)/6;if(u<.06||u>.96)continue;const[cx,cy]=curbPt(o.e,o.fr,o.v.pos,o.sd,.14),[dx,dy]=o.door;
     const ph=u<.5?(u-.06)/.44:(u-.5)/.46,out=ph<.45,f=out?ph/.45:ph<.55?1:(1-ph)/.45,x=cx+(dx-cx)*f,y=cy+(dy-cy)*f,box=(u<.5)===out&&ph<.5||u<.5&&out;
     if(ph>=.45&&ph<.55)continue;pedMan(x,y,'#ff8a3d','#c89070',1);if(u<.5&&out||u>=.5&&out&&u<.9){const[fx,fy]=toF(x,y),X=Math.round(fx),Y=Math.round(fy);g.fillStyle='#05040a';upR(X,Y,-3,-2,6,5);g.fillStyle='#c8945a';upR(X,Y,-2,-1,4,3);g.fillStyle='#8a6038';upR(X,Y,-2,0,4,1)}}
   // shift workers in their vests
@@ -2454,7 +2448,7 @@ function mkCar(en,o={}){const rr=en.rr||Math.random;
   let fin;if(WASH&&dest===WASH.i){const O=ends[WASH.o].out;fin=O[rr()*O.length|0]}
   const D_=ends[dest]?.m,ideal=D_?Math.hypot(D_.x-en.n.x,D_.y-en.n.y)/((truck?1.5:bus?1.9:o.emg?3:moto?3:2.4)*.98)+(bus?DWELL:0):1;
   const thru=!!S.L.local&&!S.L.local.ends.includes(en.i)&&!S.L.local.ends.includes(dest);
-  return{thru,id:++carSeq,hk:o.emg?1:(()=>{const q=rr();return q<.68?1:q<.9?3:4})(),t0:t,ideal,dest,fin,src:en.i,truck,tall,bus,moto,emg:o.emg?1:0,bold:!truck&&!bus&&!o.emg&&Math.random()<.2?1:0,phone:!truck&&!bus&&!o.emg&&Math.random()<.06?1:0,taxi:!truck&&!bus&&!moto&&!o.emg&&Math.random()<.05?1:0,ln:truck?.78:bus?.9:o.emg?.5:moto?.3:.44,v:truck?1.5:bus?1.9:o.emg?3:moto?3:2.4,pos:0,f:0,stuck:0,stop:0,gap:GAP*(moto?.3+rr()*.5:.5+rr()*1.7),vk:o.emg?1:moto?.95+rr()*.15:.86+rr()*.24,react:o.emg?.08:moto?.06+rr()*.15:.12+rr()*.45,sp:1,wt:0,lat:(rr()-.5)*.08,yaw:o.emg?0:(rr()-.5)*.16}}
+  return{thru,id:++carSeq,hk:o.emg?1:(()=>{const q=rr();return q<.68?1:q<.9?3:4})(),t0:t,ideal,dest,fin,src:en.i,truck,tall,bus,moto,emg:o.emg?1:0,bold:!truck&&!bus&&!o.emg&&Math.random()<.2?1:0,phone:0,taxi:!truck&&!bus&&!moto&&!o.emg&&Math.random()<.05?1:0,ln:truck?.78:bus?.9:o.emg?.5:moto?.3:.44,v:truck?1.5:bus?1.9:o.emg?3:moto?3:2.4,pos:0,f:0,stuck:0,stop:0,gap:GAP*(moto?.3+rr()*.5:.5+rr()*1.7),vk:o.emg?1:moto?.95+rr()*.15:.86+rr()*.24,react:o.emg?.08:moto?.06+rr()*.15:.12+rr()*.45,sp:1,wt:0,lat:(rr()-.5)*.08,yaw:o.emg?0:(rr()-.5)*.16}}
 function eventsStep(dt){const L=S.L;if(QS.evT!=null&&QS.evG.every(i=>!(ends[i].burst>0)&&!ends[i].q.length)){QS.ev=Math.max(QS.ev,t-QS.evT);QS.evT=null}
   const E_=L.emg||(L.endless&&pairList.length>=3?{every:38}:null);
   if(E_){emgT-=dt;if(emgT<=0){emgT=E_.every*(.8+Math.random()*.4);const from=(E_.from||ends.map((e,i)=>i)).filter(i=>ends[i]?.out.length&&!(L.endless&&holding(ends[i])));
@@ -2661,7 +2655,7 @@ function update(dt){
             if(c.tsp)want=1}
           c.poW=want;c.po=(c.po||0)+(want-(c.po||0))*Math.min(1,dt*5)}
         if(c.vis>0)c.vis=Math.max(0,c.vis-Math.max(c.sp,.5)*dt*.7);
-        let v=c.v*(c.vk||1)*(e.f===1?FLYV()*(e.sv||1):1)*snowV(e)*(e.wv||1)*(e.rubT>t?.6:1)*(e.hole?holeV(e,from,c):1)*wxK*sfAt(e,from,c.pos)*((c.truck||c.bus)&&e.f?grade(e,from,c.pos):1);
+        let v=c.v*(c.vk||1)*(e.f===1?FLYV()*(e.sv||1):1)*snowV(e)*(e.wv||1)*wxK*sfAt(e,from,c.pos)*((c.truck||c.bus)&&e.f?grade(e,from,c.pos):1);
         if(e.ring&&e.rv)v=Math.min(v,c.v*(c.vk||1)*e.rv);
         let lim=Math.min(leadLim(e,ln,i,c,e.icy?ICEGAP:c.gap||GAP),deckStop(e,from,c),ferryStop(e,from,c));
         if(c.poW)lim=Math.min(lim,c.pos+.12*(1-c.po));
@@ -2669,7 +2663,8 @@ function update(dt){
         // a stopped school bus puts its arm out: traffic both ways waits
         if(e.arm&&e.arm.t>t&&!c.sch&&!c.emg){const a=from===e.a?e.arm.d:e.len-e.arm.d;if(c.pos<a-.2&&a-c.pos<2){lim=Math.min(lim,a-.55-c.ln/2);c.yw=1}}
         // a taxi pulls in at the stand by a lit sign and waits for its fare
-        if(c.taxi&&!c.tdone&&e.tx){const s0=e.tx.find(q=>{const a=from===e.a?q.d:e.len-q.d;return a>c.pos-.05&&a-c.pos<3&&(c.tsp===q||!(XT.fare.get(fareK(q))>t))});
+        if(c.taxi&&!c.tdone&&e.tx&&!ln.wide&&ln[i+1]&&c.pos-ln[i+1].pos<(c.tsp?1:3.2)){if(c.tsp){c.tdone=1;c.tsp=null}}
+        else if(c.taxi&&!c.tdone&&e.tx){const s0=e.tx.find(q=>{const a=from===e.a?q.d:e.len-q.d;return a>c.pos-.05&&a-c.pos<3&&(c.tsp===q||!(XT.fare.get(fareK(q))>t))});
           if(s0){const a=from===e.a?s0.d:e.len-s0.d;lim=Math.min(lim,a);if(c.pos>=a-.06&&c.sp<.3){c.tw_=(c.tw_??1.8)-dt;c.tsp=s0;c.yw=1;if(c.tw_<=0){c.tdone=1;XT.fare.set(fareK(s0),t+7+Math.random()*7);c.tsp=null}}}}
         if(c.emg&&i>0&&!ln.wide){let j=i-1;while(j>=0&&(ln[j].poW&&ln[j].po>.5||ln[j].van))j--;if(j<i-1)lim=Math.min(j<0?e.len:backOf(ln[j])-c.ln/2-(c.gap||GAP),deckStop(e,from,c),ferryStop(e,from,c))}
         if(c.spin>0){c.spin-=dt*(e.sw?3:1);lim=c.pos;c.sp=0}
@@ -4412,7 +4407,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='206';
+const BUILD='207';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
