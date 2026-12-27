@@ -59,7 +59,7 @@ header{display:flex;align-items:center;gap:16px;padding:8px 14px;background:var(
 .m .k{color:#aaa3b6}
 .m b{font-weight:400;color:var(--bone);font-variant-numeric:tabular-nums;white-space:nowrap}
 .m b small{font-size:inherit;color:var(--dim)}
-.m .k canvas{display:block;position:static;inset:auto;image-rendering:pixelated}
+.m .k canvas{touch-action:pan-y pan-x;display:block;position:static;inset:auto;image-rendering:pixelated}
 .m.ok b::before,.m.bad b::before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;background:var(--green)}
 .m.bad b::before{background:var(--red)}
 .seg{grid-column:1/3;position:relative;height:8px;margin-top:2px;background:repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 8px)}
@@ -108,7 +108,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 .card:hover{--edge:var(--bone)}
 .card:focus-visible{outline:2px dashed var(--accent);outline-offset:6px}
 .card .pic{position:relative;aspect-ratio:24/14;background:#0b0a12;overflow:hidden}
-.card .pic canvas,.card .pic img{position:static;width:100%;height:100%;display:block;image-rendering:pixelated;object-fit:cover;cursor:pointer}
+.card .pic canvas,.card .pic img{position:static;touch-action:pan-y pan-x;width:100%;height:100%;display:block;image-rendering:pixelated;object-fit:cover;cursor:pointer}
 .card .cap{display:flex;align-items:baseline;gap:10px;margin-top:6px}
 .card .no{color:var(--dim)}
 .card h3{margin:0;font-size:20px;line-height:30px;font-weight:700;flex:1}
@@ -4058,7 +4058,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='191';
+const BUILD='192';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
