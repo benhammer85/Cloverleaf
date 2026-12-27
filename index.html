@@ -469,7 +469,7 @@ const LEVELS=[
 ];
 
 // gold: our own best plan, cost and speed together in one run. Shown once a stop has all three stars
-const GOLD={'Drawbridge':[132,25],'First Road':[42,37],'Crossroads':[79,38],'Ring Road':[49,27],'Four Corners':[82,28],'Main Drag':[123,31],'Swap Sides':[200,41],'Under the Tracks':[178,38],'Night Shift':[125,37],'Through Traffic':[62,33],'Railroad Crossing':[142,27],'The Piers':[311,24],'The Crossing':[149,23],'Freight':[144,39],'Siren':[213,40],'Game Night':[205,23],'Grid':[166,30],'No Left Turn':[101,21],'Parking Garage':[92,16],'Car Wash':[254,24],'Rush Downtown':[169,27],'Flood Zone':[179,32],'Black Ice':[235,39],'Demolition':[164,36],'Snow Day':[143,39],'Terminus':[343,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'School Run':[95,22],'Wider Road':[115,30],'Shortcut':[253,34]};
+const GOLD={'Drawbridge':[132,25],'First Road':[42,37],'Crossroads':[79,38],'Ring Road':[49,27],'Four Corners':[82,28],'Main Drag':[123,31],'Swap Sides':[200,41],'Under the Tracks':[178,38],'Night Shift':[125,37],'Through Traffic':[62,33],'Railroad Crossing':[142,27],'The Piers':[311,24],'The Crossing':[149,23],'Freight':[144,39],'Siren':[213,40],'Game Night':[205,23],'Grid':[166,30],'No Left Turn':[101,21],'Parking Garage':[92,16],'Car Wash':[257,24],'Rush Downtown':[169,27],'Flood Zone':[179,32],'Black Ice':[235,39],'Demolition':[164,36],'Snow Day':[143,39],'Terminus':[343,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'School Run':[95,22],'Wider Road':[115,30],'Shortcut':[253,34]};
 // hand-drawn roads wobble: speed by a mile an hour, cost by a thousand. Matching our best allows both
 LEVELS.forEach(L=>{const g=GOLD[L.name];if(g)L.gold={a:g[0],s:g[1]-1}});
 // every level is played upright on a phone, so a frame that is too thin or too square for the screen grows until
@@ -1708,7 +1708,7 @@ function commitRoad0(raw,mode){
 
 /* ---------- overpasses: the road lifts only where it crosses a road or water ---------- */
 // a deck that would touch down for less than this between two crossings stays up instead: a dip that short looks broken
-const DIP=2.6;
+const DIP=3.2;
 function buildOverpass(flat,sA,sB,A,B){
   const an=analyze(flat,0),len=an.len,C=an.cum;
   const ptAt=s=>{let j=0;while(j<C.length-2&&C[j+1]<s)j++;const u=Math.max(0,Math.min(1,(s-C[j])/((C[j+1]-C[j])||1)));return[flat[2*j]+(flat[2*j+2]-flat[2*j])*u,flat[2*j+1]+(flat[2*j+3]-flat[2*j+1])*u]};
@@ -2987,6 +2987,10 @@ function ambInit(){ambKey=Ow+'x'+Oh+'|'+T.id;treeS=[];flecks=[];rapids=[];gustP=
 }
 let ambSndT=0,rivSndT=0;
 function ambSound(now){if(state!=='run'||paused)return;if(windS>.7&&now>ambSndT){ambSndT=now+3+Math.random()*4;sfx.wind(windS)}if(WORLD.rivers.length&&now>rivSndT){rivSndT=now+3+Math.random()*3;sfx.river()}}
+// what covers the water: bridges, decks and the old crossings. River flecks, rapids and wakes stay under them
+let covK='',covE=[];
+function covEdges(){const k=edges.size+'|'+Math.round(spent*10)+'|'+(T?.id??-1);if(k!==covK){covK=k;covE=[...edges].filter(e=>!e.stub&&e.f!==2&&(e.f===1||e.pre||wetAny(e)))}return covE}
+function overRoad(x,y){for(const e of covEdges()){const b=e.bb,m=(e.wide?RW*1.7:RW)/2+.14;if(x<b[0]-m||x>b[2]+m||y<b[1]-m||y>b[3]+m)continue;if(segD(x,y,e.pts)<m)return true}return false}
 function drawAmbient(d,now){if(T&&S?.L){windStep(now);ambSound(now)}if(!T||!S?.L||(typeof calmOn==='function'&&calmOn()))return;const dt=Math.min(.1,Math.max(0,now-(ambLast||now)));ambLast=now;if(ambKey!==Ow+'x'+Oh+'|'+T.id)ambInit();
   const night=1-dawn*.5,W0=windV[0],W1=windV[1];
   // trees: crowns lean and spring back with the gusts
@@ -2998,12 +3002,12 @@ function drawAmbient(d,now){if(T&&S?.L){windStep(now);ambSound(now)}if(!T||!S?.L
   for(const q of gustP){q.ph+=dt*6;const sp=OPU*(.9+windS*1.6)*q.v*dt;q.x+=W0/Math.max(.2,windS)*sp+Math.sin(q.ph*.7)*.3;q.y+=W1/Math.max(.2,windS)*sp+Math.cos(q.ph)*.4;
     if(q.x<-4)q.x=Ow+3;if(q.x>Ow+4)q.x=-3;if(q.y<-4)q.y=Oh+3;if(q.y>Oh+4)q.y=-3;if(q.sn){q.x+=Math.sin(q.ph*1.3)*.4;d.globalAlpha=.6*night;d.fillStyle=q.c;d.fillRect(Math.round(q.x),Math.round(q.y),1,1);continue}d.globalAlpha=.75*night;d.fillStyle=q.c;const fl=(q.ph|0)%2;d.fillRect(Math.round(q.x),Math.round(q.y),fl?2:1,fl?1:2)}
   // the river runs: pale flecks ride the current, white water churns at the bends
-  for(const f of flecks){const r=WORLD.rivers[f.ri];if(!r)continue;f.u+=f.v*dt*.9;if(f.u>r.len)f.u-=r.len;const[x,y,ux,uy]=riverAt(r,f.u),wx_=x-uy*f.o,wy_=y+ux*f.o,[a,b]=toO(wx_,wy_),[a2,b2]=toO(wx_+ux*.18,wy_+uy*.18);
+  for(const f of flecks){const r=WORLD.rivers[f.ri];if(!r)continue;f.u+=f.v*dt*.9;if(f.u>r.len)f.u-=r.len;const[x,y,ux,uy]=riverAt(r,f.u),wx_=x-uy*f.o,wy_=y+ux*f.o;if(overRoad(wx_,wy_))continue;const[a,b]=toO(wx_,wy_),[a2,b2]=toO(wx_+ux*.18,wy_+uy*.18);
     const al=Math.min(1,Math.min(f.u,r.len-f.u)*2);d.globalAlpha=.3*al*night;d.strokeStyle='#c8e8ff';d.lineWidth=1;d.beginPath();d.moveTo(Math.round(a)+.5,Math.round(b)+.5);d.lineTo(Math.round(a2)+.5,Math.round(b2)+.5);d.stroke()}
-  for(const R of rapids){const r=WORLD.rivers[R.ri];for(let k=0;k<14;k++){const uu=R.u+((now*1.2+k*.37)%1.6)-.8,[x,y,ux,uy]=riverAt(r,uu),o=(hsh(k,R.u*10|0)-.5)*r.w*.85,[a,b]=toO(x-uy*o,y+ux*o);d.globalAlpha=(.25+.35*Math.abs(Math.sin(now*5+k)))*night;d.fillStyle='#f0f8ff';d.fillRect(Math.round(a),Math.round(b),2,1)}}
+  for(const R of rapids){const r=WORLD.rivers[R.ri];for(let k=0;k<14;k++){const uu=R.u+((now*1.2+k*.37)%1.6)-.8,[x,y,ux,uy]=riverAt(r,uu),o=(hsh(k,R.u*10|0)-.5)*r.w*.85;if(overRoad(x-uy*o,y+ux*o))continue;const[a,b]=toO(x-uy*o,y+ux*o);d.globalAlpha=(.25+.35*Math.abs(Math.sin(now*5+k)))*night;d.fillStyle='#f0f8ff';d.fillRect(Math.round(a),Math.round(b),2,1)}}
   // a boat's wake: two white lines spreading out behind it
   if(typeof boats!=='undefined')for(const o of boats){const r=WORLD.rivers[o.ri];if(!r||o.wait>.5)continue;const dd=dpos(o);let[x,y,ux,uy]=riverAt(r,dd);ux*=o.dir;uy*=o.dir;
-    for(let k=1;k<=10;k++){const bk=.35+k*.13,sp=k*.07;for(const sd of[-1,1]){const px_=x-ux*bk-uy*sd*sp,py_=y-uy*bk+ux*sd*sp;if(!inRiver(px_,py_))continue;const[a,b]=toO(px_,py_);d.globalAlpha=.45*(1-k/11)*night;d.fillStyle='#e8f4ff';d.fillRect(Math.round(a),Math.round(b),1,1)}}}
+    for(let k=1;k<=10;k++){const bk=.35+k*.13,sp=k*.07;for(const sd of[-1,1]){const px_=x-ux*bk-uy*sd*sp,py_=y-uy*bk+ux*sd*sp;if(!inRiver(px_,py_)||overRoad(px_,py_))continue;const[a,b]=toO(px_,py_);d.globalAlpha=.45*(1-k/11)*night;d.fillStyle='#e8f4ff';d.fillRect(Math.round(a),Math.round(b),1,1)}}}
   d.globalAlpha=1}
 // fog banks drift in off the water, snow falls slow and sideways, smokestacks and steam vents breathe
 let fogC=null,fogKey='',snow=[],snowK=1;
@@ -4037,7 +4041,7 @@ function diagRoute(src,dst){const S0=src?.n,T0=dst?.m;if(!S0||!T0)return{};const
 function drawProbe(d,now){if(!probe)return;if(state!=='build'||probe.ver!==netVer){probe=null;return}
   const V=7,t=now-probe.t0,head=t*V,endT=Math.max(probe.max/V+1.6,(probe.wrong||probe.gap)?5:0);if(t>endT+.8){probe=null;return}
   const fade=t>endT?1-(t-endT)/.8:1;d.fillStyle=probe.col;
-  for(const g of probe.segs){const P=g.P;let s=g.s0;
+  if(!probe.wrong)for(const g of probe.segs){const P=g.P;let s=g.s0;
     for(let i=2;i<P.length;i+=2){const ax=P[i-2],ay=P[i-1],dx=P[i]-ax,dy=P[i+1]-ay,l=Math.hypot(dx,dy);
       for(let u=(.42-(s%.42))%.42;u<l;u+=.42){const ss=s+u;if(ss>head)break;const k=Math.max(.25,1-(head-ss)/6);d.globalAlpha=.85*k*fade;
         const[x,y]=toO(ax+dx*u/l,ay+dy*u/l);d.fillRect(Math.round(x)-2,Math.round(y)-2,4,4)}
@@ -4226,15 +4230,17 @@ function expoFrame(x,f){x.lineCap='round';for(const[px,py,ux,uy,col,k]of f){if(k
     [s0x,s0y]=toO(px,py),[s1x,s1y]=toO(px+ux,py+uy),toward=(s1y-s0y)>.01||(Math.abs(s1y-s0y)<=.01&&s1x>s0x),big=k===1||k===2||k===5;
   x.strokeStyle=k===3?'rgba(120,170,255,.5)':toward?'rgba(255,238,205,.4)':'rgba(255,38,34,.48)';x.lineWidth=(big?2.6:1.8)*Math.max(1,PPU/14);x.beginPath();x.moveTo(ax,ay);x.lineTo(bx,by);x.stroke()}}
 function expoLayer(){if(!expC||expC.width!==Fw||expC.height!==Fh){expC=mkC(Fw,Fh);expI=-1}return expC.getContext('2d')}
-function expoStep(x,f){x.globalCompositeOperation='destination-out';x.fillStyle='rgba(0,0,0,.022)';x.fillRect(0,0,Fw,Fh);x.globalCompositeOperation='lighter';expoFrame(x,f)}
-function expoShow(){for(const sg of signList)sg.off=-1;g.save();g.setTransform(1,0,0,1,0,0);const X=ox*dpr,Y=oy*dpr,Wd=Dw*Sc*dpr,Hd=Dh*Sc*dpr;
-  g.globalCompositeOperation='multiply';g.fillStyle='rgba(28,26,52,.88)';g.fillRect(X,Y,Wd,Hd);g.restore();
-  g.save();g.setTransform(...FM);g.globalCompositeOperation='lighter';g.filter='blur(2px)';g.globalAlpha=.8;g.drawImage(expC,0,0);g.filter='none';g.globalAlpha=1;g.drawImage(expC,0,0);g.restore()}
-function expoReplay(now){const fr=replayFrame(now),x=expoLayer();if(!fr){x.clearRect(0,0,Fw,Fh);expI=-1;expoShow();return}const i=Math.round(fr.i);
-  if(fr.back||i<expI){if(i<expI-1)x.clearRect(0,0,Fw,Fh);expI=i}
-  for(let j=Math.max(expI+1,i-60);j<=i;j++)expoStep(x,runTape[j]||[]);expI=i;expoShow()}
+function expoStep(x,f,a=.3){x.globalCompositeOperation='lighter';x.globalAlpha=a;expoFrame(x,f);x.globalAlpha=1}
+function expoShow(p=1){const dk=p*p*(3-2*p);g.save();g.setTransform(1,0,0,1,0,0);const X=ox*dpr,Y=oy*dpr,Wd=Dw*Sc*dpr,Hd=Dh*Sc*dpr;
+  g.fillStyle='rgba(3,3,8,'+dk.toFixed(3)+')';g.fillRect(X,Y,Wd,Hd);g.restore();
+  g.save();g.setTransform(...FM);g.globalCompositeOperation='lighter';g.filter='blur(2px)';g.globalAlpha=.25+.55*p;g.drawImage(expC,0,0);g.filter='none';g.globalAlpha=.3+.7*p;g.drawImage(expC,0,0);g.restore()}
+function expoReplay(now){const fr=replayFrame(now),x=expoLayer(),n=runTape.length;if(!fr){x.clearRect(0,0,Fw,Fh);expI=-1;return}const i=Math.round(fr.i);
+  if(fr.back||i<expI){x.clearRect(0,0,Fw,Fh);expI=-1;if(fr.back)return}
+  for(let j=expI+1;j<=i;j++)expoStep(x,runTape[j]||[],expA());expI=i;expoShow(Math.min(1,i/Math.max(1,n-1)))}
+// how bright one frame of light is: a long run lays down more frames, so each one is fainter
+const expA=()=>Math.min(.3,Math.max(.05,36/Math.max(1,runTape.length)));
 // the postcard: the last stretch of the run exposed onto one frame
-function expoAll(){const x=expoLayer();x.clearRect(0,0,Fw,Fh);for(let j=Math.max(0,runTape.length-140);j<runTape.length;j++)expoStep(x,runTape[j]||[]);expI=-1}
+function expoAll(){const x=expoLayer();x.clearRect(0,0,Fw,Fh);for(let j=0;j<runTape.length;j++)expoStep(x,runTape[j]||[],expA());expI=-1}
 function draw(){
   g.setTransform(1,0,0,1,0,0);g.fillStyle=P.frame;g.fillRect(0,0,cv.width,cv.height);
   if(!T||!F)return;
@@ -4262,11 +4268,11 @@ function draw(){
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
-  drawLife(now);drawSnowOn(ground);if(replay||expoCard){}else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
+  drawLife(now);drawSnowOn(ground);if(expoCard){}else if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
   if(S.L?.rail)drawTrains();
   g.setTransform(...FM);drawTunnelLines(now);
   g.restore();
-  for(let z=1;z<=3;z++)if(flyL&&flyL[z]){g.setTransform(...FM);g.drawImage(flyL[z],0,0);drawSnowOn([...edges].filter(e=>e.f===1&&(e.z||1)===z));if(replay||expoCard){}else{const L_=fly.filter(e=>(e.z||1)===z);drawQueues(L_);drawCars(L_)}}
+  for(let z=1;z<=3;z++)if(flyL&&flyL[z]){g.setTransform(...FM);g.drawImage(flyL[z],0,0);drawSnowOn([...edges].filter(e=>e.f===1&&(e.z||1)===z));if(expoCard){}else if(replay)drawReplay(now,z);else{const L_=fly.filter(e=>(e.z||1)===z);drawQueues(L_);drawCars(L_)}}
   if(drag&&drag.tool!=='erase'&&drag.w.length>1){const pv=previewBand();if(pv){g.setTransform(...FM);g.drawImage(pv,0,0)}}
   // paused mid-run the city cools and dims; the win replay looks like traffic-camera footage
   // sunset: the sky's glow lies across the map in hard bands, amber at the top edge through magenta to violet
@@ -4537,7 +4543,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='222';
+const BUILD='223';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
