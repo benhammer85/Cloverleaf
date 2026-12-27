@@ -814,7 +814,7 @@ let stormY=null,stormWarned=false;
 const leeOf=(x,y)=>(WORLD.rocks||[]).some(r=>x>r[0]+.2&&x<r[2]-.2&&y>r[3]-.3&&y<r[3]+3.2);
 function stormStep(){const ST=S.L.storm;if(!ST){stormY=null;return}
   const u=t-ST.first,run=(TH+6)/ST.speed;
-  if(!stormWarned&&u>-4&&state==='run'){stormWarned=true;toast(depotOf()?'Dust storm':'Dust storm. Dotted strips stay clear','#ffc457')}
+  if(!stormWarned&&u>-4&&state==='run'){stormWarned=true;toast(depotOf()?(sweepN?'Dust storm':'Dust storm. Tap the yard for sweepers'):'Dust storm. Dotted strips stay clear','#ffc457')}
   const k=u>=0?u%ST.every:-1;stormY=k>=0&&k<run?-3+k*ST.speed:null;
   for(const e of edges){if(e.f||e.stub)continue;
     if(stormY!==null&&e.bb[1]<stormY+ST.w&&e.bb[3]>stormY-ST.w)for(let i=0;i<e.pts.length;i+=4){const x=e.pts[i],y=e.pts[i+1];if(Math.abs(y-stormY)<ST.w&&!leeOf(x,y)){e.burT=t+ST.linger;break}}
@@ -824,8 +824,12 @@ let banks=[];const SWEEPC=12,SWEEPMAX=4,SWV=4,SWT=9;let sweepN=0,sweepers=[];
 const depotOf=()=>(S?.L?.deco||[]).find(d=>d[0]==='depot');
 function inDepot(x,y){const d=depotOf();return d&&x>d[1]-.15&&x<d[1]+d[3]+.15&&y>d[2]-.15&&y<d[2]+d[4]+.15}
 const unitW=()=>S?.L?.snow?['Plow','plows','A plow']:['Sweeper','Sweepers','A sweeper'];
-function buySweeper(){const[U,Us,A_]=unitW();if(sweepN<SWEEPMAX&&budgetLeft()>=SWEEPC){pushHist();sweepN++;spent+=SWEEPC;sfx.snap?.();toast(`${U} ${sweepN}/${SWEEPMAX}`)}
-  else if(sweepN){pushHist();spent-=sweepN*SWEEPC;toast(`${Us[0].toUpperCase()+Us.slice(1)} sold back`);sweepN=0;sweepers=[]}
+let sellAsk=0;
+const sweepStat=()=>{const[U,Us]=unitW(),w=sweepers.filter(q=>q.st==='go'||q.st==='sweep').length;return `${U} ${sweepN}/${SWEEPMAX}. `+(w?`${w} out`:S.L?.snow?'Waits for snow':'Waits for dust')};
+function buySweeper(){const[U,Us,A_]=unitW();
+  if(sweepN<SWEEPMAX&&budgetLeft()>=SWEEPC){pushHist();sweepN++;spent+=SWEEPC;sfx.snap?.();toast(sweepStat())}
+  else if(sweepN&&sweepN>=SWEEPMAX&&performance.now()-sellAsk>2500){sellAsk=performance.now();toast(sweepStat()+'. Tap again to sell')}
+  else if(sweepN){sellAsk=0;pushHist();spent-=sweepN*SWEEPC;toast(`${Us[0].toUpperCase()+Us.slice(1)} sold back`);sweepN=0;sweepers=[]}
   else toast(`Need ${money(SWEEPC)}, have ${money(Math.max(0,budgetLeft()))}`);dirty=1;hud()}
 function sweepStep(dt){const ST=S.L?.storm,SN=S.L?.snow,dp=depotOf();if(!sweepN||!(ST||SN)||!dp){sweepers=[];return}
   const hx=dp[1]+dp[3]/2,hy=dp[2]+dp[4]/2;while(sweepers.length<sweepN)sweepers.push({st:'home',x:hx,y:hy,e:null,d:0,w:0});sweepers.length=sweepN;
@@ -854,7 +858,7 @@ const snowV=e=>e.snow?1-.6*e.snow:1,wetAny=e=>e.wetA??=(e.wet&&[...e.wet].some(v
 let snowG=.15;
 function snowStep(dt){const SN=S.L?.snow;if(!SN){snowing=0;return}const u=t-SN.first;snowing=u>=0&&u%SN.every<SN.len?1:0;
   snowG=snowing?Math.min(1,snowG+dt*.06):Math.max(SNOWG0,snowG-dt*.015);
-  if(!snowWarned&&u>-5&&state==='run'){snowWarned=true;toast('Snow','#cfe6ff')}
+  if(!snowWarned&&u>-5&&state==='run'){snowWarned=true;toast(sweepN?'Snow':'Snow. Tap the yard for plows','#cfe6ff')}
   for(const e of edges){if(e.stub||e.f===2)continue;const w=e.snow||0;
     e.snow=snowing?Math.min(1,w+dt*SN.rate*(e.f===1||wetAny(e)?1.6:1)):Math.max(0,w-dt*SN.rate*.06);
     const b=e.snC?e.snow>.6:e.snow>=1;if(!!e.snC!==b){e.snC=b;dirty=1}}}
@@ -1102,6 +1106,8 @@ function drawStorm(now){const ST=S.L?.storm;if(!ST&&!S.L?.snow)return;
   // sweepers: parked in the yard, or out scraping a road with the beacon going
   const dp=depotOf();if(dp){const G=lotGeom(dp[1],dp[2],dp[3],dp[4]),slots=[];for(const[y0,dir]of G.rows)for(let i=0;i<G.n;i++)slots.push([G.x0+i*G.sw+(G.sw>>1),y0+(G.sd>>1),dir]);
     for(let i=0;i<sweepN;i++){const q=sweepers[i];if(q&&q.st!=='home'||!slots[i])continue;const[X,Y,dir]=slots[i],sp=carSpr(1,S.L?.snow?'#ffb020':'#ff8a3d',false,dir);g.drawImage(sp,X-sp.R,Y-sp.R)}
+    if(state==='run'&&!sweepN&&(snowWarned||stormWarned)&&Math.sin(now*5)>-.2){const[ax,ay]=toF(dp[1]-.1,dp[2]-.1),[bx,by]=toF(dp[1]+dp[3]+.1,dp[2]+dp[4]+.1),X=Math.round(Math.min(ax,bx)),Y=Math.round(Math.min(ay,by)),W=Math.round(Math.abs(bx-ax)),H=Math.round(Math.abs(by-ay));
+      g.fillStyle='#ffc457';g.fillRect(X,Y,W,2);g.fillRect(X,Y+H-2,W,2);g.fillRect(X,Y,2,H);g.fillRect(X+W-2,Y,2,H)}
     if(state==='build'&&sweepN<SWEEPMAX&&slots[sweepN]&&Math.sin(now*3)>-.3){const[X,Y]=slots[sweepN];g.fillStyle='#ffc457';g.fillRect(X-3,Y,7,1);g.fillRect(X,Y-3,1,7)}}
   for(const q of sweepers)if(q.st==='sweep'&&q.e&&edges.has(q.e)){const e=q.e,fw=q.n===e.a,d=Math.max(0,Math.min(e.len,fw?q.d:e.len-q.d)),[x,y,ux,uy]=at(e,e.a,d),s_=fw?1:-1,[fx,fy]=toF(x,y),sp=carSpr(1,S.L?.snow?'#ffb020':'#ff8a3d',false,dir16(ux*s_,uy*s_));
     g.drawImage(sp,Math.round(fx)-sp.R,Math.round(fy)-sp.R);if(Math.sin(now*9)>0){g.fillStyle='#ffc457';g.fillRect(Math.round(fx)-1,Math.round(fy)-1,2,2)}
@@ -4058,7 +4064,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='192';
+const BUILD='193';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
