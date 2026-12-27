@@ -2746,6 +2746,8 @@ function win(){
   const cm=commute();
   const tg=S.L?.target,g3=star3(),mA=Math.round(spent),mC=Math.round(cm*100)/100,mS=mphOf(cm),tS=mphOf(tg?.c),ok3=g3?!!g3.ok():mS>=tS,met=tg?[mA<=tg.a,ok3]:null,v3=g3?g3.val():'';
   // everyone home is a pass; speed and cost each add a star on top
+  // a jam that was about to be called is forgiven once everyone is home: no ring, no dimming
+  slowFail=null;failSpot=null;
   const card=postcard();
   state='win';paused=true;dawnOn=true;celebrate();
   // a pass earns the trips star; reaching the speed goal and staying inside the cost target earn one more each
@@ -4411,7 +4413,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='208';
+const BUILD='209';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
