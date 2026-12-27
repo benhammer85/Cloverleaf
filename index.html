@@ -127,6 +127,10 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 /* results: a roadside message sign on a gantry */
 .end{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;z-index:6;background:#07060cc0;flex-direction:column}
 .end.on{display:flex}
+.end:not(.strip){justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.end:not(.strip)>.board{margin-top:auto;flex:none}
+.end:not(.strip)>.posts{margin-bottom:auto}
+@media (max-height:900px){.end:not(.strip) .post{max-height:38vh;object-fit:contain}}
 .end.strip{justify-content:flex-end;background:none;pointer-events:none;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.end.strip.top{justify-content:flex-start}
 /* a phone on its side has no room above or below the map: the card stands beside it, away from the jam */
 .end.strip.side{flex-direction:row;align-items:center;justify-content:flex-end;padding:8px calc(8px + env(safe-area-inset-right)) 8px calc(8px + env(safe-area-inset-left))}.end.strip.side.left{justify-content:flex-start}.end.strip.side .posts{display:none}.end.strip.side .board{max-width:min(44vw,330px)}.end.strip.side #endled{max-width:100%}.end.strip .board{pointer-events:auto}
@@ -4407,7 +4411,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='207';
+const BUILD='208';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
