@@ -152,7 +152,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 .score{display:grid;grid-template-columns:104px auto 1fr 20px;align-items:baseline;gap:10px;padding:2px 10px;background:#110f17;color:var(--dim)}
 .score b{font-weight:400;color:var(--bone)}.score i{font-style:normal;color:#2f2b38;text-align:right}.score.ok i{color:var(--accent)}.score.was i{color:#8a6a1e}.scores .gold{margin:8px 0 0;color:var(--dim);font-size:.92em;text-align:center}
 .score .nb{color:var(--accent)}
-.score small{font-size:inherit;color:var(--dim)}
+.score small{font-size:inherit;color:var(--dim)}.scores.win .score{grid-template-columns:1fr auto 18px;gap:10px}.scores.win .score b{text-align:right}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 @media(max-width:1440px){.stop{display:none}}@media(max-width:1280px){.logo:not(.big){display:none}.meters{gap:14px}}
 @media(max-width:700px),(max-height:500px){
@@ -2755,12 +2755,12 @@ function win(){
   const showCard=()=>{replay=null;
     setHead('Job done','#ffb000');
     $('endstars').innerHTML=starHTML(0);
-    const nb=(v,k)=>b0&&b0[k]!=null&&(k==='r'?mC:+v)<b0[k]?' <span class="nb">new best</span>':'';
-    const row=(k,v,t,ok,key,num,old)=>`<div class="score ${ok?'ok':old?'was':''}"><span>${k}</span><b>${v}</b><small>${t}${nb(num,key)}</small><i>${ok||old?'★':''}</i></div>`;
+    // one short line per star: what it is on the left, how you did on the right
+    const row=(k,v,ok,old)=>`<div class="score ${ok?'ok':old?'was':''}"><span>${k}</span><b>${v}</b><i>${ok||old?'★':''}</i></div>`;
     const goldP=goldNow&&rec.stars>=3?'<p class="gold">Matched our best.</p>':'';
-    $('endp').innerHTML=(card?`<img class="post" src="${card}" alt="Postcard of your roads at ${T.name}">`:'')+(tg?`<div class="scores"><div class="score ok"><span>Trips</span><b>${delivered}</b><small>all arrived</small><i>★</i></div>${row('Cost',money(mA),'target '+money(tg.a),met[0],'a',mA,was[0])}${g3?row('Goal',v3,g3.lab,met[1],'x',0,was[1])+`<p class="lost">Average ${mS} mph</p>`:row('Speed',mS+' mph','target '+tS+'+',met[1],'r',mS,was[1])}${lost?`<p class="lost">${lost} car${lost>1?'s':''} gave up.</p>`:''}${goldP}</div>`:'');
+    $('endp').innerHTML=(card?`<img class="post" src="${card}" alt="Postcard of your roads at ${T.name}">`:'')+(tg?`<div class="scores win"><div class="score ok"><span>Trips</span><b>${delivered}, all in</b><i>★</i></div>${row('Cost',`${money(mA)} / ${money(tg.a)}`,met[0],was[0])}${g3?row(STAR3SH[T.name]||g3.lab,v3,met[1],was[1]):row('Speed',`${mS} / ${tS}+ mph`,met[1],was[1])}${lost?`<p class="lost">${lost} car${lost>1?'s':''} gave up.</p>`:''}${goldP}</div>`:'');
     const nx=TILES[T.id+1];
-    $('endrow').innerHTML=(nx?'<button class="pri" id="enext">Next job</button>':'')+(T.id<LEVELS.length?'<button id="ecity">See the city</button>':'')+'<button id="ekeep2">Keep watching</button>'+`<button ${nx?'':'class="pri" '}id="emap">Jobs</button>`;
+    $('endrow').innerHTML=(nx?'<button class="pri" id="enext">Next job</button>':'')+'<button id="ekeep2">Watch</button>'+`<button ${nx?'':'class="pri" '}id="${T.id<LEVELS.length?'ecity':'emap'}">Jobs</button>`;
     setTimeout(()=>{const sp=[...$('endstars').children];sp.forEach((x,i)=>setTimeout(()=>{if(i<st){x.className='pop';tone(CH[i*2%CH.length]*2,{d:.35,v:.06,type:'triangle'})}},250+i*280))},50);
     endBtns();$('end').classList.add('on');$('end').classList.remove('strip','top','side','left');
   };
@@ -4317,7 +4317,7 @@ function hud(){for(const el of document.querySelectorAll('.m .k:not(#effk)'))pxT
   const tg=S.L.target,m3=$('mthird');
   if(state==='build'){tipStep();const ok=pairList.filter(routeOK).length;pxText($('effk'),'Routes');$('eff').textContent=`${ok}/${pairList.length}`;m3.className='m'+(ok===pairList.length?' ok':!seenRoutesTip&&spent>0?' nudge':'');m3.title='Tap to see which routes are missing'}
   else if(star3()){const g3=star3(),ok=g3.ok();pxText($('effk'),matchMedia('(max-width:700px)').matches?STAR3SH[S.L.name]||g3.lab:g3.lab);const v=g3.val();if($('eff').textContent!==v)$('eff').textContent=v;m3.className='m '+(ok?'ok':'bad');m3.title='Third star: '+g3.lab}
-  else{const cm=commute();{const nar=matchMedia('(max-width:700px)').matches;const hasG=!!tg?.c;pxText($('effk'),!hasG?(nar?'mph':'Speed'):nar?`mph, goal ${mphOf(tg.c)}`:`Speed, goal ${mphOf(tg.c)}+`);/* on a phone the unit moves up into the label so the number always fits */const h=cm?(nar?String(mphOf(cm)):`${mphOf(cm)}<small>mph</small>`):'–',el=$('eff');if(el.innerHTML!==h)el.innerHTML=h}m3.className='m'+(cm&&hasG?(mphOf(cm)>=mphOf(tg.c)?' ok':' bad'):'');m3.title=hasG?`Straight-line speed. Goal ${mphOf(tg.c)}+ mph`:'Straight-line speed';}
+  else{const cm=commute(),hasG=!!tg?.c;{const nar=matchMedia('(max-width:700px)').matches;pxText($('effk'),!hasG?(nar?'mph':'Speed'):nar?`mph, goal ${mphOf(tg.c)}`:`Speed, goal ${mphOf(tg.c)}+`);/* on a phone the unit moves up into the label so the number always fits */const h=cm?(nar?String(mphOf(cm)):`${mphOf(cm)}<small>mph</small>`):'–',el=$('eff');if(el.innerHTML!==h)el.innerHTML=h}m3.className='m'+(cm&&hasG?(mphOf(cm)>=mphOf(tg.c)?' ok':' bad'):'');m3.title=hasG?`Straight-line speed. Goal ${mphOf(tg.c)}+ mph`:'Straight-line speed';}
   const pl=state!=='build'&&!paused;$('playv').textContent=state==='build'?'Start':paused?'Resume':'Pause';
   $('play').classList.toggle('ready',state==='build'&&pairList.length>0&&pairList.every(routeOK));
   const pi=$('play').querySelector('[data-ico]');if(pi.dataset.ico!==(pl?'pause':'play')){pi.dataset.ico=pl?'pause':'play';pi.innerHTML=ico(pi.dataset.ico)}
@@ -4393,7 +4393,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='212';
+const BUILD='213';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
