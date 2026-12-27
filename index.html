@@ -2778,7 +2778,7 @@ const JOBLOOK={'Snow Day':{d:'old',mood:'cold',hour:.2,wx:'snow'},'Flood Zone':{
 const DROOF={old:['#140a0c','#22100f','#341816','#4a2420','#663228','#8a4634','#a85e44'],yard:['#0e0c10','#18151a','#26201f','#383028','#4e4232','#6a5a40','#86744e'],
   port:['#071014','#0c1a20','#13282e','#1d3a40','#2a5056','#3e6a6e','#58888a'],mill:['#0c0d0c','#151714','#20231e','#2e322a','#42473a','#5c624e','#787e66'],
   down:['#080a18','#0e1228','#161c3a','#222a52','#323e70','#4a5a94','#6a7ab8']};
-let LOOK={d:null,mood:null,hour:0,wx:'rain'},puffs=[];
+let LOOK={d:null,mood:null,hour:0,wx:'rain'},puffs=[],beacons=[],fans=[];
 function chapOf(T){const i=T.id,CH=CHAPTERS.map(([n])=>LEVELS.findIndex(L=>L.name===n));let c=0;for(let k=0;k<CH.length;k++)if(CH[k]>=0&&i>=CH[k])c=k;return c}
 function lookFor(T){if(T.endless){const R_=rng((T.L?.seed||7)*31+5),ks=['old','yard','port','mill','down'];return{d:ks[R_()*5|0],mood:T.L?.mood,hour:0,wx:['rain','clear','fog'][R_()*3|0]}}
   const i=T.id,CH=CHAPTERS.map(([n])=>LEVELS.findIndex(L=>L.name===n));let c=0;for(let k=0;k<CH.length;k++)if(CH[k]>=0&&i>=CH[k])c=k;
@@ -2829,20 +2829,63 @@ function roofStyle(b,fx,fy,fw,fh){const D=LOOK.d;if(!D)return false;fx=Math.roun
         if(yy>=h-fb){const wl=xx%2===1&&(h-yy)%2===0&&xx<w-1;px(X,Y,wl&&h3(X+fx,Y+fy)<.42?M_LAMP:M_ROOF,yy===h-fb?lv+1:0);continue}
         const sb=ht>.5&&xx>2&&yy>2&&xx<w-3&&yy<h-fb-3&&(xx===3||yy===3||xx===w-4||yy===h-fb-4);
         px(X,Y,M_ROOF,(xx===0||yy===0||xx===w-1||yy===h-fb-1)?lv+3:sb?lv+2:lv)}
-      if(w>PPU*.7&&h>PPU*.7&&R_()<.8){const put_=stampRoof(fx+x,fy+y,w,h-fb,['ac','door','vent','ac'],R_,1+(R_()*2|0),lv-2);if(put_&&R_()<.5)puffs.push({x:b.x+(x+put_[0]+2)/PPU,y:b.y+(y+put_[1]+2)/PPU,k:'steam'})}}
+      if(w>PPU*.7&&h>PPU*.7&&R_()<.8){const put_=stampRoof(fx+x,fy+y,w,h-fb,['ac','door','vent','ac'],R_,1+(R_()*2|0),lv-2);if(put_){const P_={x:b.x+(x+put_[0]+2)/PPU,y:b.y+(y+put_[1]+2)/PPU};if(R_()<.5)puffs.push({...P_,k:'steam'});else fans.push(P_)}}}
     if(top){const[x,y,w,h]=top;if(b.fill&&w>PPU*1.2&&h>PPU*1.2&&R_()<.5){const r=Math.round(Math.min(w,h)*.26),cx=x+(w/2|0),cy=y+(h/2|0)-2;
         for(let yy=-r;yy<=r;yy++)for(let xx=-r;xx<=r;xx++){const d=Math.hypot(xx,yy);if(Math.abs(d-r)<.6)px(cx+xx,cy+yy,M_WHT,1)}
         const hh=Math.max(2,r*.5|0);for(let yy=-hh;yy<=hh;yy++){px(cx-hh+1,cy+yy,M_WHT,2);px(cx+hh-1,cy+yy,M_WHT,2)}for(let xx=-hh+1;xx<=hh-1;xx++)px(cx+xx,cy,M_WHT,2)}
-      px(x+w-3,y+2,M_RED,0)}
+      px(x+w-3,y+2,M_RED,0);beacons.push({x:b.x+(x+w-3)/PPU,y:b.y+(y+2)/PPU,ph:R_()*6})}
     return true}
   return false}
+// the wind: one direction per job, stronger in storms, in gusts. Smoke, steam, flags, leaves and trees all follow it
+let windV=[.6,0],windS=.4,gustP=[],ambLast=0,ambKey='',treeS=[],flecks=[],rapids=[],holeSteam=[],holeVer=-1,flagS=[];
+function windStep(now){const wx=LOOK.wx,st=wx==='downpour'||S?.L?.dust||(S?.L?.snow&&snowing)?1:wx==='rain'||wx==='snow'?.65:.4,a=hsh(T?.id||0,77)*6.28;
+  windS+=(st*(1+.35*Math.sin(now*.37)+.2*Math.sin(now*1.1))-windS)*.05;windV=[Math.cos(a)*windS,Math.sin(a)*windS*.6]}
+function ambInit(){ambKey=Ow+'x'+Oh+'|'+T.id;treeS=[];flecks=[];rapids=[];flagS=[];gustP=[];
+  // a few tree crowns that sway
+  for(let y=T.y0;y<T.y1;y+=.45)for(let x=T.x0;x<T.x1;x+=.45)if(matAt(x,y)===M_TREE&&hsh(Math.round(x*9),Math.round(y*9))<.35&&treeS.length<120)treeS.push({x,y,ph:hsh(Math.round(x*5),Math.round(y*7))*6});
+  // the current: flecks riding the river, and rapids at its sharpest bends
+  for(const[ri,r]of WORLD.rivers.entries()){const n=Math.round(r.len*2.2);for(let i=0;i<n;i++)flecks.push({ri,u:Math.random()*r.len,o:(Math.random()-.5)*r.w*.8,v:.55+Math.random()*.4});
+    const C=[];for(let i=2;i<r.s.length-2;i++){const[a0,a1]=r.s[i-2],[b0,b1]=r.s[i],[c0,c1]=r.s[i+2],k=Math.abs(Math.atan2(c1-b1,c0-b0)-Math.atan2(b1-a1,b0-a0));C.push([Math.min(k,6.28-k),i])}
+    C.sort((p,q)=>q[0]-p[0]);const used=[];for(const[k,i]of C){if(k<.25||used.length>=2)break;if(used.some(j=>Math.abs(r.cum[j]-r.cum[i])<3))continue;used.push(i);rapids.push({ri,u:r.cum[i]})}}
+  // flags on a few roofs
+  const BL=(blockVis||[]).filter(b=>!b.sign&&b.w>.8&&b.h>.8&&b.x>T.x0&&b.y>T.y0&&b.x+b.w<T.x1&&b.y+b.h<T.y1);for(let i=0;i<BL.length&&flagS.length<3;i++){const b=BL[(i*7+T.id)%BL.length];if(hsh(i,T.id+3)<.5&&!flagS.some(f=>f.b===b))flagS.push({b,x:b.x+b.w*.2,y:b.y+b.h*.25,c:['#ff4fa3','#2fd0ff','#ffb000','#f0ecff'][i%4]})}}
+function drawAmbient(d,now){if(!T||!S?.L)return;const dt=Math.min(.1,Math.max(0,now-(ambLast||now)));ambLast=now;windStep(now);if(ambKey!==Ow+'x'+Oh+'|'+T.id)ambInit();
+  const night=1-dawn*.5,W0=windV[0],W1=windV[1];
+  // trees: crowns lean and spring back with the gusts
+  for(const tr of treeS){const[x,y]=toO(tr.x,tr.y),sw=Math.sin(now*1.7+tr.ph)*windS*1.4+W0*1.2,sy=Math.cos(now*1.3+tr.ph)*windS*.6;d.globalAlpha=.5*night;d.fillStyle='#4f8a4a';d.fillRect(Math.round(x+sw),Math.round(y-1+sy),2,1);d.fillStyle='#1d3320';d.fillRect(Math.round(x-sw*.5),Math.round(y+1),2,1)}
+  // leaves in the parks and old streets, paper and wrappers downtown, blown along by the wind
+  const lf=LOOK.d==='old'||LOOK.d==='yard'||treeS.length>20,want=Math.round(Ow*Oh/14000*(.4+windS)*(LOOK.g==='sand'?.3:1));
+  while(gustP.length<want)gustP.push({x:Math.random()*Ow,y:Math.random()*Oh,ph:Math.random()*6,v:.7+Math.random()*.6,c:lf?['#c87a3a','#e0a040','#8a5a2a'][Math.random()*3|0]:['#d8d4e8','#a8a4b8','#e8e0c0'][Math.random()*3|0]});
+  if(gustP.length>want)gustP.length=want;
+  for(const q of gustP){q.ph+=dt*6;const sp=OPU*(.9+windS*1.6)*q.v*dt;q.x+=W0/Math.max(.2,windS)*sp+Math.sin(q.ph*.7)*.3;q.y+=W1/Math.max(.2,windS)*sp+Math.cos(q.ph)*.4;
+    if(q.x<-4)q.x=Ow+3;if(q.x>Ow+4)q.x=-3;if(q.y<-4)q.y=Oh+3;if(q.y>Oh+4)q.y=-3;d.globalAlpha=.75*night;d.fillStyle=q.c;const fl=(q.ph|0)%2;d.fillRect(Math.round(q.x),Math.round(q.y),fl?2:1,fl?1:2)}
+  // the river runs: pale flecks ride the current, white water churns at the bends
+  for(const f of flecks){const r=WORLD.rivers[f.ri];if(!r)continue;f.u+=f.v*dt*.9;if(f.u>r.len)f.u-=r.len;const[x,y,ux,uy]=riverAt(r,f.u),wx_=x-uy*f.o,wy_=y+ux*f.o,[a,b]=toO(wx_,wy_),[a2,b2]=toO(wx_+ux*.18,wy_+uy*.18);
+    const al=Math.min(1,Math.min(f.u,r.len-f.u)*2);d.globalAlpha=.3*al*night;d.strokeStyle='#c8e8ff';d.lineWidth=1;d.beginPath();d.moveTo(Math.round(a)+.5,Math.round(b)+.5);d.lineTo(Math.round(a2)+.5,Math.round(b2)+.5);d.stroke()}
+  for(const R of rapids){const r=WORLD.rivers[R.ri];for(let k=0;k<14;k++){const uu=R.u+((now*1.2+k*.37)%1.6)-.8,[x,y,ux,uy]=riverAt(r,uu),o=(hsh(k,R.u*10|0)-.5)*r.w*.85,[a,b]=toO(x-uy*o,y+ux*o);d.globalAlpha=(.25+.35*Math.abs(Math.sin(now*5+k)))*night;d.fillStyle='#f0f8ff';d.fillRect(Math.round(a),Math.round(b),2,1)}}
+  // a boat's wake: two white lines spreading out behind it
+  if(typeof boats!=='undefined')for(const o of boats){const r=WORLD.rivers[o.ri];if(!r||o.wait>.5)continue;const dd=dpos(o);let[x,y,ux,uy]=riverAt(r,dd);ux*=o.dir;uy*=o.dir;
+    for(let k=1;k<=10;k++){const bk=.35+k*.13,sp=k*.07;for(const sd of[-1,1]){const px_=x-ux*bk-uy*sd*sp,py_=y-uy*bk+ux*sd*sp;if(!inRiver(px_,py_))continue;const[a,b]=toO(px_,py_);d.globalAlpha=.45*(1-k/11)*night;d.fillStyle='#e8f4ff';d.fillRect(Math.round(a),Math.round(b),1,1)}}}
+  // red lights on the tallest roofs blink, slow and steady
+  for(const B of beacons){const on=((now+B.ph)%2)<.35,[x,y]=toO(B.x,B.y);if(!on)continue;d.globalAlpha=.9;d.fillStyle='#ff3040';d.fillRect(Math.round(x)-1,Math.round(y)-1,2,2);d.globalAlpha=.25;d.fillRect(Math.round(x)-3,Math.round(y)-3,6,6)}
+  // fans turning in the rooftop units
+  for(const F of fans){const[x,y]=toO(F.x,F.y),k=(now*8|0)%2,X=Math.round(x),Y=Math.round(y);d.globalAlpha=.8;d.fillStyle='#2a2438';d.fillRect(X-1,Y-1,3,3);d.fillStyle='#a8a4c0';if(k)d.fillRect(X-1,Y,3,1);else d.fillRect(X,Y-1,1,3)}
+  // flags: a pole and a cloth that ripples out downwind
+  for(const F of flagS){const[x,y]=toO(F.x,F.y),X=Math.round(x),Y=Math.round(y),dir=W0>=0?1:-1;d.globalAlpha=1;d.fillStyle='#d8d4e8';d.fillRect(X,Y-7,1,8);d.fillStyle=F.c;
+    for(let i=1;i<=5;i++){const wv=Math.round(Math.sin(now*(5+windS*4)-i*.9)*Math.min(1,windS*1.5));d.fillRect(X+dir*i,Y-7+wv+Math.round((1-Math.min(1,windS*1.4))*i*.5),1,3)}}
+  // steam out of the manholes: on cold nights and downtown
+  if(LOOK.g==='snow'||S.L.winter||LOOK.d==='down'){if(holeVer!==netVer){holeVer=netVer;holeSteam=[];for(const e of edges){if(e.f||e.stub||e.len<2.5||e.mway)continue;for(let u=1.2;u<e.len-1;u+=2.6)if(hsh(Math.round(e.len*10)+Math.round(u*7),e.a.i)<.45){const[x,y,ux,uy]=at(e,e.a,u);holeSteam.push({x:x-uy*.1,y:y+ux*.1})}}}
+    for(const H of holeSteam){const[ox,oy]=toO(H.x,H.y);d.fillStyle='#2a2438';d.globalAlpha=.8;d.fillRect(Math.round(ox)-1,Math.round(oy)-1,3,2);d.fillStyle='#c8cce0';
+      for(let k=0;k<3;k++){const u=((now*.8+k/3+(H.x*3.1+H.y*1.7))%1),r=(.08+u*.3)*OPU,x=ox+u*OPU*.6*W0,y=oy-u*OPU*.5+u*OPU*.4*W1;d.globalAlpha=.28*(1-u)*Math.min(1,u*5)*night;
+        for(let yy=-r;yy<=r;yy+=1)for(let xx=-r;xx<=r;xx+=1)if(xx*xx+yy*yy<=r*r)d.fillRect(Math.round(x+xx),Math.round(y+yy),1,1)}}}
+  d.globalAlpha=1}
 // fog banks drift in off the water, snow falls slow and sideways, smokestacks and steam vents breathe
 let fogC=null,fogKey='',snow=[],snowK=1;
 function drawWeather(d,now,wx){
   // smoke, chimney smoke and steam rise from the rooftops in every neighborhood that has them
   for(const p of puffs){const[ox,oy]=toO(p.x,p.y),sm=p.k==='smoke',st=p.k==='steam',n=sm?7:4,life=sm?4.5:2.6;
     d.fillStyle=sm?'#5e5a66':st?'#c8cce0':'#6a6070';
-    for(let k=0;k<n;k++){const u=((now+k*life/n+(p.x*7.3+p.y*3.1))%life)/life,r=(sm?.16+u*.7:.1+u*.36)*OPU,x=ox+u*OPU*(sm?1.1:.4)+Math.sin(now*1.3+k)*OPU*.05,y=oy-u*OPU*(sm?.9:.7);
+    for(let k=0;k<n;k++){const u=((now+k*life/n+(p.x*7.3+p.y*3.1))%life)/life,r=(sm?.16+u*.7:.1+u*.36)*OPU,dr=u*OPU*(sm?1.5:.6),x=ox+dr*windV[0]+Math.sin(now*1.3+k)*OPU*.05,y=oy-u*OPU*(sm?.9:.7)*(1-.5*Math.abs(windV[0]))+dr*windV[1];
       d.globalAlpha=(sm?.5:st?.3:.35)*(1-u)*Math.min(1,u*6)*(1-dawn*.6);
       d.globalAlpha*=.55;for(let yy=-r;yy<=r;yy+=1)for(let xx=-r;xx<=r;xx+=1)if(xx*xx+yy*yy<=r*r)d.fillRect(Math.round(x+xx),Math.round(y+yy),1,1)}}
   d.globalAlpha=1;
@@ -3140,7 +3183,7 @@ function buildLayers(){
   const roofM=M(c=>{for(const b of blockVis)c.fillRect(b.x,b.y,b.w,b.h)});
   for(let i=0;i<N;i++)if(roofM[i]){const x=i%W,y=i/W|0;const L_=x>0&&roofM[i-1],U=y>0&&roofM[i-W],R_=x<W-1&&roofM[i+1],D_=y<H-1&&roofM[i+W];MAT[i]=M_ROOF;const L2=x>1&&roofM[i-2],U2=y>1&&roofM[i-2*W];LVL[i]=(!L_||!U)?3:(!R_||!D_)?1:(!L2||!U2)?1:2}
   {const sh=Math.max(2,Math.round(PPU*.14));for(let i=0;i<N;i++)if(roofM[i])for(let k=1;k<=sh;k++){const j=i+k*W+k;if(j<N&&!roofM[j]&&MAT[j]===M_GROUND)LVL[j]=0}}
-  puffs=[];
+  puffs=[];beacons=[];fans=[];
   for(const b of blockVis){
     const[fx,fy]=toF(b.x,b.y),fw=b.w*PPU,fh=b.h*PPU,n=1+(b.s*3|0);
     if(b.site!=null&&b.site<3){drawSite(b,fx,fy,fw,fh);continue}
@@ -4076,7 +4119,7 @@ function draw(){
   d.fillStyle='#4a5a90';d.globalAlpha=.55;
   for(const r of rain){r[0]-=1.5*r[2];r[1]+=4.5*r[2];if(r[1]>Oh){r[1]=-6;r[0]=Math.random()*(Ow+20)}if(r[0]<0)r[0]+=Ow;const x=Math.round(r[0]),y=Math.round(r[1]);for(let q=0;q<4;q++)d.fillRect(x+(q>>1),y-q*2,1,2)}
   d.globalAlpha=1;
-  drawWeather(d,now,wx);
+  drawWeather(d,now,wx);drawAmbient(d,now);
   drawCityLife(d,lifeNow(now));
   // the ferry's ramps get the same dotted ring until a road reaches them
   if(FERRY&&(state==='build'||state==='run'))for(const n of[FERRY.e.a,FERRY.e.b])if(n.adj.length<2){const[cx,cy]=toO(n.x,n.y),R0=.42*OPU+3;d.fillStyle='#9ff5ff';
@@ -4101,6 +4144,7 @@ function draw(){
       d.globalAlpha=1}}
   d.drawImage(topL,0,0);replayOSD(d,now);
   // now and then one sign's tube sputters: a letter drops out for a moment, then catches again
+  signList.forEach((sg,k)=>{const p2=23+k*4.7,c2=Math.floor((now+k*3.3)/p2),u2=(now+k*3.3)-c2*p2;if(sg.dim&&u2<.5&&h3(c2,k+11)<.4&&[1,0,1,0,0,1,0,1][Math.floor(u2*16)]===0){d.fillStyle=P.ink;d.fillRect(sg.x-1,sg.y-1,sg.w+1,7);tiny(d,sg.word,sg.x,sg.y,sg.dim)}});
   signList.forEach((sg,k)=>{sg.off=-1;const per=17+k*6.3,c=Math.floor((now+k*5.1)/per),u=(now+k*5.1)-c*per;
     if(u<1.1&&h3(c,k+3)<.6){const pat=[1,0,1,1,0,1,0,0,1,0,1].map(Boolean)[Math.floor(u*10)];if(!pat)return;
       const j=Math.floor(h3(c+7,k)*sg.word.length);if(sg.word[j]===' ')return;sg.off=j;d.fillStyle=P.ink;d.fillRect(sg.x+j*4-1,sg.y-1,5,7);tiny(d,sg.word[j],sg.x+j*4,sg.y,sg.dim)}});
@@ -4285,7 +4329,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='202';
+const BUILD='203';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
