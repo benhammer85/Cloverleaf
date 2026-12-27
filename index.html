@@ -1719,7 +1719,11 @@ function buildOverpass(flat,sA,sB,A,B){
   for(const q of M){q[0]=q[0]<.8?0:q[0];q[1]=q[1]>len-.8?len:q[1]}
   const segs=[];let s=0;
   for(const[s0,s1]of M){if(s0>s+.05)segs.push({s0:s,s1:s0,f:0,z:0});
-    const P_=segPts(s0,s1);let z=Math.max(1,Math.min(bz,S.fly||1));while(z<=3&&crossings(P_,analyze(P_,0),e=>e.f===1&&(e.z||1)===z).length)z++;
+    const P_=segPts(s0,s1);
+    // a deck drawn along one that is already there is the same overpass, not a new one on top: say so, every time
+    {const A_=analyze(P_,0);let on=0,n=0;for(let d=0;d<=A_.len;d+=.2){const j=A_.cum.findIndex(c=>c>=d),k=Math.max(0,j-1),u=(d-A_.cum[k])/((A_.cum[k+1]-A_.cum[k])||1),x=P_[2*k]+((P_[2*k+2]??P_[2*k])-P_[2*k])*u,y=P_[2*k+1]+((P_[2*k+3]??P_[2*k+1])-P_[2*k+1])*u;n++;if(nearestOnEdges(x,y,.35,false,e=>e.f===1))on++}
+     if(n&&on/n>.5){toast('Already an overpass here');return}}
+    let z=Math.max(1,Math.min(bz,S.fly||1));while(z<=3&&crossings(P_,analyze(P_,0),e=>e.f===1&&(e.z||1)===z).length)z++;
     if(z>Math.max(1,S.fly)){toast(S.fly>1?`Needs level ${z}. Max here: ${S.fly}`:'One level only here');return}
     segs.push({s0,s1,f:1,z});s=s1}
   if(s<len-.05)segs.push({s0:s,s1:len,f:0,z:0});
@@ -2469,6 +2473,8 @@ function ambPix(ph){const key='amb'+ph;let sp=spriteCache.get(key);if(sp)return 
     if((v===1||v===W-2)&&u>=2&&u<=8&&u!==4&&u!==5&&u!==6&&u!==7)cc='#ff4050';
     x.fillStyle=cc;x.fillRect(u,v,1,1)}
   spriteCache.set(key,sp=c);return sp}
+// enough cars are already driving to finish the job: a line still waiting at an exit can't cost it
+function onRoad(){let n=0;for(const e of edges)for(const[ln]of lanesOf(e))n+=ln.length;return n}
 function failEmg(){fail(null,'An ambulance got stuck in the backup.')}
 
 // a weave: traffic joins at one end of a short stretch and splits at the other, so everyone swaps lanes in a hurry
@@ -2640,7 +2646,7 @@ function update(dt){
     }
     if(en.q.length>3)en.pat-=dt/(S.L.surge?.gates.includes(en.i)?16:5);else en.pat=Math.min(1,en.pat+dt/30);
     if(en.q.length>3&&en.pat<.8&&state==='run'&&Math.random()<dt*1.5)sfx.honk();
-    if(en.pat<=0&&state==='run'){fail(en);return}
+    if(en.pat<=0&&state==='run'){if(!S.L.endless&&delivered+onRoad()>=S.goal){en.pat=.05}else{fail(en);return}}
   }
   washStep(dt);
   frame++;QS.wqN=0;
@@ -2723,7 +2729,7 @@ function enter(id){failSpot=null;
   T=TILES[id];[T.x0,T.y0,T.x1,T.y1]=T.fr;T.vk='';if(T.endless){edges=new Set();const sd=T.daily?today():(Math.random()*1e9)|0;T.L=genEndless(sd);T.L.rand=T.daily?rng(sd^0x5bd1e995):Math.random}else if(T.L)setTerrain(T.L);setLook(T);S=tileSetup(T);
   const rec=T.endless?{net:null}:tileRec(id);if(!T.endless)store.cur=id;nextPair=45;pending=null;ease=0;
   deser(rec.net);oldBuild();buildEnds();mwayBuild();clearTraffic();
-  trips=[];lost=0;lostToast=0;follow=null;
+  trips=[];lost=0;lostToast=0;follow=null;following=false;tapF=false;$('follow').setAttribute('aria-pressed',false);msg=null;
   keepGoing=false;t=0;delivered=0;state='build';paused=true;hist=[];fx=[];dirty=1;treesDirty=1;dawn=0;dawnOn=false;bonus=0;bonusN=0;
   document.querySelector('[data-tool=fly]').hidden=true;trayClose();if(!S.fly&&tool==='fly')setTool('road');bz=Math.min(bz,Math.max(1,S.fly||1));bridgeLabel();
   document.querySelector('[data-tool=tun]').hidden=true;if(!S.tun&&tool==='tun')setTool('road');if((!S.L.gravel&&tool==='grav')||(!wideOK()&&tool==='wide')||(tool==='light'&&!levels().includes(-4)))setTool('road');else setTool(tool);
@@ -2790,7 +2796,7 @@ function fail(en,why0,now_){
   const lit=nodes.some(isCross),dbj=bridges.length&&S.L.boats?.mode==='auto',rlj=xings.length>0;
   failSpot=failSpot||jamSpot();
   const why=why0||(S.L.market&&mktShut?'Roadwork closed the only way.':FERRY&&!lit&&FERRY.e.A.length+FERRY.e.B.length>=4?'The ferry fell behind.':rlj&&!lit?'Trains held the gates.':dbj&&!lit?'The drawbridge kept rising.':'');
-  $('endp').textContent=`${delivered} of ${S.goal} made it. ${why}`;
+  $('endp').textContent=keepGoing?`Jammed after ${delivered} trips. The job still counts.`:`${delivered} of ${S.goal} made it. ${why}`;if(keepGoing)setHead('Jammed','#ffb43c');
   /* the card moves out of the way of the jam: to the top if the jam is low on screen */
   {const E_=$('end');E_.classList.add('strip');let low=true;if(failSpot){const[,sy]=toS(failSpot.x,failSpot.y);low=sy>cv.clientHeight*.5}const side=innerHeight<500&&innerWidth>innerHeight*1.3;E_.classList.toggle('side',side);if(side){let lft=false;if(failSpot){const[sx]=toS(failSpot.x,failSpot.y);lft=sx>cv.clientWidth*.5}E_.classList.toggle('left',lft)}E_.classList.toggle('top',!side&&!!failSpot&&low);E_.style.paddingTop=E_.classList.contains('top')?Math.round(document.querySelector('header').getBoundingClientRect().bottom+6)+'px':''}
   for(let h_=0;h_<4;h_++)setTimeout(()=>sfx.honk?.(),h_*110);
@@ -4413,7 +4419,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='209';
+const BUILD='210';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -4506,7 +4512,7 @@ function renderAtlas(){
 // exits join straight across. Finish everything and the sun comes up.
 const CITY={off:-1,anim:null,lay:null,st:null,gl:null,x:0,y:0,z:1,raf:0,cars:[],ptr:new Map(),mv:0,hov:-1,sel:-1};
 const CG=3,RG=6,CPU=5;
-const CROWS=[{L:[0,1,2],R:[3,4,5]},{L:[9],R:[6,7,8]},{L:[10,11],C:12},{L:[14,15],C:13,R:[16]},{L:[17,18,19],R:[20,21,22]},{L:[26],R:[23,24,25]},{L:[28],C:27,R:[29]}];
+const CROWS=[{L:[0,1,2],R:[3,4,5]},{L:[9],R:[6,7,8]},{L:[11,12],C:10},{L:[16],C:13,R:[17]},{L:[18],C:14,R:[19]},{L:[20,21],C:15,R:[22]},{L:[23,24],R:[25,26]},{L:[27],C:28,R:[30]},{L:[31],C:29}];
 function cityRiv(L){const f=L.frame||[0,0,TW,TH],w=f[2]-f[0],h=f[3]-f[1];
   return(L.rivers||[]).map((r0,ri)=>{const r=meander(L,r0,ri),P=catmull(r.p,12),inF=([x,y])=>x>=f[0]&&x<=f[2]&&y>=f[1]&&y<=f[3];
     const a=P.findIndex(inF),b=P.length-1-[...P].reverse().findIndex(inF);if(a<0)return null;
@@ -4518,10 +4524,14 @@ function cityLayout(){
   const gl=i=>levelGates(LEVELS[i]).filter(g=>!g.door&&(g.ox||g.oy)).map(g=>{const d=dim(i);return{lx:g.bx-d.fx,ly:g.by-d.fy,ox:g.ox,oy:g.oy}});
   const D=[],rows=[];
   // across: river line at x=0 for now
-  for(const row of CROWS){const ms=[];let h=0;
+  // a job only sits on the river if its river runs top to bottom through it; any job left out of the rows joins the last one
+  const vRiv=i=>{const r=cityRiv(LEVELS[i])[0];return r&&'NS'.includes(r.A.s)&&'NS'.includes(r.B.s)&&r.A.s!==r.B.s?r:null};
+  const RWS=CROWS.map(r=>r.C!=null&&!vRiv(r.C)?{L:r.L,R:[r.C,...(r.R||[])]}:r),seen=new Set(RWS.flatMap(r=>[...r.L,...(r.R||[]),...(r.C!=null?[r.C]:[])]));
+  for(let i=0;i<LEVELS.length;i++)if(!seen.has(i)&&!LEVELS[i].endless){const r=RWS[RWS.length-1];r.R=[...(r.R||[]),i]}
+  for(const row of RWS){const ms=[];let h=0;
     const put=(i,x)=>{const d=dim(i);h=Math.max(h,d.h);const m={i,x,...d,g:gl(i)};ms.push(m);return m};
     let lEdge=-RG/2,rEdge=RG/2,cM=null;
-    if(row.C!=null){const rv=cityRiv(LEVELS[row.C])[0],rx=(rv.A.x+rv.B.x)/2;cM=put(row.C,-rx);cM.riv=rv;lEdge=cM.x-CG;rEdge=cM.x+cM.w+CG}
+    if(row.C!=null){const rv=vRiv(row.C),rx=(rv.A.x+rv.B.x)/2;cM=put(row.C,-rx);cM.riv=rv;lEdge=cM.x-CG;rEdge=cM.x+cM.w+CG}
     const left=[];for(const i of[...row.L].reverse()){const d=dim(i),m=put(i,lEdge-d.w);left.unshift(m);lEdge=m.x-CG}
     const right=[];for(const i of row.R||[]){const m=put(i,rEdge);right.push(m);rEdge=m.x+m.w+CG}
     for(const m of left)m.side='L';for(const m of right)m.side='R';if(cM)cM.side='C';
@@ -4901,7 +4911,7 @@ function start(){cbLabel();
   requestAnimationFrame(loop);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start();
-window.__game={levels:()=>LEVELS,dbg2:()=>({ft:XT.ft.map(f=>[+f.x.toFixed(2),+f.y.toFixed(2),f.q.length]),plant:XT.plant&&[XT.plant.x,XT.plant.y],sh:XT.sh.slice(0,2).map(m=>[+m.x.toFixed(2),+m.y.toFixed(2),+m.tx.toFixed(2),+m.ty.toFixed(2),!!m.stop]),shT:XT.shT,vans:vans.map(o=>[+o.door[0].toFixed(2),+o.door[1].toFixed(2)]),tx:[...edges].flatMap(e=>(e.tx||[]).map(q=>[+q.kx.toFixed(2),+q.ky.toFixed(2)])),msg:msg&&msg.m,tips:store.tips,tid:T?.id,st:state,tt:t,hs:holeSteam.slice(0,3).map(h=>[+h.x.toFixed(2),+h.y.toFixed(2)]),fans:fans.slice(0,3).map(h=>[+h.x.toFixed(2),+h.y.toFixed(2)]),beac:beacons.length,bs:[...edges].filter(e=>e.bus?.length).flatMap(e=>e.bus.map(q=>[+at(e,q.from,q.d)[0].toFixed(1),+at(e,q.from,q.d)[1].toFixed(1),q.n])),shop:(typeof LIFE!=="undefined"?LIFE:[]).filter(A=>A.k==="shop").map(A=>[+A.dx.toFixed(1),+A.dy.toFixed(1),A.st]),xw:nodes.filter(n=>n.xw).map(n=>[...n.xw.values()].map(X=>[X.ax,X.w.join("+"),X.p.length])),cw:[...edges].filter(e=>!e.stub&&e.f!==2).flatMap(e=>[...e.A,...e.B]).filter(c=>c.wx!=null&&!c.van).slice(0,3).map(c=>[+c.wx.toFixed(2),+c.wy.toFixed(2)]),edges:[...edges].filter(e=>!e.stub).map(e=>({mid:at(e,e.a,e.len/2).slice(0,2).map(v=>+v.toFixed(2)),ow:e.ow,owK:e.owK,owQ:e.owQ,wide:!!e.wide,f:e.f,len:+e.len.toFixed(2),ok:owOK(e),cars:e.A.length+e.B.length})),cross:nodes.filter(n=>lightOK(n)).map(n=>[+n.x.toFixed(2),+n.y.toFixed(2)]),lights:nodes.filter(n=>n.usig).length,sig:nodes.filter(n=>n.sig).length,spent,follow:follow?[follow.src,follow.dest]:null,tool}),qs:()=>{const g=star3();return g?{tun:fComps(2),pier:piersUsed(),wet:wetLen(),cx:nodes.filter(n=>n.cx).length,lab:g.lab,ok:!!g.ok(),val:g.val(),w:QS.w,ev:QS.ev,boat:QS.boat,fs:QS.fs,fl:QS.fl,gq:QS.gq,wq:QS.wq,bur:QS.bur,snC:QS.snC,ind:QS.ind}:null},erase:(x,y)=>{pushHist();return eraseAt(x,y)},msg:()=>msg&&msg.m,city:()=>({z:CITY.z,max:CPU*7}),desire:o=>{desire=o;desireK=''},zoom:(d)=>setZoom(d,cw/2,chh/2),zoomAt:(d,x,y)=>{const[a,b]=toS(x,y);setZoom(d,a,b)},terr:(fresh)=>{if(fresh)terrainC=null;treesDirty=1;draw();let h=0;for(let i=0;i<MAT.length;i++)h=(h*31+MAT[i]*7+LVL[i])|0;return h},slow:()=>!!slowFail,setBz:z=>{bz=z},lifts:()=>({lifted:[...edges].filter(e=>e.f===1).length,flat:nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y])}),tuns:()=>[...edges].filter(e=>e.f===2).length,hist:()=>hist.length,setRing:(a,b)=>{TC=a;RINGR=b;ringSpeeds()},prs:()=>pairList.map(q=>[q.a,q.b,routeOK(q)]),veh:()=>{let b=0,h=0,st=0,tk=0;for(const e of edges){st+=e.bus?.length||0;for(const[ln]of lanesOf(e))for(const c of ln){if(c.bus)b++;if(c.tall)h++;if(c.truck)tk++}}return{b,h,tk,st,bus:S.bus,trucks:S.trucks,t:Math.round(t),state,delivered}},over:()=>endlessOver(ends[0]),lvl:()=>S.L,idl:()=>{let s=0,w=0;for(const en of ends)for(const d of en.out||[]){const D=ends[d]?.m;if(!D||!en.n)continue;s+=(en.w||1)*Math.hypot(D.x-en.n.x,D.y-en.n.y)/(2.4*.98);w+=en.w||1}return w?s/w:0},tg:()=>S.L.target,run:()=>{state='run';paused=false;hud()},adv:k=>{t+=k},eid:()=>ENDLESS.id,why:()=>{const r={};const L=S.L,taken=(L.gates||[]).map(([s,a])=>[s,a]);for(let k=0;k<400;k++){const sd=SIDES[k%4],len=sd==='W'||sd==='E'?TH:TW,at=2.2+Math.random()*(len-4.4);let why='ok';if(taken.some(([s,a])=>s===sd&&Math.abs(a-at)<3.4))why='taken';else{const g=levelGates({gates:[[sd,at,0]]})[0];outer:for(let a=0;a<=STUB+1.4;a+=.3)for(let b=-1.3;b<=1.3;b+=.43){const x=g.bx+g.ux*a+g.rx*b,y=g.by+g.uy*a+g.ry*b;if(waterDist(x,y)<.7){why='water';break outer}if(inRail(x,y,.7)){why='rail';break outer}if(edges.size&&nearestOnEdges(x,y,.5)){why='road';break outer}}}r[why]=(r[why]||0)+1}return JSON.stringify(r)+' gates '+JSON.stringify(L.gates)},pp:()=>{try{return[JSON.stringify(pickPair(S.L,Math.random)),nextPair,t]}catch(e){return e.message}},tm:()=>Math.round(t*10)/10,ferry:()=>{const F=FERRY;if(!F)return null;const[x,y]=at(F.e,F.e.a,F.x);return{x,y,st:F.st,side:F.side,ride:F.ride.length,qa:F.e.A.length,qb:F.e.B.length,a:[F.e.a.x,F.e.a.y],b:[F.e.b.x,F.e.b.y]}},br:()=>[...bridges,...xings].map(b=>({x:b.x,y:b.y,st:b.st,boatNear:boats.some(o=>o.ri===b.ri&&rel(o,b)>-3.5&&rel(o,b)<0)})),crosses:()=>nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y]),tune:(R,g,bu)=>{S.R=R;S.goal=g;if(bu)S.budget=bu},idOf:n=>LEVELS.findIndex(L=>L.name===n),aud:()=>[ac&&ac.state,pad.length,pairList.map(q=>q.wasOk),sfxOn,radioOn,sweeps.length,fx.filter(f=>f.burst).length],dbg:()=>({mat:(()=>{const[a,b]=toF(12,7);const i=Math.round(b)*Fw+Math.round(a);return[MAT[i],LVL[i]]})(),isl:islands().map(p=>p.length),outs:ends.map(e=>e.out),adj:ends.map(e=>e.ia?[e.ia.adj.length,e.oa.adj.length]:e.n.adj.length),E:[...edges].map(e=>[nodes.indexOf(e.a),nodes.indexOf(e.b),e.ow,e.f,Math.round(e.cost)])}),get state(){return{delivered,spent:Math.round(spent),state,t:Math.round(t),edges:edges.size,nodes:nodes.length,tile:T?.id,eff:netEff(),ends:ends.map(e=>e.ia?[e.kind,r2(e.ia.x),r2(e.ia.y),r2(e.oa.x),r2(e.oa.y)]:[e.kind,r2(e.x),r2(e.y)]),rot}},togglePlay,toS:(x,y)=>{const r=cv.getBoundingClientRect();const[a,b]=toS(x,y);return[a+r.left,b+r.top]},setTool,enter,win:()=>win(),menu,setOw:v=>{ow=v;hud()},get left(){return budgetLeft()}};
+window.__game={levels:()=>LEVELS,dbg2:()=>({mem:{puffs:puffs.length,fx:fx.length,tape:runTape.length,trips:trips.length,spr:spriteCache.size,disc:discC.size,life:LIFE.length,sh:XT.sh.length,honks:honks.length,heap:performance.memory?Math.round(performance.memory.usedJSHeapSize/1e6):-1,cars:onRoad(),st:state},ft:XT.ft.map(f=>[+f.x.toFixed(2),+f.y.toFixed(2),f.q.length]),plant:XT.plant&&[XT.plant.x,XT.plant.y],sh:XT.sh.slice(0,2).map(m=>[+m.x.toFixed(2),+m.y.toFixed(2),+m.tx.toFixed(2),+m.ty.toFixed(2),!!m.stop]),shT:XT.shT,vans:vans.map(o=>[+o.door[0].toFixed(2),+o.door[1].toFixed(2)]),tx:[...edges].flatMap(e=>(e.tx||[]).map(q=>[+q.kx.toFixed(2),+q.ky.toFixed(2)])),msg:msg&&msg.m,tips:store.tips,tid:T?.id,st:state,tt:t,hs:holeSteam.slice(0,3).map(h=>[+h.x.toFixed(2),+h.y.toFixed(2)]),fans:fans.slice(0,3).map(h=>[+h.x.toFixed(2),+h.y.toFixed(2)]),beac:beacons.length,bs:[...edges].filter(e=>e.bus?.length).flatMap(e=>e.bus.map(q=>[+at(e,q.from,q.d)[0].toFixed(1),+at(e,q.from,q.d)[1].toFixed(1),q.n])),shop:(typeof LIFE!=="undefined"?LIFE:[]).filter(A=>A.k==="shop").map(A=>[+A.dx.toFixed(1),+A.dy.toFixed(1),A.st]),xw:nodes.filter(n=>n.xw).map(n=>[...n.xw.values()].map(X=>[X.ax,X.w.join("+"),X.p.length])),cw:[...edges].filter(e=>!e.stub&&e.f!==2).flatMap(e=>[...e.A,...e.B]).filter(c=>c.wx!=null&&!c.van).slice(0,3).map(c=>[+c.wx.toFixed(2),+c.wy.toFixed(2)]),edges:[...edges].filter(e=>!e.stub).map(e=>({mid:at(e,e.a,e.len/2).slice(0,2).map(v=>+v.toFixed(2)),ow:e.ow,owK:e.owK,owQ:e.owQ,wide:!!e.wide,f:e.f,len:+e.len.toFixed(2),ok:owOK(e),cars:e.A.length+e.B.length})),cross:nodes.filter(n=>lightOK(n)).map(n=>[+n.x.toFixed(2),+n.y.toFixed(2)]),lights:nodes.filter(n=>n.usig).length,sig:nodes.filter(n=>n.sig).length,spent,follow:follow?[follow.src,follow.dest]:null,tool}),qs:()=>{const g=star3();return g?{tun:fComps(2),pier:piersUsed(),wet:wetLen(),cx:nodes.filter(n=>n.cx).length,lab:g.lab,ok:!!g.ok(),val:g.val(),w:QS.w,ev:QS.ev,boat:QS.boat,fs:QS.fs,fl:QS.fl,gq:QS.gq,wq:QS.wq,bur:QS.bur,snC:QS.snC,ind:QS.ind}:null},erase:(x,y)=>{pushHist();return eraseAt(x,y)},msg:()=>msg&&msg.m,city:()=>({z:CITY.z,max:CPU*7}),desire:o=>{desire=o;desireK=''},zoom:(d)=>setZoom(d,cw/2,chh/2),zoomAt:(d,x,y)=>{const[a,b]=toS(x,y);setZoom(d,a,b)},terr:(fresh)=>{if(fresh)terrainC=null;treesDirty=1;draw();let h=0;for(let i=0;i<MAT.length;i++)h=(h*31+MAT[i]*7+LVL[i])|0;return h},slow:()=>!!slowFail,setBz:z=>{bz=z},lifts:()=>({lifted:[...edges].filter(e=>e.f===1).length,flat:nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y])}),tuns:()=>[...edges].filter(e=>e.f===2).length,hist:()=>hist.length,setRing:(a,b)=>{TC=a;RINGR=b;ringSpeeds()},prs:()=>pairList.map(q=>[q.a,q.b,routeOK(q)]),veh:()=>{let b=0,h=0,st=0,tk=0;for(const e of edges){st+=e.bus?.length||0;for(const[ln]of lanesOf(e))for(const c of ln){if(c.bus)b++;if(c.tall)h++;if(c.truck)tk++}}return{b,h,tk,st,bus:S.bus,trucks:S.trucks,t:Math.round(t),state,delivered}},over:()=>endlessOver(ends[0]),lvl:()=>S.L,idl:()=>{let s=0,w=0;for(const en of ends)for(const d of en.out||[]){const D=ends[d]?.m;if(!D||!en.n)continue;s+=(en.w||1)*Math.hypot(D.x-en.n.x,D.y-en.n.y)/(2.4*.98);w+=en.w||1}return w?s/w:0},tg:()=>S.L.target,run:()=>{state='run';paused=false;hud()},adv:k=>{t+=k},eid:()=>ENDLESS.id,why:()=>{const r={};const L=S.L,taken=(L.gates||[]).map(([s,a])=>[s,a]);for(let k=0;k<400;k++){const sd=SIDES[k%4],len=sd==='W'||sd==='E'?TH:TW,at=2.2+Math.random()*(len-4.4);let why='ok';if(taken.some(([s,a])=>s===sd&&Math.abs(a-at)<3.4))why='taken';else{const g=levelGates({gates:[[sd,at,0]]})[0];outer:for(let a=0;a<=STUB+1.4;a+=.3)for(let b=-1.3;b<=1.3;b+=.43){const x=g.bx+g.ux*a+g.rx*b,y=g.by+g.uy*a+g.ry*b;if(waterDist(x,y)<.7){why='water';break outer}if(inRail(x,y,.7)){why='rail';break outer}if(edges.size&&nearestOnEdges(x,y,.5)){why='road';break outer}}}r[why]=(r[why]||0)+1}return JSON.stringify(r)+' gates '+JSON.stringify(L.gates)},pp:()=>{try{return[JSON.stringify(pickPair(S.L,Math.random)),nextPair,t]}catch(e){return e.message}},tm:()=>Math.round(t*10)/10,ferry:()=>{const F=FERRY;if(!F)return null;const[x,y]=at(F.e,F.e.a,F.x);return{x,y,st:F.st,side:F.side,ride:F.ride.length,qa:F.e.A.length,qb:F.e.B.length,a:[F.e.a.x,F.e.a.y],b:[F.e.b.x,F.e.b.y]}},br:()=>[...bridges,...xings].map(b=>({x:b.x,y:b.y,st:b.st,boatNear:boats.some(o=>o.ri===b.ri&&rel(o,b)>-3.5&&rel(o,b)<0)})),crosses:()=>nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y]),tune:(R,g,bu)=>{S.R=R;S.goal=g;if(bu)S.budget=bu},idOf:n=>LEVELS.findIndex(L=>L.name===n),aud:()=>[ac&&ac.state,pad.length,pairList.map(q=>q.wasOk),sfxOn,radioOn,sweeps.length,fx.filter(f=>f.burst).length],dbg:()=>({mat:(()=>{const[a,b]=toF(12,7);const i=Math.round(b)*Fw+Math.round(a);return[MAT[i],LVL[i]]})(),isl:islands().map(p=>p.length),outs:ends.map(e=>e.out),adj:ends.map(e=>e.ia?[e.ia.adj.length,e.oa.adj.length]:e.n.adj.length),E:[...edges].map(e=>[nodes.indexOf(e.a),nodes.indexOf(e.b),e.ow,e.f,Math.round(e.cost)])}),get state(){return{delivered,spent:Math.round(spent),state,t:Math.round(t),edges:edges.size,nodes:nodes.length,tile:T?.id,eff:netEff(),ends:ends.map(e=>e.ia?[e.kind,r2(e.ia.x),r2(e.ia.y),r2(e.oa.x),r2(e.oa.y)]:[e.kind,r2(e.x),r2(e.y)]),rot}},togglePlay,toS:(x,y)=>{const r=cv.getBoundingClientRect();const[a,b]=toS(x,y);return[a+r.left,b+r.top]},setTool,enter,win:()=>win(),menu,setOw:v=>{ow=v;hud()},get left(){return budgetLeft()}};
 }
 </script>
 </body>
