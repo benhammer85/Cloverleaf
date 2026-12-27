@@ -149,7 +149,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 #endp .post{display:block;width:100%;image-rendering:pixelated;margin:0 0 10px;box-shadow:0 0 0 2px #000}
 .scores{display:grid;gap:4px;margin:2px 0 8px}
 .score{display:grid;grid-template-columns:104px auto 1fr 20px;align-items:baseline;gap:10px;padding:2px 10px;background:#110f17;color:var(--dim)}
-.score b{font-weight:400;color:var(--bone)}.score i{font-style:normal;color:#2f2b38;text-align:right}.score.ok i{color:var(--accent)}.score.was i{color:#8a6a1e}.scores .gold{margin:8px 0 0;color:#ffe27a;font-size:.92em;text-align:center}
+.score b{font-weight:400;color:var(--bone)}.score i{font-style:normal;color:#2f2b38;text-align:right}.score.ok i{color:var(--accent)}.score.was i{color:#8a6a1e}.scores .gold{margin:8px 0 0;color:var(--dim);font-size:.92em;text-align:center}
 .score .nb{color:var(--accent)}
 .score small{font-size:inherit;color:var(--dim)}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -888,7 +888,7 @@ function roadStep(dt){const W_=LOOK.wx;wxK=S.L?.snow&&snowing?.85:S.L?.winter||W
   // a delivery van pulls up at the curb outside a shop and unloads. Only for looks: it stays out of the lane
   if(vanLv(L)){vanT-=dt;if(vanT<=0&&vans.length<2){vanT=16+Math.random()*8;const C=[...edges].filter(e=>!e.f&&!e.stub&&!e.ring&&!e.old&&!e.mway&&e.len>=2.6&&!e.hole);
       if(C.length){const C2=C.filter(e=>e.tx?.length),e=(C2.length&&Math.random()<.7?C2:C)[Math.random()*(C2.length&&Math.random()<.7?C2:C).length|0],LS=lanesOf(e),[ln,fr,sdv]=LS[Math.random()*LS.length|0];let p=e.len*(.35+Math.random()*.3);if(e.tx?.length){const a=fr===e.a?e.tx[0].d:e.len-e.tx[0].d;p=Math.max(.8,Math.min(e.len-.8,a+.5))}
-        if(!vans.some(o=>o.e===e)){vans.push({v:{pos:p},e,fr,sd:sdv??1,t0:t,t1:t+6,door:vanDoor(e,fr,sdv??1,p)})}}}}
+        if(!vans.some(o=>o.e===e)){vans.push({v:{pos:p},e,fr,sd:sdv??1,t0:t,t1:t+6})}}}}
   for(const o of vans)if(t>o.t1||!edges.has(o.e))o.done=1;vans=vans.filter(o=>!o.done);
   // the school bus and the ice cream truck join the traffic now and then
   const spawnX=(o)=>{const E_=ends.filter(en=>en.out.length&&!en.gt?.door);if(!E_.length)return;const en=E_[Math.random()*E_.length|0],c=mkCar(en);Object.assign(c,{truck:false,tall:false,moto:false,bus:false,taxi:0,bold:0,phone:0},o(c));en.q.push(c)};
@@ -985,18 +985,13 @@ function drawBusStops(){let any=0;for(const e of edges)if(e.bus?.length){any=1;b
     if(state!=='build')for(let j=0;j<(q.n||0);j++){const al=(j%2?1:-1)*(.36+(j>>1)*.2),lo=o+sd*(.12+(j===4?.16:0)),px_=x+ux*al-uy*lo,py_=y+uy*al+ux*lo;pedMan(px_,py_,PEDC[(j*3+Math.round(q.d*7))%7],PEDS[(j+Math.round(q.d*3))%4],0)}}}
 
 
-// street extras, only for looks: a delivery crew unloading, the shift change at the plant, food trucks and their lines,
-// and fares waving down taxis. The one thing traffic feels: shift workers swell the nearest bus stop
-let XT={fare:new Map(),ft:[],sh:[],shT:30,plant:null,init:0};
+// street extras, only for looks: delivery vans at the curb, food trucks and their lines, and fares waving down taxis
+let XT={fare:new Map(),ft:[],init:0};
 const fareK=q=>Math.round(q.bx*10)+','+Math.round(q.by*10);
-function xtReset(){XT={fare:new Map(),ft:[],sh:[],shT:10+Math.random()*6,plant:null,init:0}}
+function xtReset(){XT={fare:new Map(),ft:[],init:0}}
 const curbPt=(e,from,d,sd,x0=.1)=>{const[x,y,ux,uy]=at(e,from,d),o=sd*(RW/2+(e.wide?.36:0)+x0);return[x-uy*o,y+ux*o,ux,uy]};
-function nearBlock(x,y,mx){let best=null,bd=mx;for(const b of blockVis||[]){const px=Math.max(b.x,Math.min(b.x+b.w,x)),py=Math.max(b.y,Math.min(b.y+b.h,y)),d=Math.hypot(px-x,py-y);if(d>.05&&d<bd){bd=d;best=[px,py,d]}}return best}
-function vanDoor(e,fr,sd,p){const[cx,cy]=curbPt(e,fr,p,sd,.12),nb=nearBlock(cx,cy,1.6);if(nb){const[px,py,d]=nb;return[px+(cx-px)/d*.16,py+(cy-py)/d*.16]}const[x,y,ux,uy]=at(e,fr,p);return[cx-uy*sd*.4,cy+ux*sd*.4]}
 const FOODLV=['Main Drag','Game Night'];
 function xtInit(){XT.init=1;const L=S.L,d=LOOK.d||'down';
-  // the plant: the biggest unlit building in an industrial part of town
-  if(['mill','yard','port'].includes(d)||L.name==='Night Shift'){const W=Fw/PPU,H=Fh/PPU;let bb=null;for(const b of blockVis||[]){const cx=b.x+b.w/2,cy=b.y+b.h/2;if(b.sign||b.w<.8||b.h<.8||cx<T.x0+1||cy<T.y0+1||cx>T.x0+W-1||cy>T.y0+H-1)continue;const c=nearCurb(cx,cy);if(!c||Math.hypot(c.x-cx,c.y-cy)>Math.max(b.w,b.h)/2+1.6)continue;if(!bb||b.w*b.h>bb.w*bb.h)bb=b}XT.plant=bb}
   // food trucks: pulled up at the curb on open ground, with room for a line behind the window
   if(FOODLV.includes(L.name)||L.endless&&d==='down'){const want=L.name==='Game Night'?2:1,C=[];
     for(const e of edges){if(e.f||e.stub||e.ring||e.len<2.2)continue;for(let a=.9;a<=e.len-.9;a+=.3)for(const sd of[-1,1]){const[cx,cy,ux,uy]=curbPt(e,e.a,a,sd,.3),nx=-uy*sd,ny=ux*sd;
@@ -1009,20 +1004,7 @@ function xtInit(){XT.init=1;const L=S.L,d=LOOK.d||'down';
     C.sort((p,q)=>p.sc-q.sc);for(const c of C){if(XT.ft.length>=want)break;if(XT.ft.some(f=>Math.hypot(f.x-c.x,f.y-c.y)<3.5))continue;
       XT.ft.push({...c,col:['#ff7a90','#70e0b8','#ffaa60'][XT.ft.length%3],q:[],arr:1+Math.random()*2,srv:4+Math.random()*2,gone:[]})}}}
 function busy(x,y){if(rushNow())return true;for(const e of edges)if(e.bus)for(const q of e.bus)if((q.n||0)>=5){const[bx,by]=at(e,q.from,q.d);if(Math.hypot(bx-x,by-y)<5)return true}return false}
-function nearStop(x,y,mx){let best=null,bd=mx;for(const e of edges)if(e.bus&&edges.has(e))for(const q of e.bus){const sd=lanesOf(e).find(l=>l[1]===q.from)?.[2]??1,[px,py]=curbPt(e,q.from,q.d,sd,.32),d=Math.hypot(px-x,py-y);if(d<bd){bd=d;best={q,x:px,y:py}}}return best}
-function nearCurb(x,y){let best=null,bd=9;for(const e of edges){if(e.f||e.stub)continue;for(let a=.3;a<e.len-.3;a+=.3)for(const sd of[-1,1]){const[px,py,ux,uy]=curbPt(e,e.a,a,sd,.22),d=Math.hypot(px-x,py-y);if(d<bd){bd=d;best={x:px,y:py,ux,uy}}}}return best}
 function xtStep(dt){if(state!=='run')return;if(!XT.init)xtInit();
-  // shift change: the plant whistle goes, a crew walks out together and heads for the bus or the curb
-  const P=XT.plant;if(P&&(XT.shT-=dt)<=0){XT.shT=40+Math.random()*16;const cx=P.x+P.w/2,cy=P.y+P.h/2,st=nearStop(cx,cy,7),tg=st||nearCurb(cx,cy);
-    if(tg){const px=Math.max(P.x,Math.min(P.x+P.w,tg.x)),py=Math.max(P.y,Math.min(P.y+P.h,tg.y)),dd=Math.hypot(tg.x-px,tg.y-py)||1,dx=px+(tg.x-px)/dd*.2,dy=py+(tg.y-py)/dd*.2,n=4+(Math.random()*4|0),
-      col={mill:'#ff8a3d',yard:'#ffd040',port:'#70c0ff'}[LOOK.d]||'#ff8a3d';
-      for(let k=0;k<n;k++){const j=(k-(n-1)/2)*.14;XT.sh.push({x:dx-(tg.y-py)/dd*j,y:dy+(tg.x-px)/dd*j,tx:tg.x+(Math.random()-.5)*.3,ty:tg.y+(Math.random()-.5)*.3,w:k*.45+Math.random()*.3,v:.42+Math.random()*.16,c:col,sk:PEDS[k%4],stop:st?.q||null,home:st?null:tg,st:0})}
-      sfx.whistle?.();}}
-  for(const m of XT.sh){if((m.w-=dt)>0)continue;const dx=m.tx-m.x,dy=m.ty-m.y,d=Math.hypot(dx,dy),s=m.v*dt;
-    if(d>s){m.x+=dx/d*s;m.y+=dy/d*s;m.mv=1;continue}m.x=m.tx;m.y=m.ty;
-    if(m.stop){m.stop.n=Math.min(9,(m.stop.n||0)+1);m.done=1}
-    else if(m.st===0){m.st=1;const sg=Math.random()<.5?1:-1;m.tx+=m.home.ux*sg*1.6;m.ty+=m.home.uy*sg*1.6;m.w=.3}else m.done=1}
-  XT.sh=XT.sh.filter(m=>!m.done);
   // food truck lines: people walk up, wait their turn, get served, wander off with their food
   for(const f of XT.ft){const hot=busy(f.x,f.y),cap=Math.min(f.slots.length,hot?6:3);
     if((f.arr-=dt)<=0&&f.q.length<cap){f.arr=(hot?1.2:3)+Math.random()*2.5;const k=f.q.length,[sx,sy]=f.slots[Math.min(k,f.slots.length-1)];f.q.push({x:sx-f.ux*1.1,y:sy-f.uy*1.1,c:PEDC[(Math.random()*7)|0],sk:PEDS[(Math.random()*4)|0]})}
@@ -1034,13 +1016,9 @@ function drawXtra(){if(state==='build')return;g.setTransform(...FM);g.globalAlph
   for(const e of edges)if(e.tx)for(const q of e.tx){if(q.kx==null||XT.fare.get(fareK(q))>t)continue;let taken_=false;for(const[ln]of lanesOf(e))for(const c of ln)if(c.tsp===q)taken_=true;if(taken_)continue;
     const C=PEDC[(Math.round(q.bx*3)+Math.round(q.by*5))%7],sk=PEDS[Math.round(q.bx)%4];pedMan(q.kx,q.ky,C,sk,0);
     if((now*1.6+q.d)%3<2){const[fx,fy]=toF(q.kx,q.ky),X=Math.round(fx),Y=Math.round(fy);g.fillStyle='#05040a';upR(X,Y,1,-7,3,5);g.fillStyle=sk;upR(X,Y,2,-6,1,3)}}
-  // the delivery crew: out of the van, box to the door, back for the next one
-  for(const o of vans){if(!o.door||!edges.has(o.e))continue;{const[vx,vy,ux,uy]=curbPt(o.e,o.fr,o.v.pos,o.sd,-.1),[fx,fy]=toF(vx,vy),sp=vehSpr('truck','#e8e4f0',false,dir16(ux,uy));g.drawImage(sp,Math.round(fx)-sp.R,Math.round(fy)-sp.R);if((t*1.6|0)%2){g.fillStyle='#ffb43c';g.fillRect(Math.round(fx-ux*sp.s*3)-1,Math.round(fy-uy*sp.s*3)-1,2,2)}}
-    const u=(t-o.t0)/6;if(u<.06||u>.96)continue;const[cx,cy]=curbPt(o.e,o.fr,o.v.pos,o.sd,.14),[dx,dy]=o.door;
-    const ph=u<.5?(u-.06)/.44:(u-.5)/.46,out=ph<.45,f=out?ph/.45:ph<.55?1:(1-ph)/.45,x=cx+(dx-cx)*f,y=cy+(dy-cy)*f,box=(u<.5)===out&&ph<.5||u<.5&&out;
-    if(ph>=.45&&ph<.55)continue;pedMan(x,y,'#ff8a3d','#c89070',1);if(u<.5&&out||u>=.5&&out&&u<.9){const[fx,fy]=toF(x,y),X=Math.round(fx),Y=Math.round(fy);g.fillStyle='#05040a';upR(X,Y,-3,-2,6,5);g.fillStyle='#c8945a';upR(X,Y,-2,-1,4,3);g.fillStyle='#8a6038';upR(X,Y,-2,0,4,1)}}
-  // shift workers in their vests
-  for(const m of XT.sh)if(m.w<=0)pedMan(m.x,m.y,m.c,m.sk,(now*4+m.x*9|0)%2);
+  // delivery vans parked at the curb, hazards blinking
+  for(const o of vans){if(!edges.has(o.e))continue;{const[vx,vy,ux,uy]=curbPt(o.e,o.fr,o.v.pos,o.sd,-.1),[fx,fy]=toF(vx,vy),sp=vehSpr('truck','#e8e4f0',false,dir16(ux,uy));g.drawImage(sp,Math.round(fx)-sp.R,Math.round(fy)-sp.R);if((t*1.6|0)%2){g.fillStyle='#ffb43c';g.fillRect(Math.round(fx-ux*sp.s*3)-1,Math.round(fy-uy*sp.s*3)-1,2,2)}}
+}
   // food trucks: lit window, striped awning, a warm pool of light, and the line
   for(const f of XT.ft){const[fx,fy]=toF(f.x,f.y),X=Math.round(fx),Y=Math.round(fy),H=Math.abs(f.ux)>=Math.abs(f.uy),Lp=Math.round(.8*PPU),Wp=Math.max(6,Math.round(.34*PPU)),w=H?Lp:Wp,h=H?Wp:Lp,x0=X-(w>>1),y0=Y-(h>>1);
     const[gx,gy]=toF(f.x+f.nx*.36,f.y+f.ny*.36);g.globalAlpha=.16+.03*Math.sin(now*3);g.fillStyle='#ffd27a';g.fillRect(Math.round(gx)-Math.round(.4*PPU),Math.round(gy)-Math.round(.25*PPU),Math.round(.8*PPU),Math.round(.5*PPU));g.globalAlpha=1;
@@ -2771,7 +2749,7 @@ function win(){
     $('endstars').innerHTML=starHTML(0);
     const nb=(v,k)=>b0&&b0[k]!=null&&(k==='r'?mC:+v)<b0[k]?' <span class="nb">new best</span>':'';
     const row=(k,v,t,ok,key,num,old)=>`<div class="score ${ok?'ok':old?'was':''}"><span>${k}</span><b>${v}</b><small>${t}${nb(num,key)}</small><i>${ok||old?'★':''}</i></div>`;
-    const goldP=G&&rec.stars>=3?`<p class="gold">${goldNow?(goldNew?'Gold. You matched our best.':'Gold again.'):`Gold: ${money(G.a)} and ${g3?g3.lab.toLowerCase():G.s+' mph'} in one run.`}</p>`:'';
+    const goldP=goldNow&&rec.stars>=3?'<p class="gold">Matched our best.</p>':'';
     $('endp').innerHTML=(card?`<img class="post" src="${card}" alt="Postcard of your roads at ${T.name}">`:'')+(tg?`<div class="scores"><div class="score ok"><span>Trips</span><b>${delivered}</b><small>all arrived</small><i>★</i></div>${row('Cost',money(mA),'target '+money(tg.a),met[0],'a',mA,was[0])}${g3?row('Goal',v3,g3.lab,met[1],'x',0,was[1])+`<p class="lost">Average ${mS} mph</p>`:row('Speed',mS+' mph','target '+tS+'+',met[1],'r',mS,was[1])}${lost?`<p class="lost">${lost} car${lost>1?'s':''} gave up.</p>`:''}${goldP}</div>`:'');
     const nx=TILES[T.id+1];
     $('endrow').innerHTML=(nx?'<button class="pri" id="enext">Next job</button>':'')+(T.id<LEVELS.length?'<button id="ecity">See the city</button>':'')+'<button id="ekeep2">Keep watching</button>'+`<button ${nx?'':'class="pri" '}id="emap">Jobs</button>`;
@@ -2863,7 +2841,7 @@ const JOBLOOK={'Snow Day':{d:'old',mood:'cold',hour:.2,wx:'snow'},'Flood Zone':{
 const DROOF={old:['#140a0c','#22100f','#341816','#4a2420','#663228','#8a4634','#a85e44'],yard:['#0e0c10','#18151a','#26201f','#383028','#4e4232','#6a5a40','#86744e'],
   port:['#071014','#0c1a20','#13282e','#1d3a40','#2a5056','#3e6a6e','#58888a'],mill:['#0c0d0c','#151714','#20231e','#2e322a','#42473a','#5c624e','#787e66'],
   down:['#080a18','#0e1228','#161c3a','#222a52','#323e70','#4a5a94','#6a7ab8']};
-let LOOK={d:null,mood:null,hour:0,wx:'rain'},puffs=[],beacons=[],fans=[];
+let LOOK={d:null,mood:null,hour:0,wx:'rain'},puffs=[];
 function chapOf(T){const i=T.id,CH=CHAPTERS.map(([n])=>LEVELS.findIndex(L=>L.name===n));let c=0;for(let k=0;k<CH.length;k++)if(CH[k]>=0&&i>=CH[k])c=k;return c}
 function lookFor(T){if(T.endless){const R_=rng((T.L?.seed||7)*31+5),ks=['old','yard','port','mill','down'];return{d:ks[R_()*5|0],mood:T.L?.mood,hour:0,wx:['rain','clear','fog'][R_()*3|0]}}
   const i=T.id,CH=CHAPTERS.map(([n])=>LEVELS.findIndex(L=>L.name===n));let c=0;for(let k=0;k<CH.length;k++)if(CH[k]>=0&&i>=CH[k])c=k;
@@ -2914,26 +2892,25 @@ function roofStyle(b,fx,fy,fw,fh){const D=LOOK.d;if(!D)return false;fx=Math.roun
         if(yy>=h-fb){const wl=xx%2===1&&(h-yy)%2===0&&xx<w-1;px(X,Y,wl&&h3(X+fx,Y+fy)<.42?M_LAMP:M_ROOF,yy===h-fb?lv+1:0);continue}
         const sb=ht>.5&&xx>2&&yy>2&&xx<w-3&&yy<h-fb-3&&(xx===3||yy===3||xx===w-4||yy===h-fb-4);
         px(X,Y,M_ROOF,(xx===0||yy===0||xx===w-1||yy===h-fb-1)?lv+3:sb?lv+2:lv)}
-      if(w>PPU*.7&&h>PPU*.7&&R_()<.8){const put_=stampRoof(fx+x,fy+y,w,h-fb,['ac','door','vent','ac'],R_,1+(R_()*2|0),lv-2);if(put_){const P_={x:b.x+(x+put_[0]+2)/PPU,y:b.y+(y+put_[1]+2)/PPU};if(R_()<.5)puffs.push({...P_,k:'steam'});else fans.push(P_)}}}
+      if(w>PPU*.7&&h>PPU*.7&&R_()<.8){const put_=stampRoof(fx+x,fy+y,w,h-fb,['ac','door','vent','ac'],R_,1+(R_()*2|0),lv-2);if(put_){const P_={x:b.x+(x+put_[0]+2)/PPU,y:b.y+(y+put_[1]+2)/PPU};if(R_()<.5)puffs.push({...P_,k:'steam'})}}}
     if(top){const[x,y,w,h]=top;if(b.fill&&w>PPU*1.2&&h>PPU*1.2&&R_()<.5){const r=Math.round(Math.min(w,h)*.26),cx=x+(w/2|0),cy=y+(h/2|0)-2;
         for(let yy=-r;yy<=r;yy++)for(let xx=-r;xx<=r;xx++){const d=Math.hypot(xx,yy);if(Math.abs(d-r)<.6)px(cx+xx,cy+yy,M_WHT,1)}
         const hh=Math.max(2,r*.5|0);for(let yy=-hh;yy<=hh;yy++){px(cx-hh+1,cy+yy,M_WHT,2);px(cx+hh-1,cy+yy,M_WHT,2)}for(let xx=-hh+1;xx<=hh-1;xx++)px(cx+xx,cy,M_WHT,2)}
-      px(x+w-3,y+2,M_RED,0);if(th>.55&&hsh(Math.round(b.x*13),Math.round(b.y*17))<.3)beacons.push({x:b.x+(x+w-3)/PPU,y:b.y+(y+2)/PPU,ph:hsh(Math.round(b.x*7),3)*6})}
+      px(x+w-3,y+2,M_RED,0);}
     return true}
   return false}
 // the wind: one direction per job, stronger in storms, in gusts. Smoke, steam, flags, leaves and trees all follow it
-let windV=[.6,0],windS=.4,gustP=[],ambLast=0,ambKey='',treeS=[],flecks=[],rapids=[],holeSteam=[],holeVer=-1,flagS=[];
+let windV=[.6,0],windS=.4,gustP=[],ambLast=0,ambKey='',treeS=[],flecks=[],rapids=[];
 function windStep(now){const wx=LOOK.wx,st=wx==='downpour'||S?.L?.dust||(S?.L?.snow&&snowing)?1:wx==='rain'||wx==='snow'?.65:.4,a=hsh(T?.id||0,77)*6.28;
   windS+=(st*(1+.35*Math.sin(now*.37)+.2*Math.sin(now*1.1))-windS)*.05;windV=[Math.cos(a)*windS,Math.sin(a)*windS*.6]}
-function ambInit(){ambKey=Ow+'x'+Oh+'|'+T.id;treeS=[];flecks=[];rapids=[];flagS=[];gustP=[];
+function ambInit(){ambKey=Ow+'x'+Oh+'|'+T.id;treeS=[];flecks=[];rapids=[];gustP=[];
   // a few tree crowns that sway
   for(let y=T.y0;y<T.y1;y+=.45)for(let x=T.x0;x<T.x1;x+=.45)if(matAt(x,y)===M_TREE&&hsh(Math.round(x*9),Math.round(y*9))<.35&&treeS.length<120)treeS.push({x,y,ph:hsh(Math.round(x*5),Math.round(y*7))*6});
   // the current: flecks riding the river, and rapids at its sharpest bends
   for(const[ri,r]of WORLD.rivers.entries()){const n=Math.round(r.len*2.2);for(let i=0;i<n;i++)flecks.push({ri,u:Math.random()*r.len,o:(Math.random()-.5)*r.w*.8,v:.55+Math.random()*.4});
     const C=[];for(let i=2;i<r.s.length-2;i++){const[a0,a1]=r.s[i-2],[b0,b1]=r.s[i],[c0,c1]=r.s[i+2],k=Math.abs(Math.atan2(c1-b1,c0-b0)-Math.atan2(b1-a1,b0-a0));C.push([Math.min(k,6.28-k),i])}
     C.sort((p,q)=>q[0]-p[0]);const used=[];for(const[k,i]of C){if(k<.25||used.length>=2)break;if(used.some(j=>Math.abs(r.cum[j]-r.cum[i])<3))continue;used.push(i);rapids.push({ri,u:r.cum[i]})}}
-  // flags on a few roofs
-  const BL=(blockVis||[]).filter(b=>!b.sign&&b.w>.8&&b.h>.8&&b.x>T.x0&&b.y>T.y0&&b.x+b.w<T.x1&&b.y+b.h<T.y1);for(let i=0;i<BL.length&&flagS.length<3;i++){const b=BL[(i*7+T.id)%BL.length];if(hsh(i,T.id+3)<.5&&!flagS.some(f=>f.b===b))flagS.push({b,x:b.x+b.w*.2,y:b.y+b.h*.25,c:['#ff4fa3','#2fd0ff','#ffb000','#f0ecff'][i%4]})}}
+}
 let ambSndT=0,rivSndT=0;
 function ambSound(now){if(state!=='run'||paused)return;if(windS>.7&&now>ambSndT){ambSndT=now+3+Math.random()*4;sfx.wind(windS)}if(WORLD.rivers.length&&now>rivSndT){rivSndT=now+3+Math.random()*3;sfx.river()}}
 function drawAmbient(d,now){if(T&&S?.L){windStep(now);ambSound(now)}if(!T||!S?.L||(typeof calmOn==='function'&&calmOn()))return;const dt=Math.min(.1,Math.max(0,now-(ambLast||now)));ambLast=now;if(ambKey!==Ow+'x'+Oh+'|'+T.id)ambInit();
@@ -2953,18 +2930,6 @@ function drawAmbient(d,now){if(T&&S?.L){windStep(now);ambSound(now)}if(!T||!S?.L
   // a boat's wake: two white lines spreading out behind it
   if(typeof boats!=='undefined')for(const o of boats){const r=WORLD.rivers[o.ri];if(!r||o.wait>.5)continue;const dd=dpos(o);let[x,y,ux,uy]=riverAt(r,dd);ux*=o.dir;uy*=o.dir;
     for(let k=1;k<=10;k++){const bk=.35+k*.13,sp=k*.07;for(const sd of[-1,1]){const px_=x-ux*bk-uy*sd*sp,py_=y-uy*bk+ux*sd*sp;if(!inRiver(px_,py_))continue;const[a,b]=toO(px_,py_);d.globalAlpha=.45*(1-k/11)*night;d.fillStyle='#e8f4ff';d.fillRect(Math.round(a),Math.round(b),1,1)}}}
-  // red lights on the tallest roofs blink, slow and steady
-  for(const B of beacons){const on=((now+B.ph)%2)<.35,[x,y]=toO(B.x,B.y);if(!on)continue;d.globalAlpha=.9;d.fillStyle='#ff3040';d.fillRect(Math.round(x)-1,Math.round(y)-1,2,2);d.globalAlpha=.25;d.fillRect(Math.round(x)-3,Math.round(y)-3,6,6)}
-  // fans turning in the rooftop units
-  for(const F of fans){const[x,y]=toO(F.x,F.y),k=(now*8|0)%2,X=Math.round(x),Y=Math.round(y);d.globalAlpha=.8;d.fillStyle='#2a2438';d.fillRect(X-1,Y-1,3,3);d.fillStyle='#a8a4c0';if(k)d.fillRect(X-1,Y,3,1);else d.fillRect(X,Y-1,1,3)}
-  // flags: a pole and a cloth that ripples out downwind
-  for(const F of flagS){const[x,y]=toO(F.x,F.y),X=Math.round(x),Y=Math.round(y),dir=W0>=0?1:-1;d.globalAlpha=1;d.fillStyle='#d8d4e8';d.fillRect(X,Y-4,1,5);d.fillStyle=F.c;
-    for(let i=1;i<=3;i++){const wv=(Math.sin(now*(5+windS*4)-i*1.1)*Math.min(1,windS*1.5))>.5?1:0;d.fillRect(X+dir*i,Y-4+wv+(windS<.5&&i===3?1:0),1,2)}}
-  // steam out of the manholes: on cold nights and downtown
-  if(LOOK.g==='snow'||S.L.winter||LOOK.d==='down'){if(holeVer!==netVer){holeVer=netVer;holeSteam=[];for(const e of edges){if(e.f||e.stub||e.len<2.5||e.mway)continue;for(let u=1.2;u<e.len-1;u+=2.6)if(hsh(Math.round(e.len*10)+Math.round(u*7),e.a.i)<.45){const[x,y,ux,uy]=at(e,e.a,u);holeSteam.push({x:x-uy*.1,y:y+ux*.1})}}}
-    for(const H of holeSteam){const[ox,oy]=toO(H.x,H.y);d.fillStyle='#2a2438';d.globalAlpha=.8;d.fillRect(Math.round(ox)-1,Math.round(oy)-1,3,2);d.fillStyle='#c8cce0';
-      for(let k=0;k<3;k++){const u=((now*.8+k/3+(H.x*3.1+H.y*1.7))%1),r=(.08+u*.3)*OPU,x=ox+u*OPU*.6*W0,y=oy-u*OPU*.5+u*OPU*.4*W1;d.globalAlpha=.28*(1-u)*Math.min(1,u*5)*night;
-        disc(d,x,y,r)}}}
   d.globalAlpha=1}
 // fog banks drift in off the water, snow falls slow and sideways, smokestacks and steam vents breathe
 let fogC=null,fogKey='',snow=[],snowK=1;
@@ -3273,7 +3238,7 @@ function buildLayers(){
   const roofM=M(c=>{for(const b of blockVis)c.fillRect(b.x,b.y,b.w,b.h)});
   for(let i=0;i<N;i++)if(roofM[i]){const x=i%W,y=i/W|0;const L_=x>0&&roofM[i-1],U=y>0&&roofM[i-W],R_=x<W-1&&roofM[i+1],D_=y<H-1&&roofM[i+W];MAT[i]=M_ROOF;const L2=x>1&&roofM[i-2],U2=y>1&&roofM[i-2*W];LVL[i]=(!L_||!U)?3:(!R_||!D_)?1:(!L2||!U2)?1:2}
   {const sh=Math.max(2,Math.round(PPU*.14));for(let i=0;i<N;i++)if(roofM[i])for(let k=1;k<=sh;k++){const j=i+k*W+k;if(j<N&&!roofM[j]&&MAT[j]===M_GROUND)LVL[j]=0}}
-  puffs=[];beacons=[];fans=[];
+  puffs=[];
   for(const b of blockVis){
     const[fx,fy]=toF(b.x,b.y),fw=b.w*PPU,fh=b.h*PPU,n=1+(b.s*3|0);
     if(b.site!=null&&b.site<3){drawSite(b,fx,fy,fw,fh);continue}
@@ -4419,7 +4384,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='210';
+const BUILD='211';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -4447,7 +4412,7 @@ function signs(now){
   const w=Math.ceil(cw/2),h=Math.ceil(chh/2);if(!SG||SG.width!==w||SG.height!==h){SG=mkC(w,h);sgc=SG.getContext('2d')}
   const d=sgc;d.clearRect(0,0,w,h);if(!intro&&!msg)return;
   // the map's rectangle in sign pixels
-  const mx=ox/2,my=oy/2,mw=Ow*K/2,mh=Oh*K/2,cx=mx+mw/2,maxW=Math.min(mw-24,300);
+  const mx=ox/2,my=oy/2,mw=Ow*K/2,mh=Oh*K/2,cx=mx+mw/2,maxW=Math.min(mw-24,mh<140&&mw>mh*1.8?560:300);/* a short, wide map (a turned phone) gets one long line instead of a tall card */
   if(intro&&T){const age=now-intro.t0,out=intro.out?now-intro.out:0/* stays up until you tap the map or press Start */,a=Math.max(0,1-out/.4);
     if(a<=0)intro=null;else vms(d,[T.name,...(T.L.twist?wrapText(T.L.twist,maxW):[])],cx,my+8,'#ffb000',a,true)}
   if(msg){const age=now-msg.t0,dur=2+msg.m.length*.045,a=Math.max(0,Math.min(1,(dur-age)/.35));
@@ -4487,7 +4452,7 @@ function renderAtlas(){
   const CH=CHAPTERS.map(([n,t])=>[LEVELS.findIndex(L=>L.name===n),t]).filter(c=>c[0]>=0);
   LEVELS.forEach((L,i)=>{const ci=CH.findIndex(c=>c[0]===i);if(ci>=0){const e=CH[ci+1]?.[0]??LEVELS.length,dn=LEVELS.slice(i,e).filter((_,k)=>store.tiles[i+k]?.done).length,h=document.createElement('div');h.className='chap';
       h.innerHTML=`<h2>${ci+1<CH.length?'Chapter '+(ci+1):'Finale'}</h2><span>${CH[ci][1]}</span><span class="${dn===e-i?'n':''}">${dn} of ${e-i}</span>`;A.appendChild(h)}const rec=store.tiles[i],op=unlocked(i),d=document.createElement('div');d.className='card'+(op?'':' locked');
-    const b=rec?.best,no=String(i+1).padStart(2,'0'),st=op&&rec?.done?[0,1,2].map(k=>`<span class="${k<rec.stars?(rec.gold?'on gold':'on'):''}">★</span>`).join(''):'';
+    const b=rec?.best,no=String(i+1).padStart(2,'0'),st=op&&rec?.done?[0,1,2].map(k=>`<span class="${k<rec.stars?'on':''}">★</span>`).join(''):'';
     d.innerHTML=`<div class="pic">${op?(rec?.card?`<img alt="Postcard of ${L.name}">`:'<canvas></canvas>'):''}</div><div class="cap"><span class="no">${no}</span><h3>${op?L.name:'Locked'}${op&&L.fin?'<span class="fin" title="Chapter finale">◆</span>':''}</h3><span class="st">${st}</span></div><div class="sub">${!op?`Opens after job ${String(i).padStart(2,'0')}`:(rec?.done&&b?`Best ${money(b.a)}`:'')+(STAR3[L.name]?`${rec?.done&&b?' · ':''}★ ${STAR3[L.name].lab}${b?.q?': done':''}`:rec?.done&&b?.r?`, ${mphOf(b.r)} mph`:'')}</div>`;
     if(op){if(rec?.card)d.querySelector('img').src=rec.card;else thumb(d.querySelector('canvas'),L,rec)}
     d.tabIndex=0;d.setAttribute('role','button');d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();d.onclick()}};
@@ -4864,7 +4829,6 @@ const sfx={
   join(i){const f=CH[i%CH.length]*2;tone(f,{d:1.1,v:.07,type:'triangle'});tone(f*1.5,{d:.9,v:.035,at:.09});tone(f*2,{d:.6,v:.02,at:.18})},
   unjoin(){tone(330,{to:247,d:.22,v:.03,type:'triangle'})},
   deliver(dest){const n=performance.now();if(n-lastBlip<110)return;lastBlip=n;tone(CH[pairIx(dest)%CH.length]*4,{d:.1,v:.014})},
-  whistle(){tone(740,{d:.5,v:.022,type:'triangle',a:.05});tone(1110,{d:.55,v:.016,type:'triangle',a:.05,at:.04})},
   jingle(){[784,659,784,880,784,659,587,659].forEach((f,k)=>tone(f,{d:.11,v:.02,type:'triangle',at:k*.14}))},
   crunch(){noise({f:1800,to:400,type:'bandpass',d:.25,v:.05})},
   honk(){const n=performance.now();if(n-lastHonk<1300)return;lastHonk=n;const f=[370,349,415][Math.random()*3|0],two=Math.random()<.4;
@@ -4911,7 +4875,7 @@ function start(){cbLabel();
   requestAnimationFrame(loop);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start();
-window.__game={levels:()=>LEVELS,dbg2:()=>({mem:{puffs:puffs.length,fx:fx.length,tape:runTape.length,trips:trips.length,spr:spriteCache.size,disc:discC.size,life:LIFE.length,sh:XT.sh.length,honks:honks.length,heap:performance.memory?Math.round(performance.memory.usedJSHeapSize/1e6):-1,cars:onRoad(),st:state},ft:XT.ft.map(f=>[+f.x.toFixed(2),+f.y.toFixed(2),f.q.length]),plant:XT.plant&&[XT.plant.x,XT.plant.y],sh:XT.sh.slice(0,2).map(m=>[+m.x.toFixed(2),+m.y.toFixed(2),+m.tx.toFixed(2),+m.ty.toFixed(2),!!m.stop]),shT:XT.shT,vans:vans.map(o=>[+o.door[0].toFixed(2),+o.door[1].toFixed(2)]),tx:[...edges].flatMap(e=>(e.tx||[]).map(q=>[+q.kx.toFixed(2),+q.ky.toFixed(2)])),msg:msg&&msg.m,tips:store.tips,tid:T?.id,st:state,tt:t,hs:holeSteam.slice(0,3).map(h=>[+h.x.toFixed(2),+h.y.toFixed(2)]),fans:fans.slice(0,3).map(h=>[+h.x.toFixed(2),+h.y.toFixed(2)]),beac:beacons.length,bs:[...edges].filter(e=>e.bus?.length).flatMap(e=>e.bus.map(q=>[+at(e,q.from,q.d)[0].toFixed(1),+at(e,q.from,q.d)[1].toFixed(1),q.n])),shop:(typeof LIFE!=="undefined"?LIFE:[]).filter(A=>A.k==="shop").map(A=>[+A.dx.toFixed(1),+A.dy.toFixed(1),A.st]),xw:nodes.filter(n=>n.xw).map(n=>[...n.xw.values()].map(X=>[X.ax,X.w.join("+"),X.p.length])),cw:[...edges].filter(e=>!e.stub&&e.f!==2).flatMap(e=>[...e.A,...e.B]).filter(c=>c.wx!=null&&!c.van).slice(0,3).map(c=>[+c.wx.toFixed(2),+c.wy.toFixed(2)]),edges:[...edges].filter(e=>!e.stub).map(e=>({mid:at(e,e.a,e.len/2).slice(0,2).map(v=>+v.toFixed(2)),ow:e.ow,owK:e.owK,owQ:e.owQ,wide:!!e.wide,f:e.f,len:+e.len.toFixed(2),ok:owOK(e),cars:e.A.length+e.B.length})),cross:nodes.filter(n=>lightOK(n)).map(n=>[+n.x.toFixed(2),+n.y.toFixed(2)]),lights:nodes.filter(n=>n.usig).length,sig:nodes.filter(n=>n.sig).length,spent,follow:follow?[follow.src,follow.dest]:null,tool}),qs:()=>{const g=star3();return g?{tun:fComps(2),pier:piersUsed(),wet:wetLen(),cx:nodes.filter(n=>n.cx).length,lab:g.lab,ok:!!g.ok(),val:g.val(),w:QS.w,ev:QS.ev,boat:QS.boat,fs:QS.fs,fl:QS.fl,gq:QS.gq,wq:QS.wq,bur:QS.bur,snC:QS.snC,ind:QS.ind}:null},erase:(x,y)=>{pushHist();return eraseAt(x,y)},msg:()=>msg&&msg.m,city:()=>({z:CITY.z,max:CPU*7}),desire:o=>{desire=o;desireK=''},zoom:(d)=>setZoom(d,cw/2,chh/2),zoomAt:(d,x,y)=>{const[a,b]=toS(x,y);setZoom(d,a,b)},terr:(fresh)=>{if(fresh)terrainC=null;treesDirty=1;draw();let h=0;for(let i=0;i<MAT.length;i++)h=(h*31+MAT[i]*7+LVL[i])|0;return h},slow:()=>!!slowFail,setBz:z=>{bz=z},lifts:()=>({lifted:[...edges].filter(e=>e.f===1).length,flat:nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y])}),tuns:()=>[...edges].filter(e=>e.f===2).length,hist:()=>hist.length,setRing:(a,b)=>{TC=a;RINGR=b;ringSpeeds()},prs:()=>pairList.map(q=>[q.a,q.b,routeOK(q)]),veh:()=>{let b=0,h=0,st=0,tk=0;for(const e of edges){st+=e.bus?.length||0;for(const[ln]of lanesOf(e))for(const c of ln){if(c.bus)b++;if(c.tall)h++;if(c.truck)tk++}}return{b,h,tk,st,bus:S.bus,trucks:S.trucks,t:Math.round(t),state,delivered}},over:()=>endlessOver(ends[0]),lvl:()=>S.L,idl:()=>{let s=0,w=0;for(const en of ends)for(const d of en.out||[]){const D=ends[d]?.m;if(!D||!en.n)continue;s+=(en.w||1)*Math.hypot(D.x-en.n.x,D.y-en.n.y)/(2.4*.98);w+=en.w||1}return w?s/w:0},tg:()=>S.L.target,run:()=>{state='run';paused=false;hud()},adv:k=>{t+=k},eid:()=>ENDLESS.id,why:()=>{const r={};const L=S.L,taken=(L.gates||[]).map(([s,a])=>[s,a]);for(let k=0;k<400;k++){const sd=SIDES[k%4],len=sd==='W'||sd==='E'?TH:TW,at=2.2+Math.random()*(len-4.4);let why='ok';if(taken.some(([s,a])=>s===sd&&Math.abs(a-at)<3.4))why='taken';else{const g=levelGates({gates:[[sd,at,0]]})[0];outer:for(let a=0;a<=STUB+1.4;a+=.3)for(let b=-1.3;b<=1.3;b+=.43){const x=g.bx+g.ux*a+g.rx*b,y=g.by+g.uy*a+g.ry*b;if(waterDist(x,y)<.7){why='water';break outer}if(inRail(x,y,.7)){why='rail';break outer}if(edges.size&&nearestOnEdges(x,y,.5)){why='road';break outer}}}r[why]=(r[why]||0)+1}return JSON.stringify(r)+' gates '+JSON.stringify(L.gates)},pp:()=>{try{return[JSON.stringify(pickPair(S.L,Math.random)),nextPair,t]}catch(e){return e.message}},tm:()=>Math.round(t*10)/10,ferry:()=>{const F=FERRY;if(!F)return null;const[x,y]=at(F.e,F.e.a,F.x);return{x,y,st:F.st,side:F.side,ride:F.ride.length,qa:F.e.A.length,qb:F.e.B.length,a:[F.e.a.x,F.e.a.y],b:[F.e.b.x,F.e.b.y]}},br:()=>[...bridges,...xings].map(b=>({x:b.x,y:b.y,st:b.st,boatNear:boats.some(o=>o.ri===b.ri&&rel(o,b)>-3.5&&rel(o,b)<0)})),crosses:()=>nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y]),tune:(R,g,bu)=>{S.R=R;S.goal=g;if(bu)S.budget=bu},idOf:n=>LEVELS.findIndex(L=>L.name===n),aud:()=>[ac&&ac.state,pad.length,pairList.map(q=>q.wasOk),sfxOn,radioOn,sweeps.length,fx.filter(f=>f.burst).length],dbg:()=>({mat:(()=>{const[a,b]=toF(12,7);const i=Math.round(b)*Fw+Math.round(a);return[MAT[i],LVL[i]]})(),isl:islands().map(p=>p.length),outs:ends.map(e=>e.out),adj:ends.map(e=>e.ia?[e.ia.adj.length,e.oa.adj.length]:e.n.adj.length),E:[...edges].map(e=>[nodes.indexOf(e.a),nodes.indexOf(e.b),e.ow,e.f,Math.round(e.cost)])}),get state(){return{delivered,spent:Math.round(spent),state,t:Math.round(t),edges:edges.size,nodes:nodes.length,tile:T?.id,eff:netEff(),ends:ends.map(e=>e.ia?[e.kind,r2(e.ia.x),r2(e.ia.y),r2(e.oa.x),r2(e.oa.y)]:[e.kind,r2(e.x),r2(e.y)]),rot}},togglePlay,toS:(x,y)=>{const r=cv.getBoundingClientRect();const[a,b]=toS(x,y);return[a+r.left,b+r.top]},setTool,enter,win:()=>win(),menu,setOw:v=>{ow=v;hud()},get left(){return budgetLeft()}};
+window.__game={levels:()=>LEVELS,dbg2:()=>({mem:{puffs:puffs.length,fx:fx.length,tape:runTape.length,trips:trips.length,spr:spriteCache.size,disc:discC.size,life:LIFE.length,honks:honks.length,heap:performance.memory?Math.round(performance.memory.usedJSHeapSize/1e6):-1,cars:onRoad(),st:state},ft:XT.ft.map(f=>[+f.x.toFixed(2),+f.y.toFixed(2),f.q.length]),vans:vans.length,tx:[...edges].flatMap(e=>(e.tx||[]).map(q=>[+q.kx.toFixed(2),+q.ky.toFixed(2)])),msg:msg&&msg.m,tips:store.tips,tid:T?.id,st:state,tt:t,bs:[...edges].filter(e=>e.bus?.length).flatMap(e=>e.bus.map(q=>[+at(e,q.from,q.d)[0].toFixed(1),+at(e,q.from,q.d)[1].toFixed(1),q.n])),shop:(typeof LIFE!=="undefined"?LIFE:[]).filter(A=>A.k==="shop").map(A=>[+A.dx.toFixed(1),+A.dy.toFixed(1),A.st]),xw:nodes.filter(n=>n.xw).map(n=>[...n.xw.values()].map(X=>[X.ax,X.w.join("+"),X.p.length])),cw:[...edges].filter(e=>!e.stub&&e.f!==2).flatMap(e=>[...e.A,...e.B]).filter(c=>c.wx!=null&&!c.van).slice(0,3).map(c=>[+c.wx.toFixed(2),+c.wy.toFixed(2)]),edges:[...edges].filter(e=>!e.stub).map(e=>({mid:at(e,e.a,e.len/2).slice(0,2).map(v=>+v.toFixed(2)),ow:e.ow,owK:e.owK,owQ:e.owQ,wide:!!e.wide,f:e.f,len:+e.len.toFixed(2),ok:owOK(e),cars:e.A.length+e.B.length})),cross:nodes.filter(n=>lightOK(n)).map(n=>[+n.x.toFixed(2),+n.y.toFixed(2)]),lights:nodes.filter(n=>n.usig).length,sig:nodes.filter(n=>n.sig).length,spent,follow:follow?[follow.src,follow.dest]:null,tool}),qs:()=>{const g=star3();return g?{tun:fComps(2),pier:piersUsed(),wet:wetLen(),cx:nodes.filter(n=>n.cx).length,lab:g.lab,ok:!!g.ok(),val:g.val(),w:QS.w,ev:QS.ev,boat:QS.boat,fs:QS.fs,fl:QS.fl,gq:QS.gq,wq:QS.wq,bur:QS.bur,snC:QS.snC,ind:QS.ind}:null},erase:(x,y)=>{pushHist();return eraseAt(x,y)},msg:()=>msg&&msg.m,city:()=>({z:CITY.z,max:CPU*7}),desire:o=>{desire=o;desireK=''},zoom:(d)=>setZoom(d,cw/2,chh/2),zoomAt:(d,x,y)=>{const[a,b]=toS(x,y);setZoom(d,a,b)},terr:(fresh)=>{if(fresh)terrainC=null;treesDirty=1;draw();let h=0;for(let i=0;i<MAT.length;i++)h=(h*31+MAT[i]*7+LVL[i])|0;return h},slow:()=>!!slowFail,setBz:z=>{bz=z},lifts:()=>({lifted:[...edges].filter(e=>e.f===1).length,flat:nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y])}),tuns:()=>[...edges].filter(e=>e.f===2).length,hist:()=>hist.length,setRing:(a,b)=>{TC=a;RINGR=b;ringSpeeds()},prs:()=>pairList.map(q=>[q.a,q.b,routeOK(q)]),veh:()=>{let b=0,h=0,st=0,tk=0;for(const e of edges){st+=e.bus?.length||0;for(const[ln]of lanesOf(e))for(const c of ln){if(c.bus)b++;if(c.tall)h++;if(c.truck)tk++}}return{b,h,tk,st,bus:S.bus,trucks:S.trucks,t:Math.round(t),state,delivered}},over:()=>endlessOver(ends[0]),lvl:()=>S.L,idl:()=>{let s=0,w=0;for(const en of ends)for(const d of en.out||[]){const D=ends[d]?.m;if(!D||!en.n)continue;s+=(en.w||1)*Math.hypot(D.x-en.n.x,D.y-en.n.y)/(2.4*.98);w+=en.w||1}return w?s/w:0},tg:()=>S.L.target,run:()=>{state='run';paused=false;hud()},adv:k=>{t+=k},eid:()=>ENDLESS.id,why:()=>{const r={};const L=S.L,taken=(L.gates||[]).map(([s,a])=>[s,a]);for(let k=0;k<400;k++){const sd=SIDES[k%4],len=sd==='W'||sd==='E'?TH:TW,at=2.2+Math.random()*(len-4.4);let why='ok';if(taken.some(([s,a])=>s===sd&&Math.abs(a-at)<3.4))why='taken';else{const g=levelGates({gates:[[sd,at,0]]})[0];outer:for(let a=0;a<=STUB+1.4;a+=.3)for(let b=-1.3;b<=1.3;b+=.43){const x=g.bx+g.ux*a+g.rx*b,y=g.by+g.uy*a+g.ry*b;if(waterDist(x,y)<.7){why='water';break outer}if(inRail(x,y,.7)){why='rail';break outer}if(edges.size&&nearestOnEdges(x,y,.5)){why='road';break outer}}}r[why]=(r[why]||0)+1}return JSON.stringify(r)+' gates '+JSON.stringify(L.gates)},pp:()=>{try{return[JSON.stringify(pickPair(S.L,Math.random)),nextPair,t]}catch(e){return e.message}},tm:()=>Math.round(t*10)/10,ferry:()=>{const F=FERRY;if(!F)return null;const[x,y]=at(F.e,F.e.a,F.x);return{x,y,st:F.st,side:F.side,ride:F.ride.length,qa:F.e.A.length,qb:F.e.B.length,a:[F.e.a.x,F.e.a.y],b:[F.e.b.x,F.e.b.y]}},br:()=>[...bridges,...xings].map(b=>({x:b.x,y:b.y,st:b.st,boatNear:boats.some(o=>o.ri===b.ri&&rel(o,b)>-3.5&&rel(o,b)<0)})),crosses:()=>nodes.filter(n=>liftable(n)).map(n=>[n.x,n.y]),tune:(R,g,bu)=>{S.R=R;S.goal=g;if(bu)S.budget=bu},idOf:n=>LEVELS.findIndex(L=>L.name===n),aud:()=>[ac&&ac.state,pad.length,pairList.map(q=>q.wasOk),sfxOn,radioOn,sweeps.length,fx.filter(f=>f.burst).length],dbg:()=>({mat:(()=>{const[a,b]=toF(12,7);const i=Math.round(b)*Fw+Math.round(a);return[MAT[i],LVL[i]]})(),isl:islands().map(p=>p.length),outs:ends.map(e=>e.out),adj:ends.map(e=>e.ia?[e.ia.adj.length,e.oa.adj.length]:e.n.adj.length),E:[...edges].map(e=>[nodes.indexOf(e.a),nodes.indexOf(e.b),e.ow,e.f,Math.round(e.cost)])}),get state(){return{delivered,spent:Math.round(spent),state,t:Math.round(t),edges:edges.size,nodes:nodes.length,tile:T?.id,eff:netEff(),ends:ends.map(e=>e.ia?[e.kind,r2(e.ia.x),r2(e.ia.y),r2(e.oa.x),r2(e.oa.y)]:[e.kind,r2(e.x),r2(e.y)]),rot}},togglePlay,toS:(x,y)=>{const r=cv.getBoundingClientRect();const[a,b]=toS(x,y);return[a+r.left,b+r.top]},setTool,enter,win:()=>win(),menu,setOw:v=>{ow=v;hud()},get left(){return budgetLeft()}};
 }
 </script>
 </body>
