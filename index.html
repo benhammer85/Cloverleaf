@@ -853,7 +853,7 @@ const nearE=(e,x,y,r)=>{const[x0,y0,x1,y1]=e.bb;if(x<x0-r||x>x1+r||y<y0-r||y>y1+
 function rubber(x,y){for(const f of edges)if(!f.stub&&f.f!==2&&nearE(f,x,y,2.2))f.rubT=t+SPINT+2}
 const ICELV=['First Road','Crossroads','Ring Road','Wider Road'],vanLv=L=>!L.sbus&&!!(L.city||LOOK.d==="down");
 const holeV=(e,from,c)=>{const h=e.hole;if(!h)return 1;const a=from===e.a?c.pos:e.len-c.pos;return Math.abs(a-h.d)<.5?(t>h.t0+8?.35:.5):1};
-const sigLate=(n,e)=>{const ph=(t+n.sig.off)%(2*SIGP),gr=ph<SIGP?0:1;return n.sig.g.get(e)!==gr&&ph%SIGP<.5};
+const sigLate=(n,e)=>{if(n.sig.ctl)return n.sig.g.get(e)!==n.sig.ctl.ax&&n.sig.ctl.gt<.5;const ph=(t+n.sig.off)%(2*SIGP),gr=ph<SIGP?0:1;return n.sig.g.get(e)!==gr&&ph%SIGP<.5};
 // at a light: a few bold drivers run a fresh amber (or the first moment of red); one on their phone misses the green and gets honked at
 function sigHold(c,to,e,ln,from){const s_=sigState(to,e);if(c.lnE!==e){c.lnE=e;c.lnT=t}
   if(s_>0){c.gT=null;return!(c.bold&&t-c.lnT<.3&&(s_===1||sigLate(to,e)))}
@@ -991,12 +991,13 @@ function matAt(x,y){if(!MAT)return -1;for(const en of ends)if(en.kind==='gate'){
 function clearOfSigns(x,y){try{const[ox,oy]=toO(x,y);return!taken.some(q=>ox>q[0]-4&&ox<q[0]+q[2]+4&&oy>q[1]-8&&oy<q[1]+q[3]+4)}catch(e){return true}}
 function lifeInit(){LIFE=[];if(!MAT||!S?.L||!T)return;const d=LOOK.d||'down',gr=LOOK.g,W=Fw/PPU,H=Fh/PPU,night=(LOOK.hour||0)<.3;
   let park=0;for(let i=0;i<MAT.length;i+=97)if(MAT[i]===M_PARK||MAT[i]===M_TREE)park++;
-  const kinds=[['ped',6],['walker',2],['bike',1.2]];
-  if(d==='down')kinds.push(['pigeons',2.2],['ped',2]);if(d==='port')kinds.push(['gull',2.4]);if(d==='old')kinds.push(['cat',1.2],['walker',1]);
-  if(d==='yard')kinds.push(['dog',1.4]);if(d==='mill')kinds.push(['worker',3]);if(park>3)kinds.push(['squirrel',2]);
+  // only animals roam: people appear where they are doing something (groups at the bars, fishers, kids at the bus, riders, crossers)
+  const kinds=[];
+  if(d==='down')kinds.push(['pigeons',2.2]);if(d==='port')kinds.push(['gull',2.4]);if(d==='old')kinds.push(['cat',1.2]);
+  if(d==='yard')kinds.push(['dog',1.4]);if(park>3)kinds.push(['squirrel',2]);
   if(gr==='snow')kinds.push(['sled',2.5],['snowman',.8]);if(gr==='sand')kinds.push(['weed',3]);if(night)kinds.push(['raccoon',.6]);
-  const tot=kinds.reduce((a,k)=>a+k[1],0),pick=()=>{let r=Math.random()*tot;for(const k of kinds)if((r-=k[1])<0)return k[0];return'ped'};
-  const n=Math.max(8,Math.min(26,Math.round(W*H/13))),CL=['#9aa8ff','#ff8ad0','#ffaa60','#70e0b8','#ffe080','#ff7a90','#70c0ff'],SK=['#f0c8a8','#b07a58','#ffd8b8','#c89070'];
+  const tot=kinds.reduce((a,k)=>a+k[1],0),pick=()=>{let r=Math.random()*tot;for(const k of kinds)if((r-=k[1])<0)return k[0];return kinds[0][0]};
+  const n=kinds.length?Math.max(3,Math.min(9,Math.round(W*H/40))):0,CL=['#9aa8ff','#ff8ad0','#ffaa60','#70e0b8','#ffe080','#ff7a90','#70c0ff'],SK=['#f0c8a8','#b07a58','#ffd8b8','#c89070'];
   for(let q=0;q<n;q++){let k=pick();const air=k==='gull'||k==='weed';let x,y,ok=false;
     for(let t_=0;t_<60&&!ok;t_++){x=T.x0+Math.random()*W;y=T.y0+Math.random()*H;ok=air||LIFE_OK(matAt(x,y))}if(!ok)continue;
     const A={k,x,y,a:['ped','worker','walker','bike'].includes(k)?(Math.random()*4|0)*Math.PI/2:Math.random()*6.28,tm:Math.random()*3,st:0,ph:Math.random()*6,c:k==='worker'?'#ff8a3d':CL[q%CL.length],sk:SK[(q*3)%SK.length]};
@@ -1763,6 +1764,17 @@ function owTap(x,y){if(tool!=='road')return false;const h=nearestOnEdges(x,y,.32
   const nx=((e.ow?(e.owK||1):0)+1)%3,lab=nx===1?'One-way':nx===2?'One-way, turned round':'Two-way';pushHist();
   if(state==='build'||owNeed({...e,owQ:nx})){owApply(e,nx);toast(lab,'#c8b8e8')}else{e.owQ=nx;toast(lab+' once it clears','#c8b8e8');dirty=1}
   sfx.snap?.();return true}
+// player lights are sensor lights: green stays with whichever road has cars waiting
+const CTLS=new WeakMap();
+function ctlFor(n){let h=n,bd=1e9;for(const m of nodes)if(m.usig===2){const d=Math.hypot(m.x-n.x,m.y-n.y);if(d<2.2&&d<bd){bd=d;h=m}}
+  let k=CTLS.get(h);if(!k){k={ax:0,gt:0,am:0,d:[0,0],seen:-1};CTLS.set(h,k)}return k}
+function ctlStep(dt){const cs=new Set();
+  for(const n of nodes){const k=n.sig?.ctl;if(!k)continue;if(!cs.has(k)){cs.add(k);k.d=[0,0]}
+    for(const[e,ax]of n.sig.g){if(n.sig.free.has(e))continue;for(const[ln,from]of lanesOf(e)){if(other(e,from)!==n)continue;for(const c of ln)if(e.len-c.pos<3.2)k.d[ax]+=1}}}
+  for(const k of cs){k.gt+=dt;
+    if(k.am>0){k.am-=dt;if(k.am<=0){k.am=0;k.ax^=1;k.gt=0}continue}
+    const cur=k.d[k.ax],oth=k.d[k.ax^1];
+    if(oth>0&&k.gt>=2.2&&(cur===0||k.gt>=Math.min(9,3.5+cur*.5)))k.am=.7}}
 function owStep(){const P=[...edges].filter(e=>e.owQ!=null&&owNeed(e));for(const e of P){const q=e.owQ;e.owQ=null;owApply(e,q)}}
 function wideTap(x,y){if(tool!=='wide'||!wideOK())return false;const h=nearestOnEdges(x,y,.32,true,e=>!e.f&&!e.stub&&!e.pre&&!e.ring&&!e.old&&!e.mway&&!e.grav);if(!h)return false;const e=h.e;
   if(e.wide){toast('Already wide');return true}
@@ -1935,7 +1947,7 @@ function sigOf(n){
   const g=new Map();let c0=0,c1=0;
   for(const e of n.adj){if(!inE(e,n))continue;const[x,y]=at(e,n,Math.min(.6,e.len*.5)),k=Math.abs(x-n.x)>=Math.abs(y-n.y)?0:1;g.set(e,k);k?c1++:c0++}
   if(!c0||!c1)return null;
-  if(!S.L.sig){const free=new Set([...g.keys()].filter(e=>{const o=e.a===n?e.b:e.a;return o.usig&&e.len<2.4}));if(free.size===g.size)return null;return{g,off:0,free}}const W_=S.L.sig.v;return{g,off:W_?((-n.x/W_)%(2*SIGP)+2*SIGP)%(2*SIGP):hsh(Math.round(n.x*10),Math.round(n.y*10))*6};
+  if(!S.L.sig){const free=new Set([...g.keys()].filter(e=>{const o=e.a===n?e.b:e.a;return o.usig&&e.len<2.4}));if(free.size===g.size)return null;return{g,off:0,free,ctl:ctlFor(n)}}const W_=S.L.sig.v;return{g,off:W_?((-n.x/W_)%(2*SIGP)+2*SIGP)%(2*SIGP):hsh(Math.round(n.x*10),Math.round(n.y*10))*6};
 }
 const SIGP=3.2;
 /* ---- the third star: each job has its own goal in place of the speed star ---- */
@@ -1997,7 +2009,7 @@ function qsCar(c,e,dt,from){if(c.sp<.1&&!c.atStop&&!c.poW&&!c.yw&&!c.van&&!c.cra
   if(c.hb===1)mx('shut');else if(c.hb===2)mx('gate');else if(c.hb===3)mx('sig');if(S.L.local&&zoneE(e))mx('zone')}
 // once a run breaks its goal, say so once
 function qsCheck(){const g=star3();if(!g||g.build||QS.told||state!=='run')return;if(!g.ok()){QS.told=1;toast(g.miss(),'#ffb43c')}}
-const sigState=(n,e)=>{if(n.sig.free?.has(e))return 0;const ph=(t+n.sig.off)%(2*SIGP),gr=ph<SIGP?0:1,w=ph%SIGP;return n.sig.g.get(e)!==gr?2:w>SIGP-.6?1:0};
+const sigState=(n,e)=>{if(n.sig.free?.has(e))return 0;if(n.sig.ctl){const k=n.sig.ctl;return n.sig.g.get(e)!==k.ax?2:k.am>0?1:0}const ph=(t+n.sig.off)%(2*SIGP),gr=ph<SIGP?0:1,w=ph%SIGP;return n.sig.g.get(e)!==gr?2:w>SIGP-.6?1:0};
 function computeMerges(){ringSpeeds();for(const n of nodes)n.rj=n.adj.some(e=>e.ring)&&n.adj.length>=3;for(const n of nodes)n.mg=mergeOf(n);for(const n of nodes){n.sig=sigOf(n);n.cx=isCross(n)}for(const e of edges){e.skA=0;e.skB=0}climbAll();
   for(const n of nodes)if(n.mg){const{br,main}=n.mg;let s=0,L=Math.min(2.4,br.len*.7,main.len*.9);
     for(;s<L;s+=.1){const[bx,by]=at(br,n,s),[mx,my]=at(main,n,s);if(Math.hypot(bx-mx,by-my)>RW*1.85)break}
@@ -2473,7 +2485,7 @@ function clearAt(e,n){const k=n===e.a?'cA':'cB';if(e[k+'v']===netVer)return e[k]
   if(os.length){const lim=Math.min(2.2,e.len*.5);for(d=.2;d<lim;d+=.05){let ok=true;
       for(const sd of e.wide?[2.6,.88,-.88,-2.6]:[1,-1]){const[x,y]=laneAt(e,n,sd,d);for(const o of os)if(segD(x,y,o.pts)<(o.wide?RW/2+.25:RW/2)+.14){ok=false;break}if(!ok)break}if(ok)break}d=Math.max(d,e.wide?RW/2+.25:RW/2)}
   e[k]=d;e[k+'v']=netVer;return d}
-const holdT=(n,c)=>(n.slip?.12:n.cx?.95:n.rj?.12:n.round?.14:n.mg?.07:flowOf(n)[1]<2?.09:n.sig?.06+.03*n.adj.length:.2+.06*n.adj.length)*(c.truck?1.6:c.bus?1.4:1);
+const holdT=(n,c)=>(n.slip?.12:n.sig?.06+.03*n.adj.length:n.cx?.95:n.rj?.12:n.round?.14:n.mg?.07:flowOf(n)[1]<2?.09:n.sig?.06+.03*n.adj.length:.2+.06*n.adj.length)*(c.truck?1.6:c.bus?1.4:1);
 function sfAt(e,from,pos){const d=from===e.a?pos:e.len-pos;const C=e.cum;let lo=0,hi=C.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(C[m]<=d)lo=m;else hi=m}return e.sf[Math.min(lo,e.sf.length-1)]}
 // the run is taped as it goes: a snapshot of every car a few times a game minute, for the replay when you win
 let runTape=[],tapeT=0,tapeI=.25,replay=null,slowFail=null;
@@ -2489,7 +2501,7 @@ function update(dt){
   const W=ends.reduce((s,e)=>s+(e.out.length&&!e.gt?.wash?e.w:0),0)||1;
   const EL=S.L.endless;if(EL&&state==='run'){if(!pending&&t>=nextPair-15){pending=pickPair(S.L,S.L.rand||Math.random);if(pending)sfx.unjoin()}if(t>=nextPair)addPair()}
   if(state==='run')eventsStep(dt);
-  tideStep();mktStep();rushStep();stormStep();snowStep(dt);sweepStep(dt);roadStep(dt);owStep();
+  tideStep();mktStep();rushStep();stormStep();snowStep(dt);sweepStep(dt);roadStep(dt);ctlStep(dt);owStep();
   const indu=S.L.induce?1+S.L.induce*Math.max(0,laneLen()/S.L.induceBase-1):1;
   const per=indu*(EL?S.R*pairList.length*(1+Math.max(0,t-ease)/140)*swell()/W:S.R*(keepGoing?1+t/90:1)*(1+t/60)/W);
   for(const en of ends){
@@ -2546,8 +2558,8 @@ function update(dt){
         const before=c.pos;
         // drivers ease off as the gap closes, and pull away a beat late: stop-and-go waves
         let tgt=Math.min(v,Math.max(0,lim-c.pos)*2.4);
-        const jm=e.jam>.25?Math.min(1,(e.jam-.25)/.5):0;
-        if(c.sp<.1&&tgt>c.sp){c.wt+=dt;if(c.wt<c.react*(1+.8*jm))tgt=c.sp}else c.wt=0;
+        const sgA=!!other(e,from).sig?.ctl,jm=e.jam>.25&&!sgA?Math.min(1,(e.jam-.25)/.5):0;
+        if(c.sp<.1&&tgt>c.sp){c.wt+=dt;if(c.wt<c.react*(1+.8*jm)*(sgA?.35:1))tgt=c.sp}else c.wt=0;
         c.sp=(c.sp??v)+Math.max(-7*dt,Math.min(2.6*(1-.45*jm)*dt,tgt-(c.sp??v)));
         c.pos=Math.max(c.pos,Math.min(c.pos+Math.max(0,c.sp)*dt,lim));
         if(c.pos>=lim-1e-4)c.sp=Math.min(c.sp,Math.max(0,(c.pos-before)/Math.max(dt,1e-4)));
@@ -4203,7 +4215,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='197';
+const BUILD='198';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
