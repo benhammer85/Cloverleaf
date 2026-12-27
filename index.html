@@ -380,11 +380,11 @@ const LEVELS=[
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:270,goal:70,R:1.9,
   target:{a:160,c:2.2}},
  // heavy traffic
- {name:'Freight',mood:'cold',deco:[['roof',4.6,1.9,2.4,1.2,'QUARRY','amber'],['lot',16.4,10.8,2.6,1.3]],twist:'Convoys roll in. No trucks on the old bridge.',
-  towns:[],gates:[['W',4.4,3],['E',4.4,3],['W',9.6,4],['E',9.6,4],['N',15.8,3],['S',15.8,3]],frame:[6.5,0,17.5,14],rivers:[{w:1.8,p:[[12.3,-.5],[11.8,4],[12.4,9],[11.9,14.5]]}],
+ {name:'Freight',mood:'cold',deco:[['roof',4.6,1.9,2.4,1.2,'QUARRY','amber']],twist:'Convoys roll in. No trucks on the old bridge.',
+  towns:[[14.7,10.6,'Depot']],gates:[['W',4.4,3],['E',4.4,3],['W',9.6,4],['N',17.4,3],['S',17.4,3]],frame:[6.5,0,18.5,14],rivers:[{w:1.8,p:[[12.3,-.5],[11.8,4],[12.4,9],[11.9,14.5]]}],
   old:[{p:[[9.6,7.1],[11,7],[12.2,7.1],[13.5,7],[14.9,7.1]],lim:1}],
-  routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],freight:[2,3],convoy:{gates:[2,3],every:45,n:8,first:20},fly:1,tun:true,budget:310,goal:90,R:2.8,
-  target:{a:190,c:1.36}},
+  routes:[[1,2],[2,1],[3,0],[0,3],[4,5],[5,4]],freight:[3,0],convoy:{gates:[3,0],every:45,n:8,first:20},fly:1,tun:true,budget:310,goal:90,R:2.8,
+  target:{a:165,c:1.36}},
  {name:'Shortcut',mood:'dust',deco:[['roof',.8,.6,2.4,1.2,'QUARRY','amber'],['lot',17,12.4,2.4,1.2]],twist:'The shortcut draws extra traffic.',
   towns:[],gates:[['W',3.5,1],['E',10.5,1],['W',10.5,2],['E',3.5,2],['N',12,3],['S',12,3]],frame:[0,2,24,12],
   old:[{p:[[4.5,3.6],[8,4.8],[12,7],[16,9.2],[19.5,10.4]],rmv:1}],rmCost:25,cutThru:1.7,
@@ -469,7 +469,7 @@ const LEVELS=[
 ];
 
 // gold: our own best plan, cost and speed together in one run. Shown once a stop has all three stars
-const GOLD={'Drawbridge':[121,25],'First Road':[42,37],'Crossroads':[65,38],'Ring Road':[49,27],'Four Corners':[82,28],'Main Drag':[123,31],'Swap Sides':[200,41],'Under the Tracks':[176,38],'Night Shift':[112,37],'Through Traffic':[58,33],'Railroad Crossing':[142,27],'The Piers':[273,24],'The Crossing':[144,23],'Freight':[167,39],'Siren':[213,40],'Game Night':[196,23],'Grid':[162,30],'No Left Turn':[101,21],'Parking Garage':[87,16],'Car Wash':[241,24],'Rush Downtown':[163,27],'Flood Zone':[177,32],'Black Ice':[230,39],'Demolition':[164,36],'Snow Day':[143,39],'Terminus':[319,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'School Run':[92,22],'Wider Road':[115,30],'Shortcut':[248,34]};
+const GOLD={'Drawbridge':[121,25],'First Road':[42,37],'Crossroads':[65,38],'Ring Road':[49,27],'Four Corners':[82,28],'Main Drag':[123,31],'Swap Sides':[200,41],'Under the Tracks':[176,38],'Night Shift':[112,37],'Through Traffic':[58,33],'Railroad Crossing':[142,27],'The Piers':[273,24],'The Crossing':[144,23],'Freight':[142,39],'Siren':[213,40],'Game Night':[196,23],'Grid':[162,30],'No Left Turn':[101,21],'Parking Garage':[87,16],'Car Wash':[241,24],'Rush Downtown':[163,27],'Flood Zone':[177,32],'Black Ice':[230,39],'Demolition':[164,36],'Snow Day':[143,39],'Terminus':[319,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'School Run':[92,22],'Wider Road':[115,30],'Shortcut':[248,34]};
 // hand-drawn roads wobble: speed by a mile an hour, cost by a thousand. Matching our best allows both
 LEVELS.forEach(L=>{const g=GOLD[L.name];if(g)L.gold={a:g[0],s:g[1]-1}});
 // every level is played upright on a phone, so a frame that is too thin or too square for the screen grows until
@@ -675,6 +675,7 @@ const RENAMED={'All to All':'Four Corners','One Big Flow':'Main Drag','Level Cro
   if(!store.pier186){const j=NAMES.indexOf('The Piers');if(store.tiles[j])store.tiles[j].net=null;store.pier186=1}
   if(!store.rw183){['Four Corners','Main Drag','Swap Sides','Through Traffic','Grid','Parking Garage','Under the Tracks','Night Shift','The Crossing','No Left Turn'].forEach(nm=>{const j=NAMES.indexOf(nm);if(store.tiles[j])store.tiles[j].net=null});store.rw183=1}
   // build 216 moved the exits on these jobs: old roads would no longer reach them
+  if(!store.lay217){const j=NAMES.indexOf('Freight');if(store.tiles[j])store.tiles[j].net=null;store.lay217=1}
   if(!store.lay216){['Four Corners','Wider Road','Siren','Demolition','Shortcut'].forEach(nm=>{const j=NAMES.indexOf(nm);if(store.tiles[j])store.tiles[j].net=null});store.lay216=1}
   if(!store.sc187){const j=NAMES.indexOf('Shortcut');if(store.tiles[j])store.tiles[j].net=null;store.sc187=1}
   if(!store.fit169){LEVELS.forEach((L,j)=>{if(L.grown&&store.tiles[j])store.tiles[j].net=null});store.fit169=1}
@@ -1642,7 +1643,7 @@ function commitRoad0(raw,mode){
       const p1=pts.slice(0,e+1),pt=pts.slice(e,x+1),p3=pts.slice(x),F=a_=>a_.flat();
       const bad=q=>inRock(q[0],q[1])||inPark(q[0],q[1])||inWater(q[0],q[1]);
       if(bad(pt[0])||bad(pt[pt.length-1])){toast('Tunnels need open ground at both ends');return}
-      if(crossings(F(pt),analyze(F(pt),2),e_=>e_.f===2).length){toast("Tunnels can't cross");return}
+      if(crossings(F(pt),analyze(F(pt),2),e_=>e_.f===2).length){toast("Another tunnel is in the way under here");return}
       const cost=(p1.length>1?roadCost(F(p1),0):0)+roadCost(F(pt),2)+(p3.length>1?roadCost(F(p3),0):0),left0=budgetLeft();
       if(cost>left0){toast(`Need ${money(Math.ceil(cost))}, have ${money(Math.max(0,Math.floor(left0)))}`);outFlash();return}
       const fs=forceSnap,h0=hist.length;autoTun=true;
@@ -2781,7 +2782,18 @@ let failHint=null;
 let failSpot=null;
 function jamSpot(){const sc=new Map();
   for(const e of edges){if(e.stub)continue;for(const[ln,st]of lanesOf(e)){const c=ln[0];if(!c||(c.stop||0)<.35)continue;const to=e.ow?e.b:other(e,st);if(to.end>=0&&!to.gate)continue;sc.set(to,(sc.get(to)||0)+(c.wt||0)+ln.length*.2)}}
-  let best=null,bs=0;for(const[n,v]of sc)if(v>bs){bs=v;best=n}return best?{x:best.x,y:best.y}:null}
+  let best=null,bs=0;for(const[n,v]of sc)if(v>bs){bs=v;best=n}return best?{x:best.x,y:best.y,n:best}:null}
+// a short, plain reason for a jam: the job's own trouble first, then what kind of spot backed up
+function jamWhy(sp){const n=sp?.n;
+  if(S.L.cutThru&&cutLive())return 'Shortcut traffic swamped the roads.';
+  if(n&&n.adj.some(e=>e.bur))return 'Dust buried the road.';
+  if(n&&n.adj.some(e=>e.snC))return 'Snow closed the road.';
+  if(S.L.tide&&tideShut)return 'The flood cut the road.';
+  if(!n)return '';
+  if(n.round)return 'The roundabout filled up.';
+  if(n.cx)return 'Traffic crossed paths here.';
+  if(n.mg)return 'Too many cars merged here.';
+  return 'Traffic backed up here.'}
 // gridlock doesn't cut straight to the card: time slows for a beat while the city dims around the jam
 function fail(en,why0,now_){
   if(!now_){if(slowFail)return;if(state==='run'){slowFail={t0:performance.now()/1000,en,why0,spot:jamSpot()};failSpot=slowFail.spot;return}}
@@ -2790,7 +2802,7 @@ function fail(en,why0,now_){
   setHead('Gridlock','#ff3b30');$('endstars').innerHTML='';
   const lit=nodes.some(isCross),dbj=bridges.length&&S.L.boats?.mode==='auto',rlj=xings.length>0;
   failSpot=failSpot||jamSpot();
-  const why=why0||(S.L.market&&mktShut?'Roadwork closed the only way.':FERRY&&!lit&&FERRY.e.A.length+FERRY.e.B.length>=4?'The ferry fell behind.':rlj&&!lit?'Trains held the gates.':dbj&&!lit?'The drawbridge kept rising.':'');
+  const why=why0||(S.L.market&&mktShut?'Roadwork closed the only way.':FERRY&&!lit&&FERRY.e.A.length+FERRY.e.B.length>=4?'The ferry fell behind.':rlj&&!lit?'Trains held the gates.':dbj&&!lit?'The drawbridge kept rising.':jamWhy(failSpot));
   $('endp').textContent=keepGoing?`Jammed after ${delivered} trips. The job still counts.`:`${delivered} of ${S.goal} made it. ${why}`;if(keepGoing)setHead('Jammed','#ffb43c');
   /* the card moves out of the way of the jam: to the top if the jam is low on screen */
   {const E_=$('end');E_.classList.add('strip');let low=true;if(failSpot){const[,sy]=toS(failSpot.x,failSpot.y);low=sy>cv.clientHeight*.5}const side=innerHeight<500&&innerWidth>innerHeight*1.3;E_.classList.toggle('side',side);if(side){let lft=false;if(failSpot){const[sx]=toS(failSpot.x,failSpot.y);lft=sx>cv.clientWidth*.5}E_.classList.toggle('left',lft)}E_.classList.toggle('top',!side&&!!failSpot&&low);E_.style.paddingTop=E_.classList.contains('top')?Math.round(document.querySelector('header').getBoundingClientRect().bottom+6)+'px':''}
@@ -4402,7 +4414,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='216';
+const BUILD='217';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
