@@ -406,7 +406,7 @@ const LEVELS=[
   city:[[1,1.5,7.6,4.6],[16.4,1.5,23,4.6],[1,9.4,7.6,12.5],[16.4,9.4,23,12.5]],lots:[[11,5.8,13.6,8.2,'wash']],
   routes:[[0,1],[1,0],[2,3],[3,2],[0,4],[2,4],[3,4],[5,1],[5,2],[5,3]],washT:1.8,fly:2,tun:false,budget:260,goal:100,R:2.6,
   target:{a:245,c:2.3}},
- {name:'School Run',mood:'sodium',deco:[['tower',3,1]],twist:'Only parents drive by the school.',
+ {name:'School Run',mood:'sodium',deco:[['tower',3,1]],twist:'Only parents drive by the school. Everyone stops for the bus.',sbus:{every:25},
   towns:[],gates:[['W',7,1,1.6],['E',7,1,1.6],['N',12,2],['S',12,3],{door:'in',x:11,y:7,face:'W'},{door:'out',x:13,y:7,face:'E'}],frame:[2,0,22,14],
   city:[[2,0,6.5,2.6],[17.5,0,22,2.6],[2,11.4,6.5,14],[17.5,11.4,22,14]],lots:[[11,6,13,8,'school']],
   local:{zone:[[8.5,4,15.5,10]],ends:[4,5]},
@@ -845,6 +845,60 @@ function sweepStep(dt){const ST=S.L?.storm,SN=S.L?.snow,dp=depotOf();if(!sweepN|
     if(best){const[e,n,d]=best;q.e=e;q.n=e.sw?.n||n;q.d=e.sw?.d||0;taken.add(e);q.st='go';q.w=d/SWT+.4;continue}
     if(q.st==='idle'){q.st='back';q.w=Math.hypot(q.x-hx,q.y-hy)/SWT+.4}
     if(q.st==='back'){q.w-=dt;if(q.w<=0){q.st='home';q.x=hx;q.y=hy}}}}
+// road life: fender-benders and tow trucks, double-parked vans, school buses, ice cream, taxis, potholes, rubberneckers
+let crashes=[],tows=[],vans=[],holes=[],honks=[],iceStops=[],taxiT=0,vanT=5,sbusT=8,iceT=6,holeT=8,crashCD=new Map(),lifeTold={},lifeK=0;
+const tell=(k,m,col='#ffb43c')=>{if(lifeTold[k]||state!=='run')return;lifeTold[k]=1;toast(m,col)};
+const nearE=(e,x,y,r)=>{const[x0,y0,x1,y1]=e.bb;if(x<x0-r||x>x1+r||y<y0-r||y>y1+r)return false;for(let d=0;d<=e.len;d+=.4){const[a,b]=at(e,e.a,d);if(Math.hypot(a-x,b-y)<r)return true}return false};
+// drivers slow down to look at a spinout or a bump on any road close by
+function rubber(x,y){for(const f of edges)if(!f.stub&&f.f!==2&&nearE(f,x,y,2.2))f.rubT=t+SPINT+2}
+const ICELV=['First Road','Crossroads','Ring Road','Wider Road'],vanLv=L=>!L.sbus&&!!(L.city||LOOK.d==="down");
+const holeV=(e,from,c)=>{const h=e.hole;if(!h)return 1;const a=from===e.a?c.pos:e.len-c.pos;return Math.abs(a-h.d)<.5?(t>h.t0+8?.35:.5):1};
+const sigLate=(n,e)=>{const ph=(t+n.sig.off)%(2*SIGP),gr=ph<SIGP?0:1;return n.sig.g.get(e)!==gr&&ph%SIGP<.5};
+// at a light: a few bold drivers run a fresh amber (or the first moment of red); one on their phone misses the green and gets honked at
+function sigHold(c,to,e,ln,from){const s_=sigState(to,e);if(c.lnE!==e){c.lnE=e;c.lnT=t}
+  if(s_>0){c.gT=null;return!(c.bold&&t-c.lnT<.3&&(s_===1||sigLate(to,e)))}
+  if(!c.phone||(c.stop||0)<.5)return false;if(c.gT==null)c.gT=t;const w=t-c.gT;
+  if(w>.9&&!c.hon&&ln[1]&&!ln[1].van){c.hon=1;sfx.honk?.();const[x,y]=at(e,from,Math.max(0,ln[1].pos));honks.push({x,y,t0:t})}
+  return w<1.6}
+function lifeReset(){crashes=[];tows=[];vans=[];holes=[];honks=[];iceStops=[];taxiT=0;vanT=5;sbusT=8;iceT=6;holeT=8;crashCD=new Map();lifeTold={};lifeK=0;
+  for(const e of edges){e.hole=null;e.rubT=0;e.arm=null;e.tw=null;e.tx=null}}
+// weather: drivers ease off in falling snow, rain and fog, on top of what lies on the road
+let wxK=1;
+function roadStep(dt){const W_=LOOK.wx;wxK=S.L?.snow&&snowing?.85:S.L?.winter||W_==='snow'?.9:W_==='downpour'?.88:W_==='rain'?.94:W_==='fog'?.94:1;
+  if(state!=='run'||!S.L)return;const L=S.L;
+  // fender-benders: only where a flat crossing is badly backed up, and never two at once
+  if((lifeK+=dt)>.5){lifeK=0;
+    if(!crashes.length&&T?.id>0){const Q=new Map();
+      for(const e of edges){if(e.stub||e.f)continue;for(const[ln,from]of lanesOf(e)){const to=other(e,from);if(!to.cx||to.sig)continue;let k=0;for(const c of ln)if(c.sp<.1&&e.len-c.pos<3)k++;
+        if(k){const o=Q.get(to)||{n:0,best:null,bk:0};o.n+=k;if(k>o.bk&&ln.length>=2&&e.len-ln[0].pos<1.2&&!ln[0].emg&&!ln[1].emg&&!ln[0].van&&!ln[1].van){o.bk=k;o.best=[e,ln,from]}Q.set(to,o)}}}
+      for(const[n,o]of Q){if(o.n<7||!o.best||t<(crashCD.get(n)||0))continue;if(Math.random()<.015*(o.n-6)){crashCD.set(n,t+45);const[e,ln,from]=o.best,a=ln[0],b=ln[1];a.crash=b.crash=1;
+        const[x,y]=at(e,from,a.pos),cr={e,ln,from,a,b,x,y,t0:t};crashes.push(cr);tows.push({e,ln,from,d:0,st:'wait',w:2.5,cr});rubber(x,y);fx.push({ring:1,x,y,col:'#ffb43c',t:0});sfx.crunch?.();tell('crash','Fender-bender. Tow truck coming');break}}}
+    // taxi stands: the curb nearest each lit sign
+    if((taxiT-=.5)<=0){taxiT=4;for(const e of edges)e.tx=null;
+      for(const b of blockVis){if(!b.sign)continue;const cx=b.x+b.w/2,cy=b.y+b.h/2;let best=null,bd=1.6;
+        for(const e of edges){if(e.stub||e.f||e.ring||e.len<1.6)continue;for(let d=.6;d<=e.len-.6;d+=.25){const[x,y]=at(e,e.a,d),dd=Math.hypot(x-cx,y-cy)-Math.min(b.w,b.h)/2;if(dd<bd){bd=dd;best=[e,d]}}}
+        if(best)(best[0].tx||=[]).push({d:best[1],bx:cx,by:cy})}}}
+  for(const w of tows){const cr=w.cr,e=w.e;if(!edges.has(e)){w.done=1;cr.done=1;continue}
+    if(w.st==='wait'){w.w-=dt;if(w.w<=0)w.st='in';continue}
+    if(w.st==='in'){const tg=Math.max(0,cr.a.pos-.55);w.d=Math.min(tg,w.d+dt*2.6);e.tw={from:w.from,d:w.d};if(w.d>=tg-.01){w.st='hook';w.w=2.2}}
+    else if(w.st==='hook'){e.tw={from:w.from,d:w.d};w.w-=dt;if(w.w<=0){const i=w.ln.indexOf(cr.a);if(i>=0){w.ln.splice(i,1);trips.push(2.5)}cr.b.crash=0;cr.done=1;w.st='out';e.tw=null}}
+    else{w.d+=dt*2.2;if(w.d>e.len+.4)w.done=1}}
+  tows=tows.filter(w=>!w.done);crashes=crashes.filter(c=>!c.done);
+  // a delivery van double-parks for a few seconds: on a wide road cars get round it, on a narrow one they wait
+  if(vanLv(L)){vanT-=dt;if(vanT<=0&&vans.length<2){vanT=16+Math.random()*8;const C=[...edges].filter(e=>!e.f&&!e.stub&&!e.ring&&!e.old&&!e.mway&&e.len>=2.6&&!e.hole);
+      if(C.length){const e=C[Math.random()*C.length|0],LS=lanesOf(e),[ln,fr]=LS[Math.random()*LS.length|0],p=e.len*(.35+Math.random()*.3);
+        if(!ln.some(c=>Math.abs(c.pos-p)<.8)){const v={van:1,id:++carSeq,pos:p,ln:.62,v:0,sp:0,dest:0,src:0,t0:t,ideal:1,f:0,stuck:0,stop:1,gap:GAP,vk:1,react:.2,wt:0,lat:0,yaw:0,sub:ln.wide?1:0,hk:1};
+          let k=0;while(k<ln.length&&ln[k].pos>p)k++;ln.splice(k,0,v);vans.push({v,ln,e,t1:t+5});tell('van',ln.wide?'Double-parked. Cars get round it':'Double-parked van')}}}}
+  for(const o of vans)if(t>o.t1||!edges.has(o.e)){const i=o.ln.indexOf(o.v);if(i>=0)o.ln.splice(i,1);o.done=1}vans=vans.filter(o=>!o.done);
+  // the school bus and the ice cream truck join the traffic now and then
+  const spawnX=(o)=>{const E_=ends.filter(en=>en.out.length&&!en.gt?.door);if(!E_.length)return;const en=E_[Math.random()*E_.length|0],c=mkCar(en);Object.assign(c,{truck:false,tall:false,moto:false,bus:false,taxi:0,bold:0,phone:0},o(c));en.q.push(c)};
+  if(L.sbus&&(sbusT-=dt)<=0){sbusT=L.sbus.every;spawnX(c=>({bus:true,sch:1,v:1.9,ln:.9,dw:3.5,ideal:c.ideal*1.26+3.5}))}
+  if((L.endless||ICELV.includes(L.name))&&(iceT-=dt)<=0){iceT=20+Math.random()*8;spawnX(c=>({ice:1,v:1.25,ln:.62,dw:3.2,ideal:c.ideal*1.9+3.2}))}
+  // potholes open up on busy winter roads; a crew turns up and patches them
+  if(L.winter||L.snow){if((holeT-=dt)<=0&&holes.length<2){holeT=8+Math.random()*4;const C=[...edges].filter(e=>!e.f&&!e.stub&&e.len>=2&&!e.hole&&e.A.length+e.B.length>=2);
+      if(C.length){const e=C[Math.random()*C.length|0],h={d:.6+Math.random()*(e.len-1.2),t0:t,e,sd:Math.random()<.5?1:-1};e.hole=h;holes.push(h);tell('hole','Pothole. Crew on the way')}}
+    for(const h of holes)if(t>h.t0+14||!edges.has(h.e)){if(h.e.hole===h)h.e.hole=null;h.done=1}holes=holes.filter(h=>!h.done)}
+  honks=honks.filter(h=>t-h.t0<1.2)}
 // snow: while it falls every open road gathers it, bridges and decks faster, tunnels not at all. Deep snow slows cars,
 // and a road buried to the curbs closes. Plows from the yard clear it, deepest first, even while it's still coming down
 let snowing=0,snowWarned=false;
@@ -1028,6 +1082,25 @@ let mechLast=0;
 function drawMech(now){if(!S?.L||!ends?.length)return;const dt=Math.min(.1,Math.max(0,now-(mechLast||now)));mechLast=now;
   g.setTransform(...FM);g.globalAlpha=1;g.globalCompositeOperation='source-over';
   const px=(x,y,c,w=2,h=2)=>{const[fx,fy]=toF(x,y);g.fillStyle=c;g.fillRect(Math.round(fx),Math.round(fy),w,h)},q=Math.max(1,Math.round(PPU/14));
+  // road life on top of the roads
+  {const kid=(x,y,c)=>{const[fx,fy]=toF(x,y),X=Math.round(fx),Y=Math.round(fy);g.fillStyle='#05040a';g.fillRect(X-2,Y-3,4,6);g.fillStyle=c;g.fillRect(X-1,Y,2,2);g.fillStyle='#f0c8a0';g.fillRect(X-1,Y-2,2,2)};
+   for(const h of holes){const e=h.e;if(!edges.has(e))continue;const[x,y,ux,uy]=at(e,e.a,h.d),[fx,fy]=toF(x,y),r=Math.max(2,PPU*.12);
+     g.fillStyle='#3a3450';g.beginPath();g.ellipse(fx,fy,r*1.3,r,0,0,7);g.fill();g.fillStyle='#08060c';g.beginPath();g.ellipse(fx+.5,fy+.5,r,r*.7,0,0,7);g.fill();
+     if(t>h.t0+8){const s=h.sd,ox=-uy*s,oy=ux*s,sp=vehSpr('truck','#ff8a3d',false,dir16(ux,uy)),[vx,vy]=toF(x-ux*.75+ox*.36,y-uy*.75+oy*.36);g.drawImage(sp,Math.round(vx)-sp.R,Math.round(vy)-sp.R);
+       for(const k of[-.45,0,.45]){const[cx,cy]=toF(x+ux*k+ox*.3,y+uy*k+oy*.3);g.fillStyle='#05040a';g.fillRect(Math.round(cx)-1,Math.round(cy)-2,3,4);g.fillStyle='#ff8a3d';g.fillRect(Math.round(cx),Math.round(cy)-2,1,3)}
+       kid(x+ox*.18+ux*.2*Math.sin(now*2),y+oy*.18+uy*.2*Math.sin(now*2),'#ff8a3d')}}
+   for(const cr of crashes)for(let k=0;k<5;k++)px(cr.x+(hsh(k,cr.a.id)-.5)*.5,cr.y+(hsh(cr.a.id,k)-.5)*.5,k%2?'#c8d8ff':'#ffb43c',1,1);
+   for(const w of tows){if(w.st==='wait'||!edges.has(w.e))continue;const e=w.e,[x,y,ux,uy]=at(e,w.from,Math.min(e.len,w.d)),dk=dir16(ux,uy),[fx,fy]=toF(x,y);
+     if(w.st==='out'){const a=w.cr.a,[x2,y2]=at(e,w.from,Math.max(0,Math.min(e.len,w.d-.6))),[f2x,f2y]=toF(x2,y2),sp2=carSpr(carType(a),ends[a.dest]?.col||'#888',false,dk);g.drawImage(sp2,Math.round(f2x)-sp2.R,Math.round(f2y)-sp2.R)}
+     const sp=vehSpr('truck','#ffb020',false,dk);g.drawImage(sp,Math.round(fx)-sp.R,Math.round(fy)-sp.R);if(Math.sin(now*9)>0){g.fillStyle='#ffc457';g.fillRect(Math.round(fx)-1,Math.round(fy)-1,2,2)}
+     if(w.st==='hook'){const[ax,ay]=toF(...at(e,w.from,w.cr.a.pos));g.strokeStyle='#c8c0dc';g.lineWidth=1;g.beginPath();g.moveTo(fx,fy);g.lineTo(ax,ay);g.stroke()}}
+   for(const h of honks){const[fx,fy]=toF(h.x,h.y),X=Math.round(fx),Y=Math.round(fy)-Math.round(PPU*.3),k=(t-h.t0)/1.2;if((now*8|0)%2)continue;g.fillStyle='#ffd040';g.fillRect(X-4,Y,2,1);g.fillRect(X-1,Y-2,2,1);g.fillRect(X+3,Y,2,1);if(k<.6){g.fillRect(X-6,Y-1,1,1);g.fillRect(X+6,Y-1,1,1)}}
+   for(const e of edges){const A=e.arm;if(!A||A.t<t)continue;const[x,y,ux,uy]=A.p,s=A.sd,lx=uy*s,ly=-ux*s,on=(now*3|0)%2;
+     const[ax,ay]=toF(x+ux*.3+lx*.24,y+uy*.3+ly*.24);g.fillStyle='#05040a';g.fillRect(Math.round(ax)-2,Math.round(ay)-2,5,5);g.fillStyle='#ff3040';g.fillRect(Math.round(ax)-1,Math.round(ay)-1,3,3);g.fillStyle='#fff';g.fillRect(Math.round(ax),Math.round(ay),1,1);
+     for(const f of[.45,-.45]){const[bx,by]=toF(x+ux*f,y+uy*f);g.fillStyle=on^(f>0)?'#ff3040':'#5a1018';g.fillRect(Math.round(bx)-1,Math.round(by)-1,2,2)}
+     const k=Math.min(1,(t-A.t0)/2.6);for(let j=0;j<2;j++){const o=-.6+(k*1.9)-j*.3;if(o<-.6)continue;kid(x+ux*(.6+j*.12)-lx*o,y+uy*(.6+j*.12)-ly*o,j?'#ff8ad0':'#4a7cff')}}
+   iceStops=iceStops.filter(c=>t-c.wT<.3);for(const c of iceStops){const[x,y,ux,uy]=c.wp,s=c.wsd,cx=-uy*s,cy=ux*s,k=Math.min(1,(3.2-(c.dw??0))/1),b=c.dw<.8?c.dw/.8:1,o=.35+.9*(1-Math.min(k,b));
+     for(let j=0;j<3;j++)kid(x+ux*(j-1)*.22+cx*(o+j*.08),y+uy*(j-1)*.22+cy*(o+j*.08),['#70e0b8','#ff8ad0','#ffd040'][j])}}
   // a plow's bank: a heap of snow pushed up at the corner where it turned off
   banks=banks.filter(b=>t-b.t0<16);for(const b of banks){const k=Math.min(1,(t-b.t0)/.4)*(1-Math.max(0,(t-b.t0-12)/4)),[fx,fy]=toF(b.x+.42,b.y+.42),r=Math.max(2,PPU*.22*k);
     g.fillStyle='#7a88b0';g.beginPath();g.ellipse(fx,fy+1,r*1.2,r*.75,0,0,7);g.fill();g.fillStyle='#f4f8ff';g.beginPath();g.ellipse(fx,fy,r*1.1,r*.65,0,0,7);g.fill()}
@@ -1155,7 +1228,7 @@ function rushStep(){const L=S.L;if(state!=='run')return;
     else if(ph<-.6&&rushS!==-1){rushS=-1;toast(L.surge?'Fans leaving':'Evening rush','#b48cff')}}
   else if(L.endless&&t>150){const w=Math.sin(2*Math.PI*(t-150)/170);if(w>.55&&rushS!==1){rushS=1;toast('Rush hour','#ffc457')}else if(w<0)rushS=0}}
 const swell=()=>S.L.endless&&t>150?1+.45*Math.max(0,Math.sin(2*Math.PI*(t-150)/170)):1;
-function clearTraffic(){runTape=[];desire={};desireWarned=0;desireC=null;tapeT=0;tapeI=.25;replay=null;slowFail=null;rushS=0;stormY=null;stormWarned=false;sweepers=[];banks=[];snowing=0;snowG=SNOWG0;snowWarned=false;spinWarned=false;spinN=0;qsReset();spinR=seedR('spin|'+(S?.L?.name||''));for(const e of edges){e.burT=0;e.bur=0;e.sw=null;e.snow=0;e.snC=false}tideL=0;tideShut=false;tideWarned=false;mktShut=false;mktWarned=false;emgT=(S?.L?.emg?.first)??14;surgeT=(S?.L?.surge?.first)??14;convT=(S?.L?.convoy?.first)??20;for(const en of ends){en.burst=0;en.bt=0;en.bTruck=0;/* the same cars every attempt, so a retry tests the roads, not the luck */en.rr=S?.L?.endless?null:seedR('cars'+(S?.L?.seed||'')+'|'+(S?.L?.name||'')+'|'+en.i);if(en.rr)en.tm=.3+en.rr()*2}if(FERRY)Object.assign(FERRY,{side:0,x:FERRY.s0+FD/2,v:0,st:'load',tl:0,bt:0,ride:[],go:0});boats=[];boatT=4;boatR=seedR('boats|'+(S?.L?.name||''));trains=[];trainT=3;for(const e of edges)if(e.db)for(const b of e.db){b.st=0;b.k=0;b.hold=0}
+function clearTraffic(){runTape=[];desire={};desireWarned=0;desireC=null;tapeT=0;tapeI=.25;replay=null;slowFail=null;rushS=0;stormY=null;stormWarned=false;sweepers=[];banks=[];lifeReset();snowing=0;snowG=SNOWG0;snowWarned=false;spinWarned=false;spinN=0;qsReset();spinR=seedR('spin|'+(S?.L?.name||''));for(const e of edges){e.burT=0;e.bur=0;e.sw=null;e.snow=0;e.snC=false}tideL=0;tideShut=false;tideWarned=false;mktShut=false;mktWarned=false;emgT=(S?.L?.emg?.first)??14;surgeT=(S?.L?.surge?.first)??14;convT=(S?.L?.convoy?.first)??20;for(const en of ends){en.burst=0;en.bt=0;en.bTruck=0;/* the same cars every attempt, so a retry tests the roads, not the luck */en.rr=S?.L?.endless?null:seedR('cars'+(S?.L?.seed||'')+'|'+(S?.L?.name||'')+'|'+en.i);if(en.rr)en.tm=.3+en.rr()*2}if(FERRY)Object.assign(FERRY,{side:0,x:FERRY.s0+FD/2,v:0,st:'load',tl:0,bt:0,ride:[],go:0});boats=[];boatT=4;boatR=seedR('boats|'+(S?.L?.name||''));trains=[];trainT=3;for(const e of edges)if(e.db)for(const b of e.db){b.st=0;b.k=0;b.hold=0}
 for(const e of edges){e.A.length=0;e.B.length=0}ends.forEach(en=>{en.q=[];en.pat=1});nodes.forEach(n=>n.busy=0)}
 function saveTile(){if(T?.endless)return;const r=tileRec(T.id);r.net=ser();store.cur=T.id;persist()}
 
@@ -1854,7 +1927,7 @@ const STAR3={
   'Under the Tracks':W3('Waits under 12 s','any',12,'A car sat # s'),
   'Night Shift':W3('Waits under 8 s','any',8,'A car sat # s'),
   'Through Traffic':W3('Waits under 5 s','any',5,'A car sat # s'),
-  'Drawbridge':{lab:'Boats wait under 3 s',val:()=>sec(QS.boat),ok:()=>QS.boat<3,miss:()=>'A boat waited for the bridge'},
+  'Drawbridge':{lab:'Boats wait under 5 s',val:()=>sec(QS.boat),ok:()=>QS.boat<5,miss:()=>'A boat waited for the bridge'},
   'Railroad Crossing':W3('Gate waits under 6 s','gate',6,'A car sat # s at the gates'),
   'The Piers':B3('Use every pier',()=>piersUsed()[0]===piersUsed()[1],()=>piersUsed().join('/')),
   'Zipper':W3('Waits under 45 s','any',45,'A car sat # s'),
@@ -1877,10 +1950,10 @@ const STAR3={
   'Cloverleaf':B3('No flat crossings',()=>!nodes.some(n=>n.cx),()=>String(nodes.filter(n=>n.cx).length)),
   'The Stack':W3('No car ever stops','any',1.5,'A car stopped for # s'),
 };
-const STAR3SH={'Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Avenue stops','Wider Road':'Extra cars','Swap Sides':'No overpasses','Under the Tracks':'Max wait 12 s','Night Shift':'Max wait 8 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 3 s','Railroad Crossing':'Gate max 6 s','The Piers':'Piers used','Zipper':'Max wait 45 s','The Crossing':'Ferry load','Freight':'Convoy max 6 s','Shortcut':'Bulldoze it','Siren':'Siren max 5 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Car Wash':'Max wait 30 s','School Run':'School max 8 s','Rush Downtown':'Bus max 10 s','Flood Zone':'Flood holds','Black Ice':'Spinouts','Demolition':'Buried max 10s','Snow Day':'Snowed max 10s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings','The Stack':'Car stops'};
+const STAR3SH={'Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Avenue stops','Wider Road':'Extra cars','Swap Sides':'No overpasses','Under the Tracks':'Max wait 12 s','Night Shift':'Max wait 8 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Gate max 6 s','The Piers':'Piers used','Zipper':'Max wait 45 s','The Crossing':'Ferry load','Freight':'Convoy max 6 s','Shortcut':'Bulldoze it','Siren':'Siren max 5 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Car Wash':'Max wait 30 s','School Run':'School max 8 s','Rush Downtown':'Bus max 10 s','Flood Zone':'Flood holds','Black Ice':'Spinouts','Demolition':'Buried max 10s','Snow Day':'Snowed max 10s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings','The Stack':'Car stops'};
 const star3=()=>S?.L&&!S.L.endless?STAR3[S.L.name]||null:null;
 const evNow=()=>Math.max(QS.ev,QS.evT!=null?t-QS.evT:0);
-function qsCar(c,e,dt,from){if(c.sp<.1&&!c.atStop&&!c.poW)c.qw=(c.qw||0)+dt;else{c.qw=0;c.hb=0}
+function qsCar(c,e,dt,from){if(c.sp<.1&&!c.atStop&&!c.poW&&!c.yw&&!c.van&&!c.crash)c.qw=(c.qw||0)+dt;else{c.qw=0;c.hb=0}
   if(c.qw&&e.db?.length&&deckStop(e,from,c)-c.pos<.6)c.hb=2;
   if(WASH&&c.dest===WASH.i&&c.sp<.1)QS.wqN++;
   const w=c.qw;if(!w)return;const Q=QS.w,mx=k=>{if(w>(Q[k]||0))Q[k]=w};
@@ -2211,7 +2284,7 @@ function mkCar(en,o={}){const rr=en.rr||Math.random;
   let fin;if(WASH&&dest===WASH.i){const O=ends[WASH.o].out;fin=O[rr()*O.length|0]}
   const D_=ends[dest]?.m,ideal=D_?Math.hypot(D_.x-en.n.x,D_.y-en.n.y)/((truck?1.5:bus?1.9:o.emg?3:moto?3:2.4)*.98)+(bus?DWELL:0):1;
   const thru=!!S.L.local&&!S.L.local.ends.includes(en.i)&&!S.L.local.ends.includes(dest);
-  return{thru,id:++carSeq,hk:o.emg?1:(()=>{const q=rr();return q<.68?1:q<.9?3:4})(),t0:t,ideal,dest,fin,src:en.i,truck,tall,bus,moto,emg:o.emg?1:0,ln:truck?.78:bus?.9:o.emg?.5:moto?.3:.44,v:truck?1.5:bus?1.9:o.emg?3:moto?3:2.4,pos:0,f:0,stuck:0,stop:0,gap:GAP*(moto?.3+rr()*.5:.5+rr()*1.7),vk:o.emg?1:moto?.95+rr()*.15:.86+rr()*.24,react:o.emg?.08:moto?.06+rr()*.15:.12+rr()*.45,sp:1,wt:0,lat:(rr()-.5)*.08,yaw:o.emg?0:(rr()-.5)*.16}}
+  return{thru,id:++carSeq,hk:o.emg?1:(()=>{const q=rr();return q<.68?1:q<.9?3:4})(),t0:t,ideal,dest,fin,src:en.i,truck,tall,bus,moto,emg:o.emg?1:0,bold:!truck&&!bus&&!o.emg&&Math.random()<.2?1:0,phone:!truck&&!bus&&!o.emg&&Math.random()<.06?1:0,taxi:!truck&&!bus&&!moto&&!o.emg&&Math.random()<.05?1:0,ln:truck?.78:bus?.9:o.emg?.5:moto?.3:.44,v:truck?1.5:bus?1.9:o.emg?3:moto?3:2.4,pos:0,f:0,stuck:0,stop:0,gap:GAP*(moto?.3+rr()*.5:.5+rr()*1.7),vk:o.emg?1:moto?.95+rr()*.15:.86+rr()*.24,react:o.emg?.08:moto?.06+rr()*.15:.12+rr()*.45,sp:1,wt:0,lat:(rr()-.5)*.08,yaw:o.emg?0:(rr()-.5)*.16}}
 function eventsStep(dt){const L=S.L;if(QS.evT!=null&&QS.evG.every(i=>!(ends[i].burst>0)&&!ends[i].q.length)){QS.ev=Math.max(QS.ev,t-QS.evT);QS.evT=null}
   const E_=L.emg||(L.endless&&pairList.length>=3?{every:38}:null);
   if(E_){emgT-=dt;if(emgT<=0){emgT=E_.every*(.8+Math.random()*.4);const from=(E_.from||ends.map((e,i)=>i)).filter(i=>ends[i]?.out.length&&!(L.endless&&holding(ends[i])));
@@ -2324,6 +2397,7 @@ const STOPW=.5;
 // a stop, once a bus has used it, stays put for the buses after it
 const DWELL=2.2;
 function busStop(c,e,from){
+  if(c.sch||c.ice){if(c.be!==e){c.be=e;c.bsAt=e.len>=1.4&&!e.f&&!e.stub&&!e.ring&&c.pos<.5?e.len*.5:null}return c.bsAt}
   if(c.be!==e){c.be=e;c.bsAt=null;
     if(e.len>=2&&!e.f&&!e.stub&&!e.ring&&!e.old){const S_=(e.bus||=[]),have=S_.find(q=>q.from===from);
       const s0=ends[c.src]?.n,d0=ends[c.dest]?.m,far=s0&&d0?(Math.hypot(from.x-s0.x,from.y-s0.y)+e.len*.5)/(Math.hypot(d0.x-s0.x,d0.y-s0.y)||1):0;
@@ -2379,7 +2453,7 @@ function update(dt){
   const W=ends.reduce((s,e)=>s+(e.out.length&&!e.gt?.wash?e.w:0),0)||1;
   const EL=S.L.endless;if(EL&&state==='run'){if(!pending&&t>=nextPair-15){pending=pickPair(S.L,S.L.rand||Math.random);if(pending)sfx.unjoin()}if(t>=nextPair)addPair()}
   if(state==='run')eventsStep(dt);
-  tideStep();mktStep();rushStep();stormStep();snowStep(dt);sweepStep(dt);
+  tideStep();mktStep();rushStep();stormStep();snowStep(dt);sweepStep(dt);roadStep(dt);
   const indu=S.L.induce?1+S.L.induce*Math.max(0,laneLen()/S.L.induceBase-1):1;
   const per=indu*(EL?S.R*pairList.length*(1+Math.max(0,t-ease)/140)*swell()/W:S.R*(keepGoing?1+t/90:1)*(1+t/60)/W);
   for(const en of ends){
@@ -2410,19 +2484,29 @@ function update(dt){
       const pw=!ln.wide&&e.sw&&sweepers.some(q=>q.st==='sweep'&&q.e===e)?e.sw:null,pA=pw?(pw.n===e.a?pw.d:e.len-pw.d):0,pS=pw?(pw.n===e.a?1:-1):0;
       for(let i=0;i<ln.length;i++){
         const c=ln[i];if(c.f===frame)continue;c.f=frame;
-        {let want=0;if(!c.emg&&c.pos<e.len-1){if(em>i&&ln[em].pos-c.pos<2.6)want=1;
+        c.yw=0;
+        {let want=0;if(!c.emg&&!c.van){if(c.pos<e.len-1){if(em>i&&ln[em].pos-c.pos<2.6)want=1;
             if(pw){const rel=((from===e.a?c.pos:e.len-c.pos)-pA)*pS;if(rel>-.5&&rel<1.6)want=1}}
+            if(e.tw&&e.tw.from===from){const rel=c.pos-e.tw.d;if(rel>-.4&&rel<1.6)want=1}
+            if(c.tsp)want=1}
           c.poW=want;c.po=(c.po||0)+(want-(c.po||0))*Math.min(1,dt*5)}
         if(c.vis>0)c.vis=Math.max(0,c.vis-Math.max(c.sp,.5)*dt*.7);
-        let v=c.v*(c.vk||1)*(e.f===1?FLYV()*(e.sv||1):1)*snowV(e)*(e.wv||1)*sfAt(e,from,c.pos)*((c.truck||c.bus)&&e.f?grade(e,from,c.pos):1);
+        let v=c.v*(c.vk||1)*(e.f===1?FLYV()*(e.sv||1):1)*snowV(e)*(e.wv||1)*(e.rubT>t?.6:1)*(e.hole?holeV(e,from,c):1)*wxK*sfAt(e,from,c.pos)*((c.truck||c.bus)&&e.f?grade(e,from,c.pos):1);
         if(e.ring&&e.rv)v=Math.min(v,c.v*(c.vk||1)*e.rv);
         let lim=Math.min(leadLim(e,ln,i,c,e.icy?ICEGAP:c.gap||GAP),deckStop(e,from,c),ferryStop(e,from,c));
         if(c.poW)lim=Math.min(lim,c.pos+.12*(1-c.po));
-        if(c.emg&&i>0&&!ln.wide){let j=i-1;while(j>=0&&ln[j].poW&&ln[j].po>.5)j--;if(j<i-1)lim=Math.min(j<0?e.len:backOf(ln[j])-c.ln/2-(c.gap||GAP),deckStop(e,from,c),ferryStop(e,from,c))}
+        if(c.crash||c.van)lim=c.pos;
+        // a stopped school bus puts its arm out: traffic both ways waits
+        if(e.arm&&e.arm.t>t&&!c.sch&&!c.emg){const a=from===e.a?e.arm.d:e.len-e.arm.d;if(c.pos<a-.2&&a-c.pos<2){lim=Math.min(lim,a-.55-c.ln/2);c.yw=1}}
+        // a taxi pulls in at the stand by a lit sign and waits for its fare
+        if(c.taxi&&!c.tdone&&e.tx){const s0=e.tx.find(q=>{const a=from===e.a?q.d:e.len-q.d;return a>c.pos-.05&&a-c.pos<3});
+          if(s0){const a=from===e.a?s0.d:e.len-s0.d;lim=Math.min(lim,a);if(c.pos>=a-.06&&c.sp<.3){c.tw_=(c.tw_??1.8)-dt;c.tsp=s0;c.yw=1;if(c.tw_<=0){c.tdone=1;c.tsp=null}}}}
+        if(c.emg&&i>0&&!ln.wide){let j=i-1;while(j>=0&&(ln[j].poW&&ln[j].po>.5||ln[j].van))j--;if(j<i-1)lim=Math.min(j<0?e.len:backOf(ln[j])-c.ln/2-(c.gap||GAP),deckStop(e,from,c),ferryStop(e,from,c))}
         if(c.spin>0){c.spin-=dt*(e.sw?3:1);lim=c.pos;c.sp=0}
-        else if(spinR&&c.sp>.3&&(e.icy||S.L?.winter)){const r=slipRisk(e,from,c);if(r&&spinR()<r*dt){spinN++;window.__spinN=spinN;c.spin=SPINT;c.spd=spinR()<.5?1:-1;c.sp=0;lim=c.pos;
+        else if(spinR&&c.sp>.3&&(e.icy||S.L?.winter)){const r=slipRisk(e,from,c);if(r&&spinR()<r*dt){spinN++;window.__spinN=spinN;c.spin=SPINT;{const[x,y]=at(e,from,c.pos);rubber(x,y)}c.spd=spinR()<.5?1:-1;c.sp=0;lim=c.pos;
           if(!spinWarned&&state==='run'){spinWarned=true;const[x,y]=at(e,from,c.pos);fx.push({ring:1,x,y,col:'#ffb43c',t:0});toast(e.icy?'Spinout on the ice. Ease the curve':'Spinout in the snow. Ease the curve','#ffb43c')}}}
-        c.atStop=0;if(c.bus&&!c.bsd){const b=busStop(c,e,from);if(b!=null){lim=Math.min(lim,b);if(c.pos>=b-.02&&c.sp<.3){c.atStop=1;c.dw=(c.dw??DWELL)-dt;if(c.dw<=0)c.bsd=1}}}
+        c.atStop=0;if((c.bus||c.ice)&&!c.bsd){const b=busStop(c,e,from);if(b!=null){lim=Math.min(lim,b);if(c.pos>=b-.02&&c.sp<.3){c.atStop=1;c.dw=(c.dw??DWELL)-dt;if(c.dw<=0)c.bsd=1}}}
+        if((c.sch||c.ice)&&c.atStop){const L_=laneAt(e,from,sdl*sdW(e,c),c.pos);if(c.sch){const a=from===e.a?c.pos:e.len-c.pos;e.arm={d:a,t:t+.25,t0:e.arm&&e.arm.t>t?e.arm.t0:t,p:L_,sd:sdl}}else{if(!c.jg){c.jg=1;sfx.jingle?.()}c.wp=L_;c.wsd=sdl;c.wT=t;if(!iceStops.includes(c))iceStops.push(c)}}
         const before=c.pos;
         // drivers ease off as the gap closes, and pull away a beat late: stop-and-go waves
         let tgt=Math.min(v,Math.max(0,lim-c.pos)*2.4);
@@ -2431,7 +2515,8 @@ function update(dt){
         c.sp=(c.sp??v)+Math.max(-7*dt,Math.min(2.6*(1-.45*jm)*dt,tgt-(c.sp??v)));
         c.pos=Math.max(c.pos,Math.min(c.pos+Math.max(0,c.sp)*dt,lim));
         if(c.pos>=lim-1e-4)c.sp=Math.min(c.sp,Math.max(0,(c.pos-before)/Math.max(dt,1e-4)));
-        if(c.emg)while(i>0&&ln[i-1].poW&&c.pos>ln[i-1].pos){ln[i]=ln[i-1];ln[i-1]=c;i--}
+        if(i>0&&c.sp<.15){const L_=ln[i-1];if(L_.van||L_.yw||L_.poW&&!L_.emg)c.yw=1}
+        if(c.emg)while(i>0&&(ln[i-1].poW||ln[i-1].van)&&c.pos>ln[i-1].pos){ln[i]=ln[i-1];ln[i-1]=c;i--}
         // wait behind the crossing road, not inside it
         if(c.emg){const tn=other(e,from);if(c.pos>e.len-1.8&&isJ(tn))tn.busy=Math.max(tn.busy,.3);
           if(c.sp<.2){c.ew=(c.ew||0)+dt;if(c.ew>EMGW&&state==='run'){failEmg();return}}else c.ew=Math.max(0,(c.ew||0)-dt*.5)}
@@ -2439,7 +2524,7 @@ function update(dt){
         if((i===0||(ln.wide&&i===1&&ln[0].sub!==c.sub))&&c.pos>=e.len-stopAt&&WASH?.cur&&c.dest===WASH.i&&toN===ends[WASH.i].m){c.pos=Math.min(c.pos,e.len-stopAt);c.sp=Math.min(c.sp,.3)}
         // a ramp light lets one car onto the freeway at a time
         else if(METER&&toN.mg&&e===toN.mg.br&&toN.mg.main?.mway&&i===0&&c.pos>=e.len-stopAt&&t<(toN.mgo||0)){c.pos=Math.min(c.pos,e.len-stopAt);c.sp=Math.min(c.sp,.3)}
-        else if(!(c.spin>0)&&(i===0||(ln.wide&&i===1&&ln[0].sub!==c.sub))&&c.pos>=e.len-stopAt){
+        else if(!(c.spin>0)&&!c.crash&&!c.van&&(i===0||(ln.wide&&i===1&&ln[0].sub!==c.sub))&&c.pos>=e.len-stopAt){
           const to=other(e,from);if(METER&&to.mg&&e===to.mg.br&&to.mg.main?.mway&&t>=(to.mgo||0))to.mgo=t+METER;
           if(WASH&&c.dest===WASH.i&&to===ends[c.dest].m){ln.splice(i,1);i--;WASH.cur=c;WASH.tm=WASH.svc*(c.truck?1.6:1);continue}
           if(to===ends[c.dest].m){ln.splice(i,1);i--;delivered+=c.truck||c.bus?2:1;trips.push((t-c.t0)/Math.max(.6,c.ideal||1));wear(c,(t-c.t0)/Math.max(.6,c.ideal||1));if(c===follow){if(state==='run')toast(`${exitName(ends[c.dest])}: ${Math.round(t-c.t0)} min, ${mphOf((t-c.t0)/Math.max(.6,c.ideal||1))} mph`);follow=null}
@@ -2450,7 +2535,7 @@ function update(dt){
             const nl=entry(ne,to);
             const cx_=to.cx;if(cx_)c.halt=(c.halt||0)+dt;
             c.lt=cx_&&!c.emg&&leftTurn(e,from,ne,to);const gap=c.lt&&(c.halt||0)<STOPW+4&&oncoming(to,e,c);
-            if(!nl||(cx_&&!c.emg&&(c.halt||0)<STOPW)||gap||(to.sig&&sigState(to,e)>0)||(!c.emg&&walkJ(to)&&walkOn(to))||(to.rj&&!e.ring&&ringBusy(to,c))||(isJ(to)&&!(to.rj&&e.ring)&&(to.busy>0||(to.rj&&!e.ring&&to.occE!==ne&&occBusy(to,c)))&&!c.emg)||(divJ(to)&&!c.emg&&divBusy(to,c,ne))||!room(nl,c)||(cx_&&!clearBox(nl,c))||(to.rj&&!(e.ring&&ne.ring)&&!clearIn(nl,c,ne,to))||(boxJ(to)&&!c.emg&&!boxRoom(nl,c,ne,to))||deckShut(ne,to)||(shut(ne)&&!(e.old&&ne.old&&!e.bur&&!e.tidal))){c.pos=Math.min(c.pos,e.len-stopAt);c.sp=Math.min(c.sp,.3);if(to.rj&&!e.ring)c.rw=(c.rw||0)+dt}
+            if(!nl||(cx_&&!c.emg&&(c.halt||0)<STOPW)||gap||(to.sig&&sigHold(c,to,e,ln,from))||(!c.emg&&walkJ(to)&&walkOn(to))||(to.rj&&!e.ring&&ringBusy(to,c))||(isJ(to)&&!(to.rj&&e.ring)&&(to.busy>0||(to.rj&&!e.ring&&to.occE!==ne&&occBusy(to,c)))&&!c.emg)||(divJ(to)&&!c.emg&&divBusy(to,c,ne))||!room(nl,c)||(cx_&&!clearBox(nl,c))||(to.rj&&!(e.ring&&ne.ring)&&!clearIn(nl,c,ne,to))||(boxJ(to)&&!c.emg&&!boxRoom(nl,c,ne,to))||deckShut(ne,to)||(shut(ne)&&!(e.old&&ne.old&&!e.bur&&!e.tidal))){c.pos=Math.min(c.pos,e.len-stopAt);c.sp=Math.min(c.sp,.3);if(to.rj&&!e.ring)c.rw=(c.rw||0)+dt}
             else{const lm=c.lt?1.3:1;c.lt=false;if(isJ(to)){to.busy=holdT(to,c)*lm;to.occ=c;to.occT=t;to.occE=ne}else if(divJ(to)){to.occ=c;to.occT=t;to.occE=ne}c.halt=0;c.rw=0;ln.splice(i,1);i--;c.vis=c.vr=e.len-c.pos;c.pe=[e,from,sdl*sdW(e,c)];c.pos=0;c.stuck=0;c.stop=0;put(nl,c);continue}
           }
         }
@@ -3550,11 +3635,11 @@ const carType=c=>CARMIX[Math.floor(h3(c.id||0,77)*CARMIX.length)];
 const dir16=(ux,uy)=>((Math.round(Math.atan2(uy,ux)/(Math.PI*2)*16)%16)+16)%16;
 function carLights(list){
   for(const i of touched){DL[i]=0;DT[i]=0;DS[i]=0}touched=[];
-  const r=1.45*PPU,rr=Math.ceil(r);
+  const FOG=LOOK.wx==='fog',r=(FOG?2.1:1.45)*PPU,rr=Math.ceil(r),CS=FOG?.62:.78,FK=FOG?.7:1;
   for(const e of list)for(const[ln,from,sd]of lanesOf(e))for(const c of ln){
     const sw=sd*sdW(e,c),[x0,y0,ux,uy]=at(e,from,c.pos),[fx,fy]=toF(x0-uy*LANE*sw,y0+ux*LANE*sw),hl=(c.truck?.4:c.bus?.46:.23)*PPU,hx=fx+ux*hl,hy=fy+uy*hl;
     const bx0=Math.max(0,Math.floor(Math.min(hx,hx+ux*r)-rr*.7)),bx1=Math.min(Fw-1,Math.ceil(Math.max(hx,hx+ux*r)+rr*.7)),by0=Math.max(0,Math.floor(Math.min(hy,hy+uy*r)-rr*.7)),by1=Math.min(Fh-1,Math.ceil(Math.max(hy,hy+uy*r)+rr*.7));
-    for(let y=by0;y<=by1;y++)for(let x=bx0;x<=bx1;x++){const dx=x-hx,dy=y-hy,d=Math.hypot(dx,dy);if(d>r||d<.5)continue;const cs=(dx*ux+dy*uy)/d;if(cs<.78)continue;const a=(1-d/r)*(cs-.78)/.22*(c.hk===4?1.2:1.5),i=y*Fw+x;if(!DL[i]&&!DT[i])touched.push(i);DL[i]+=a;if(a>DS[i]){DS[i]=a;DT[i]=c.hk||1}}
+    for(let y=by0;y<=by1;y++)for(let x=bx0;x<=bx1;x++){const dx=x-hx,dy=y-hy,d=Math.hypot(dx,dy);if(d>r||d<.5)continue;const cs=(dx*ux+dy*uy)/d;if(cs<CS)continue;const a=FK*(1-d/r)*(cs-CS)/(1-CS)*(c.hk===4?1.2:1.5),i=y*Fw+x;if(!DL[i]&&!DT[i])touched.push(i);DL[i]+=a;if(a>DS[i]){DS[i]=a;DT[i]=c.hk||1}}
     if(c.stop>.5){const tx=fx-ux*hl,ty=fy-uy*hl;for(let y=Math.round(ty)-2;y<=Math.round(ty)+2;y++)for(let x=Math.round(tx)-2;x<=Math.round(tx)+2;x++){if(x<0||y<0||x>=Fw||y>=Fh)continue;const d=Math.hypot(x-tx,y-ty);if(d>2.6)continue;const i=y*Fw+x,a=1-d/2.6;if(!DL[i]&&!DT[i])touched.push(i);if(a>DS[i]&&DT[i]!==1&&DT[i]<3){DS[i]=a;DT[i]=2}}}
   }
 }
@@ -3574,21 +3659,22 @@ function compose(){
 }
 // where traffic waits, the road under it glows red, so you can see where the time goes
 function drawQueues(list){const G=g,[A,B,C,Dd,E,Fq]=FM,w=RW*.62*PPU;G.save();G.globalCompositeOperation="lighter";
-  for(const e of list)for(const[ln,from,sd]of lanesOf(e))for(const c of ln){if(!(c.stop>.35))continue;
+  for(const e of list)for(const[ln,from,sd]of lanesOf(e))for(const c of ln){if(!(c.stop>.35)||c.van)continue;
     const[px,py,ux,uy]=pose(c,e,from,sd*sdW(e,c)*(1+.75*(c.po||0))),[fx,fy]=toF(px,py),L=((c.truck?.98:c.bus?1.12:.56)+(c.gap||GAP))*PPU;
     G.setTransform(A*ux+C*uy,B*ux+Dd*uy,-A*uy+C*ux,-B*uy+Dd*ux,A*fx+C*fy+E,B*fx+Dd*fy+Fq);
     G.fillStyle=`rgba(255,40,60,${(.32+.33*Math.min(1,(c.wt||0)/3))*Math.min(1,c.stop)})`;G.fillRect(-L/2,-w/2,L,w)}
   G.restore()}
 function drawCars(list){
-  const G=g,[A,B,C,Dd,E,Fq]=FM,sh=Math.max(1,.05*PPU)*Sc*dpr;
+  const RAINY=LOOK.wx==='rain'||LOOK.wx==='downpour',G=g,[A,B,C,Dd,E,Fq]=FM,sh=Math.max(1,.05*PPU)*Sc*dpr;
   for(const e of list)for(const[ln,from,sd]of lanesOf(e))for(const c of ln){
     let[px,py,ux,uy]=pose(c,e,from,sd*sdW(e,c)*(1+.75*(c.po||0)));
         const lo=(c.lat||0)*(.4+(c.stop||0));
     const[fx,fy]=toF(px-uy*lo,py+ux*lo);
     if(window.__rec)__rec(c,px-uy*lo,py+ux*lo,ux,uy,e);
     if(c.spin>0){const k=Math.min(1,(SPINT-c.spin)/.5),ag=c.spd*(1.35*k+.06*Math.sin(k*9)),ca=Math.cos(ag),sa=Math.sin(ag);[ux,uy]=[ux*ca-uy*sa,ux*sa+uy*ca]}
+    else if(c.crash){const ag=c.id%2?.3:-.3,ca=Math.cos(ag),sa=Math.sin(ag);[ux,uy]=[ux*ca-uy*sa,ux*sa+uy*ca]}
     else if(c.yaw){const ag=c.yaw*(.25+(c.stop||0)),ca=Math.cos(ag),sa=Math.sin(ag);[ux,uy]=[ux*ca-uy*sa,ux*sa+uy*ca]}
-    {const col=ends[c.dest]?.col||'#888',dk=dir16(ux,uy),sp=c.emg?vehSpr('amb',col,false,dk,(performance.now()/140|0)%2):c.moto?vehSpr('moto',col,c.stop>.5,dk):c.bus?vehSpr('bus',col,c.stop>.5||c.dw>0&&!c.bsd,dk):c.truck?vehSpr(c.tall?'tall':'truck',col,c.stop>.5,dk):carSpr(carType(c),col,c.stop>.5,dk),X=Math.round(fx),Y=Math.round(fy);
+    {const col=ends[c.dest]?.col||'#888',dk=dir16(ux,uy),sp=c.emg?vehSpr('amb',col,false,dk,(performance.now()/140|0)%2):c.van?vehSpr('truck','#e8e4f0',false,dk):c.sch?vehSpr('bus','#f2b81e',c.stop>.5||c.dw>0&&!c.bsd,dk):c.ice?vehSpr('truck','#ffb0dc',c.stop>.5,dk):c.moto?vehSpr('moto',col,c.stop>.5,dk):c.bus?vehSpr('bus',col,c.stop>.5||c.dw>0&&!c.bsd,dk):c.truck?vehSpr(c.tall?'tall':'truck',col,c.stop>.5,dk):carSpr(carType(c),col,c.stop>.5,dk),X=Math.round(fx),Y=Math.round(fy);
       if(following&&!follow&&c.pos<1&&!c.truck&&!c.bus)follow=c;if(c===follow)followXY=[px,py,c];
       G.setTransform(...FM);G.drawImage(sp,X-sp.R,Y-sp.R);
       if(c.tsE!==e&&!(c.vis>0)){c.tsE=null;c.turn=0}
@@ -3598,7 +3684,11 @@ function drawCars(list){
       if(c.turn&&!c.emg&&((performance.now()/1000+(c.id%7)*.11)%.7)<.36){const hl=(sp.len/2-.5)*sp.s,hw=(sp.wid/2-.5)*sp.s*c.turn;G.fillStyle='#ffb43c';
         for(const f of[1,-1])G.fillRect(Math.round(X+ux*hl*f-uy*hw),Math.round(Y+uy*hl*f+ux*hw),sp.s,sp.s)}
       // a spun-out car sits sideways with its hazards on
-      if(c.spin>0&&(performance.now()/1000+(c.id%5)*.1)%.6<.3){const hl=(sp.len/2-.5)*sp.s,hw=(sp.wid/2-.5)*sp.s;G.fillStyle='#ffb43c';for(const f of[1,-1])for(const k of[1,-1])G.fillRect(Math.round(X+ux*hl*f-uy*hw*k),Math.round(Y+uy*hl*f+ux*hw*k),sp.s,sp.s)}
+      if(c.taxi){G.fillStyle=c.tdone?'#6a5a30':'#ffd040';G.fillRect(X-sp.s,Y-sp.s,2*sp.s,sp.s)}
+      if(c.ice&&(performance.now()/400|0)%2){G.fillStyle='#fff6d0';G.fillRect(X-sp.s,Y-sp.s,sp.s,sp.s)}
+      if(c.tsp){const k=Math.min(1,(1.8-(c.tw_??1.8))/1.4),[bx,by]=toF(c.tsp.bx,c.tsp.by),wx_=Math.round(bx+(X-bx)*k),wy_=Math.round(by+(Y-by)*k);G.fillStyle='#05040a';G.fillRect(wx_-2,wy_-4,4,7);G.fillStyle='#70e0b8';G.fillRect(wx_-1,wy_-1,2,3);G.fillStyle='#f0c8a0';G.fillRect(wx_-1,wy_-3,2,2)}
+      if(RAINY&&c.sp>1.2&&!(c.vis>0)){G.globalAlpha=.35;G.fillStyle='#d8e0ff';const hl2=(sp.len/2)*sp.s,fr=performance.now()/120|0;for(let k=1;k<=4;k++){const d=hl2+k*2;G.fillRect(Math.round(X-ux*d+(hsh(c.id+fr,k)-.5)*(2+k)),Math.round(Y-uy*d+(hsh(k+fr,c.id)-.5)*(2+k)),1,1)}G.globalAlpha=1}
+      if((c.spin>0||c.crash||c.van)&&(performance.now()/1000+(c.id%5)*.1)%.6<.3){const hl=(sp.len/2-.5)*sp.s,hw=(sp.wid/2-.5)*sp.s;G.fillStyle='#ffb43c';for(const f of[1,-1])for(const k of[1,-1])G.fillRect(Math.round(X+ux*hl*f-uy*hw*k),Math.round(Y+uy*hl*f+ux*hw*k),sp.s,sp.s)}
       continue}
     const sp=c.emg?ambPix((performance.now()/140|0)%2):c.moto?motoPix(ends[c.dest]?.col||'#888',c.stop>.5):c.bus?busPix(ends[c.dest]?.col||'#888',c.stop>.5||c.dw>0&&!c.bsd):carPix(ends[c.dest]?.col||'#888',c.truck,c.stop>.5,c.tall);
     const L=(c.truck?.98:c.bus?1.12:c.emg?.62:c.moto?.46:.56)*PPU,W=L*sp.height/sp.width;
@@ -4075,7 +4165,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='195';
+const BUILD='196';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -4509,6 +4599,8 @@ const sfx={
   join(i){const f=CH[i%CH.length]*2;tone(f,{d:1.1,v:.07,type:'triangle'});tone(f*1.5,{d:.9,v:.035,at:.09});tone(f*2,{d:.6,v:.02,at:.18})},
   unjoin(){tone(330,{to:247,d:.22,v:.03,type:'triangle'})},
   deliver(dest){const n=performance.now();if(n-lastBlip<110)return;lastBlip=n;tone(CH[pairIx(dest)%CH.length]*4,{d:.1,v:.014})},
+  jingle(){[784,659,784,880,784,659,587,659].forEach((f,k)=>tone(f,{d:.11,v:.02,type:'triangle',at:k*.14}))},
+  crunch(){noise({f:1800,to:400,type:'bandpass',d:.25,v:.05})},
   honk(){const n=performance.now();if(n-lastHonk<1300)return;lastHonk=n;const f=[370,349,415][Math.random()*3|0],two=Math.random()<.4;
     tone(f,{d:.16,v:.03,type:'square',lp:1500});tone(f*1.26,{d:.16,v:.02,type:'square',lp:1500});if(two){tone(f,{d:.12,v:.026,type:'square',lp:1500,at:.22});tone(f*1.26,{d:.12,v:.018,type:'square',lp:1500,at:.22})}},
   fail(){tone(220,{to:55,d:1.3,v:.07,type:'sawtooth',lp:900});noise({f:300,to:60,d:.7,v:.12});tone(233,{to:58,d:1.3,v:.04,type:'sawtooth',lp:700,at:.05})},
