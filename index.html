@@ -321,18 +321,18 @@ const LEVELS=[
   routes:[[0,1],[1,0],[2,3],[3,2],[0,2],[2,0],[1,3],[3,1]],fly:0,tun:false,budget:170,goal:80,R:2.8,
   target:{a:60,c:1.875}},
  {name:'Four Corners',mood:'night',deco:[['roof',4.6,2,2,1.3,'TAXI','amber'],['lot',16.6,10.6,2.6,1.3],['tower',18.9,2.7]],twist:'One pair is three times busier.',
-  towns:[],gates:[['W',7,1,3],['E',7,2,3],['N',12,3],['S',12,4]],frame:[6,.5,18,13.5],uniq:1,
+  towns:[],gates:[['W',4.5,1,3],['E',9.5,2,3],['N',14.5,3],['S',9.5,4]],frame:[6,.5,18,13.5],uniq:1,
   routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2],[0,1],[1,0],[0,1],[1,0]],fly:1,tun:false,budget:290,goal:80,R:1.6,
-  target:{a:85,c:1.8}},
+  target:{a:95,c:1.8}},
  {name:'Main Drag',mood:'sodium',deco:[['roof',10.6,1.9,2.8,1.2,'FACTORY','amber'],['lot',4.6,10.9,2.6,1.3],['tower',18.9,11.4]],twist:'Side streets turn right only.',
   towns:[],gates:[['W',7,1,2.6],['E',7,1,2.6],['N',7,2,.55],['S',17,2,.55],['N',17,3,.55],['S',7,3,.55]],frame:[0,3,24,11],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],avenue:{y:7,h:.8},fly:0,tun:false,budget:260,goal:90,R:2.6,
   target:{a:135,c:1.45}},
  {name:'Wider Road',mood:'dusk',deco:[['roof',4.6,1.6,2.2,1.2,'TIRES','amber'],['lot',16.4,11.2,2.6,1.3]],twist:'More road brings more cars.',
-  towns:[],gates:[['W',7,1,2],['E',7,1,2],['N',9,2],['S',15,2],['N',15,3],['S',9,3]],frame:[3,1,21,13],
+  towns:[[12,7.2,'Mall']],gates:[['W',4,1,2],['N',17,1,2],['E',10,2],['S',7,2],['N',8,3],['S',16,4]],frame:[3,1,21,13],
   induce:.8,induceBase:44,
-  routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:240,goal:90,R:2.6,
-  target:{a:150,c:1.6}},
+  routes:[[1,2],[2,1],[3,4],[4,3],[0,5],[5,0],[0,6],[6,0]],fly:1,tun:false,budget:240,goal:90,R:2.6,
+  target:{a:130,c:1.6}},
  {name:'Swap Sides',fin:1,mood:'neon',deco:[['roof',.6,.6,2.4,1.4,'HOTEL','pink'],['lot',20.8,12.1,2.6,1.3],['tower',22.9,1.1]],twist:'At noon the rush swaps sides.',
   towns:[],gates:[['W',4.5,1],['W',11.5,9],['E',4.5,9],['E',11.5,1],['N',14,12,2.6],['S',14,12,2.6]],frame:[0,0,28,16],
   routes:[[0,3],[3,0],[1,2],[2,1],[4,5],[5,4]],rush:{home:[0,1],work:[2,3],period:60,first:8},fly:2,tun:false,budget:340,goal:90,R:2.4,
@@ -385,15 +385,15 @@ const LEVELS=[
   old:[{p:[[9.6,7.1],[11,7],[12.2,7.1],[13.5,7],[14.9,7.1]],lim:1}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],freight:[2,3],convoy:{gates:[2,3],every:45,n:8,first:20},fly:1,tun:true,budget:310,goal:90,R:2.8,
   target:{a:190,c:1.36}},
- {name:'Shortcut',mood:'dust',deco:[['roof',.8,.6,2.4,1.2,'QUARRY','amber'],['lot',17,12.4,2.4,1.2]],twist:'Tear out the old shortcut.',
+ {name:'Shortcut',mood:'dust',deco:[['roof',.8,.6,2.4,1.2,'QUARRY','amber'],['lot',17,12.4,2.4,1.2]],twist:'The shortcut draws extra traffic.',
   towns:[],gates:[['W',3.5,1],['E',10.5,1],['W',10.5,2],['E',3.5,2],['N',12,3],['S',12,3]],frame:[0,2,24,12],
-  old:[{p:[[3,6.2],[7,8.6],[12,5.3],[17,8.6],[21,6.2]],rmv:1}],rmCost:25,
+  old:[{p:[[4.5,3.6],[8,4.8],[12,7],[16,9.2],[19.5,10.4]],rmv:1}],rmCost:25,cutThru:1.7,
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:300,goal:110,R:3.4,
-  target:{a:215,c:1.36}},
- {name:'Siren',mood:'night',deco:[['roof',13.3,1.9,3,1.3,'HOSPITAL','pink'],['lot',5,10.9,2.6,1.3]],twist:'Ambulances can\'t wait.',
-  towns:[],gates:[['W',4.5,2],['E',4.5,2],['W',9.5,4],['E',9.5,4],['N',12,6],['S',12,6]],frame:[7,0,17,14],
-  routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],emg:{every:6,from:[4,5],first:4},fly:1,tun:true,budget:260,goal:90,R:3.5,
-  target:{a:120,c:1.3}},
+  target:{a:250,c:1.36}},
+ {name:'Siren',mood:'night',deco:[['lot',5,10.9,2.6,1.3]],twist:'Ambulances can\'t wait.',
+  towns:[[15,7,'Hospital']],gates:[['W',4.5,2],['E',9.5,2],['W',9.5,4],['E',4.5,4],['N',8,6],['S',9,7]],frame:[3,0,21,14],
+  routes:[[1,2],[2,1],[3,4],[4,3],[5,0],[0,5],[6,0],[0,6]],emg:{every:6,from:[5,6],first:4},fly:1,tun:true,budget:260,goal:90,R:3.5,
+  target:{a:225,c:1.3}},
  {name:'Game Night',fin:1,mood:'neon',deco:[['roof',16.8,1.9,2.8,1.3,'HOSPITAL','pink'],['lot',4.6,10.9,2.6,1.3]],twist:'Crowds come and go at once.',
   towns:[],gates:[['W',5,1],['E',9,1],['N',8.5,2],['S',15.5,2],['N',15.5,3],['S',8.5,3],{door:'in',x:12,y:5.4,face:'N',stad:1},{door:'out',x:12,y:8.6,face:'S',stad:1}],frame:[1,0,23,14],uniq:1,lots:[[10,5.4,14,8.6,'stadium']],
   routes:[[0,6],[1,6],[2,6],[3,6],[7,0],[7,1],[7,2],[7,3],[4,5],[5,4]],emg:{every:9,from:[4,5],first:5},surge:{gates:[7],every:60,n:24,first:34},rush:{home:[0,1,2,3],work:[7],period:60,first:2},fly:1,tun:true,budget:300,goal:110,R:2.6,
@@ -442,7 +442,7 @@ const LEVELS=[
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],freight:[4,5],fly:1,tun:true,budget:300,goal:90,R:2.6,
   target:{a:240,c:1.32}},
  {name:'Demolition',fin:1,mood:'dust',deco:[['roof',4.8,10.8,2,1.2,'SCRAP','pink'],['depot',17.3,10.9,2.6,1.2]],twist:'Dust buries roads. Tap the yard for sweepers.',
-  towns:[],gates:[['W',7.1,2,1.7],['E',7.1,2,1.7],['N',8,4],['S',8,4],['N',16,4],['S',16,4]],frame:[1,1.5,23,12.5],
+  towns:[],gates:[['W',9.5,2,1.7],['E',7,2,1.7],['N',6,4],['N',17,4],['S',8,6],['S',16,6]],frame:[1,1.5,23,12.5],
   rocks:[[0,4.1,11,5.5],[13,4.1,24,5.5]],storm:{every:26,first:14,speed:3.6,w:1.4,linger:14},
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:320,goal:90,R:2.7,
   target:{a:180,c:1.4}},
@@ -469,7 +469,7 @@ const LEVELS=[
 ];
 
 // gold: our own best plan, cost and speed together in one run. Shown once a stop has all three stars
-const GOLD={'Drawbridge':[121,25],'First Road':[42,37],'Crossroads':[65,38],'Ring Road':[49,27],'Four Corners':[70,28],'Main Drag':[123,31],'Swap Sides':[200,41],'Under the Tracks':[176,38],'Night Shift':[112,37],'Through Traffic':[58,33],'Railroad Crossing':[142,27],'The Piers':[273,24],'The Crossing':[144,23],'Freight':[167,39],'Siren':[105,40],'Game Night':[196,23],'Grid':[162,30],'No Left Turn':[101,21],'Parking Garage':[87,16],'Car Wash':[241,24],'Rush Downtown':[163,27],'Flood Zone':[177,32],'Black Ice':[230,39],'Demolition':[172,36],'Snow Day':[143,39],'Terminus':[319,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'School Run':[92,22],'Wider Road':[138,30],'Shortcut':[213,34]};
+const GOLD={'Drawbridge':[121,25],'First Road':[42,37],'Crossroads':[65,38],'Ring Road':[49,27],'Four Corners':[82,28],'Main Drag':[123,31],'Swap Sides':[200,41],'Under the Tracks':[176,38],'Night Shift':[112,37],'Through Traffic':[58,33],'Railroad Crossing':[142,27],'The Piers':[273,24],'The Crossing':[144,23],'Freight':[167,39],'Siren':[213,40],'Game Night':[196,23],'Grid':[162,30],'No Left Turn':[101,21],'Parking Garage':[87,16],'Car Wash':[241,24],'Rush Downtown':[163,27],'Flood Zone':[177,32],'Black Ice':[230,39],'Demolition':[164,36],'Snow Day':[143,39],'Terminus':[319,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'School Run':[92,22],'Wider Road':[115,30],'Shortcut':[248,34]};
 // hand-drawn roads wobble: speed by a mile an hour, cost by a thousand. Matching our best allows both
 LEVELS.forEach(L=>{const g=GOLD[L.name];if(g)L.gold={a:g[0],s:g[1]-1}});
 // every level is played upright on a phone, so a frame that is too thin or too square for the screen grows until
@@ -674,6 +674,8 @@ const RENAMED={'All to All':'Four Corners','One Big Flow':'Main Drag','Level Cro
   // build 169 widened some maps, so their exits moved: stars stay, the old roads go
   if(!store.pier186){const j=NAMES.indexOf('The Piers');if(store.tiles[j])store.tiles[j].net=null;store.pier186=1}
   if(!store.rw183){['Four Corners','Main Drag','Swap Sides','Through Traffic','Grid','Parking Garage','Under the Tracks','Night Shift','The Crossing','No Left Turn'].forEach(nm=>{const j=NAMES.indexOf(nm);if(store.tiles[j])store.tiles[j].net=null});store.rw183=1}
+  // build 216 moved the exits on these jobs: old roads would no longer reach them
+  if(!store.lay216){['Four Corners','Wider Road','Siren','Demolition','Shortcut'].forEach(nm=>{const j=NAMES.indexOf(nm);if(store.tiles[j])store.tiles[j].net=null});store.lay216=1}
   if(!store.sc187){const j=NAMES.indexOf('Shortcut');if(store.tiles[j])store.tiles[j].net=null;store.sc187=1}
   if(!store.fit169){LEVELS.forEach((L,j)=>{if(L.grown&&store.tiles[j])store.tiles[j].net=null});store.fit169=1}
   store.order=NAMES;try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
@@ -948,6 +950,8 @@ function tunCount(){const P=new Map(),f=x=>{while(P.get(x)!==x){P.set(x,P.get(P.
   for(const e of edges)if(e.f===2){for(const v of[e.a,e.b])if(!P.has(v))P.set(v,v);P.set(f(e.a),f(e.b))}
   return new Set([...P.keys()].map(f)).size}
 // laid road, counted in lanes: more road brings more drivers on jobs with induced demand
+// the old shortcut, once any of your roads touch it, pulls in drivers from all over town
+const cutLive=()=>!GONE&&[...edges].some(e=>e.old&&S.L.old?.[oiOf(e)]?.rmv&&(e.a.adj.length>1||e.b.adj.length>1));
 function laneLen(){let s=0;for(const e of edges)if(!e.stub&&!e.old)s+=e.len*(e.wide?2:1)*(e.ow?.5:1);return s}
 function mktStep(){const M=S.L.market;if(!M){mktShut=false;return}const u=t-M.first,was=mktShut;
   mktShut=u>=0&&u%M.every<M.len;mktK=u>=0?Math.floor(u/M.every)%Math.max(1,(S.L.old||[]).filter(o=>!o.lim).length):0;
@@ -1871,6 +1875,7 @@ function xwOf(n){if(!n.xw)n.xw=new Map();const ok=new Set();
   for(const e of[...n.xw.keys()])if(!ok.has(e))n.xw.delete(e);return n.xw}
 const rushNow=()=>{const L=S?.L;if(!L||state!=='run')return false;if(L.rush)return t>=L.rush.first&&Math.abs(Math.sin(2*Math.PI*(t-L.rush.first)/L.rush.period))>.45;return L.endless&&rushS===1};
 let tipT=0;
+let nudgeT=0;
 function tipOnce(k,m){store.tips||={};if(store.tips[k])return false;if(msg&&performance.now()/1000-msg.t0<4)return false;store.tips[k]=1;persist();toast(m,'#9ff5ff');tipT=t;return true}
 function tipStep(){if(!S?.L||S.L.endless&&false)return;if(t-tipT<12&&state==='run')return;const id=T?.id||0;if(id<2)return;
   if(state==='build'){if([...edges].some(e=>owOK(e)&&e.len>1.2&&!e.a.gate&&!e.b.gate))tipOnce('ow','Tip: tap a road to make it one-way');return}
@@ -2083,7 +2088,7 @@ const STAR3={
   'Main Drag':W3('Avenue never stops','avn',1.5,'Avenue traffic stopped for # s'),
   'Wider Road':{lab:'No extra cars drawn in',val:()=>String(Math.floor(QS.ind)),ok:()=>QS.ind<1,miss:()=>'More road drew in more cars'},
   'Swap Sides':B3('No overpasses',()=>![...edges].some(e=>e.f===1)),
-  'Under the Tracks':W3('Waits under 12 s','any',12,'A car sat # s'),
+  'Under the Tracks':W3('Waits under 14 s','any',14,'A car sat # s'),
   'Night Shift':W3('Waits under 8.5 s','any',8.5,'A car sat # s'),
   'Through Traffic':W3('Waits under 5 s','any',5,'A car sat # s'),
   'Drawbridge':{lab:'Boats wait under 5 s',val:()=>sec(QS.boat),ok:()=>QS.boat<5,miss:()=>'A boat waited for the bridge'},
@@ -2092,7 +2097,7 @@ const STAR3={
   'Zipper':W3('Waits under 45 s','any',45,'A car sat # s'),
   'The Crossing':{lab:'Ferry half full',val:()=>QS.fs?Math.round(QS.fl/QS.fs*100)+'%':'–',ok:()=>!QS.fs||QS.fl/QS.fs>=.5,miss:()=>'The ferry is sailing half empty'},
   'Freight':{lab:'Convoys clear in 6 s',val:()=>sec(evNow()),ok:()=>evNow()<6,miss:()=>'A convoy took over 6 s to clear'},
-  'Shortcut':B3('Bulldoze the shortcut',()=>!!GONE),
+  'Shortcut':W3('Waits under 15 s','any',15,'A car sat # s'),
   'Siren':W3('Ambulance waits under 5 s','emg',5,'An ambulance waited # s'),
   'Game Night':{lab:'Crowd clears in 20 s',val:()=>sec(evNow()),ok:()=>evNow()<20,miss:()=>'The crowd took over 20 s to clear'},
   'Grid':W3('Light waits under 5 s','sig',5,'A car sat # s at a light'),
@@ -2109,7 +2114,7 @@ const STAR3={
   'Cloverleaf':B3('No flat crossings',()=>!nodes.some(n=>n.cx),()=>String(nodes.filter(n=>n.cx).length)),
   'The Stack':W3('No car ever stops','any',1.5,'A car stopped for # s'),
 };
-const STAR3SH={'Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Avenue stops','Wider Road':'Extra cars','Swap Sides':'No overpasses','Under the Tracks':'Max wait 12 s','Night Shift':'Max wait 8.5 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Gate max 6 s','The Piers':'Piers used','Zipper':'Max wait 45 s','The Crossing':'Ferry load','Freight':'Convoy max 6 s','Shortcut':'Shortcut gone','Siren':'Siren max 5 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Car Wash':'Max wait 30 s','School Run':'School max 8 s','Rush Downtown':'Bus max 10 s','Flood Zone':'Flood holds','Black Ice':'Spinouts','Demolition':'Buried max 10s','Snow Day':'Snowed max 10s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings','The Stack':'Car stops'};
+const STAR3SH={'Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Avenue stops','Wider Road':'Extra cars','Swap Sides':'No overpasses','Under the Tracks':'Max wait 14 s','Night Shift':'Max wait 8.5 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Gate max 6 s','The Piers':'Piers used','Zipper':'Max wait 45 s','The Crossing':'Ferry load','Freight':'Convoy max 6 s','Shortcut':'Max wait 15 s','Siren':'Siren max 5 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Car Wash':'Max wait 30 s','School Run':'School max 8 s','Rush Downtown':'Bus max 10 s','Flood Zone':'Flood holds','Black Ice':'Spinouts','Demolition':'Buried max 10s','Snow Day':'Snowed max 10s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings','The Stack':'Car stops'};
 const star3=()=>S?.L&&!S.L.endless?STAR3[S.L.name]||null:null;
 const evNow=()=>Math.max(QS.ev,QS.evT!=null?t-QS.evT:0);
 function qsCar(c,e,dt,from){if(c.sp<.1&&!c.atStop&&!c.poW&&!c.yw&&!c.van&&!c.crash)c.qw=(c.qw||0)+dt;else{c.qw=0;c.hb=0}
@@ -2615,7 +2620,7 @@ function update(dt){
   const EL=S.L.endless;if(EL&&state==='run'){if(!pending&&t>=nextPair-15){pending=pickPair(S.L,S.L.rand||Math.random);if(pending)sfx.unjoin()}if(t>=nextPair)addPair()}
   if(state==='run')eventsStep(dt);
   tideStep();mktStep();rushStep();stormStep();snowStep(dt);sweepStep(dt);roadStep(dt);ctlStep(dt);xwStep(dt);crowdStep(dt);xtStep(dt);tipStep();owStep();
-  const indu=S.L.induce?1+S.L.induce*Math.max(0,laneLen()/S.L.induceBase-1):1;
+  const indu=(S.L.induce?1+S.L.induce*Math.max(0,laneLen()/S.L.induceBase-1):1)*(S.L.cutThru&&cutLive()?S.L.cutThru:1);
   const per=indu*(EL?S.R*pairList.length*(1+Math.max(0,t-ease)/140)*swell()/W:S.R*(keepGoing?1+t/90:1)*(1+t/60)/W);
   for(const en of ends){
     if(en.out.length&&!en.gt?.wash&&!(EL&&holding(en)))en.tm-=dt*per*en.w*rushMul(en);
@@ -2711,7 +2716,9 @@ function update(dt){
 }
 
 /* ================= levels ================= */
-function enter(id){failSpot=null;
+function enter(id){failSpot=null;clearTimeout(nudgeT);
+  // no road yet a few seconds into a job: say the goal again
+  nudgeT=setTimeout(()=>{if(T?.id!==id||state!=='build'||T.endless||id<2||[...edges].some(e=>!e.stub&&!e.pre&&!e.old))return;toast('Join matching colors','#9ff5ff')},7000);
   clearTimeout(winT);$('end').classList.remove('on');speed=1;$('spdv').textContent='1×';
   T=TILES[id];[T.x0,T.y0,T.x1,T.y1]=T.fr;T.vk='';if(T.endless){edges=new Set();const sd=T.daily?today():(Math.random()*1e9)|0;T.L=genEndless(sd);T.L.rand=T.daily?rng(sd^0x5bd1e995):Math.random}else if(T.L)setTerrain(T.L);setLook(T);S=tileSetup(T);
   const rec=T.endless?{net:null}:tileRec(id);if(!T.endless)store.cur=id;nextPair=45;pending=null;ease=0;
@@ -4395,7 +4402,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='215';
+const BUILD='216';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
