@@ -85,6 +85,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 /* tools: the stop's own tools, then edits, then the tape deck */
 #tray{position:fixed;z-index:7;display:flex;flex-direction:column;gap:4px;padding:8px;background:var(--ink);border:2px solid var(--line)}
 #tray[hidden]{display:none}
+#setp{position:fixed;z-index:9;top:60px;right:8px;display:flex;flex-direction:column;gap:4px;padding:8px;background:var(--ink);border:2px solid var(--line)}#setp[hidden]{display:none}#setp button{justify-content:flex-start;min-width:190px;margin:0}#setp .lab{display:inline!important}
 #tray button{justify-content:flex-start;min-width:230px;margin:0}
 #tray .px{margin-left:auto;color:var(--dim)}
 #tray button[aria-pressed=true] .px{color:var(--ink)}
@@ -187,8 +188,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
     <div class="m" id="mthird" style="cursor:pointer"><span class="k" id="effk">Routes</span><b id="eff">0</b></div>
   </div>
   <div class="spacer"></div>
-  <button id="sfx" class="ico" aria-pressed="true" title="Sounds (S)" aria-label="Sounds"><i data-ico="snd"></i></button>
-  <button id="radio" class="ico" aria-pressed="false" title="Radio (M)" aria-label="Radio"><i data-ico="radio"></i></button>
+  <button id="setb" class="ico" aria-expanded="false" title="Settings" aria-label="Settings"><i data-ico="gear"></i></button>
   <button id="levels" title="Jobs (Esc)"><i data-ico="atlas"></i><span class="lab">Jobs</span></button>
 </header>
 <main id="main">
@@ -197,6 +197,13 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
   <div id="fc" hidden></div>
 </main>
 <div id="tray" role="menu" hidden></div>
+<div id="setp" role="menu" hidden>
+  <button id="sfx" aria-pressed="true" title="Sounds (S)"><i data-ico="snd"></i><span class="lab" id="sfxl">Sounds: on</span></button>
+  <button id="radio" aria-pressed="false" title="Radio (M)"><i data-ico="radio"></i><span class="lab" id="radl">Radio: off</span></button>
+  <button id="cbm" aria-pressed="false" title="Shapes on exits">Symbols: off</button>
+  <button id="calm" aria-pressed="false" title="Less wind and water motion">Calm city: off</button>
+  <button id="newcity" class="quiet">Reset progress</button>
+</div>
 <footer id="tools">
   <div class="grp">
     <button data-tool="road" title="Road (1)"><i data-ico="road"></i><span class="lab">Road</span><span class="lv"></span></button>
@@ -216,9 +223,9 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 </footer>
 
 <div class="ov" id="menu">
-  <div class="ovhead"><div class="logo big">Cloverleaf</div><div class="prog" id="prog"></div><div class="spacer"></div><button id="cityb" title="The City"><span>The City</span></button><button id="back"><i data-ico="play"></i><span>Back</span></button></div>
+  <div class="ovhead"><div class="logo big">Cloverleaf</div><div class="prog" id="prog"></div><div class="spacer"></div><button id="setb2" class="ico" title="Settings" aria-label="Settings"><i data-ico="gear"></i></button><button id="cityb" title="The City"><span>The City</span></button><button id="back"><i data-ico="play"></i><span>Back</span></button></div>
   <div class="atlas" id="atlas"></div>
-  <div class="ovfoot" id="ovfoot"><span id="ovmsg"></span><div class="spacer"></div><button id="cbm" class="quiet" aria-pressed="false" title="Shapes on exits">Big symbols: off</button><button id="calm" class="quiet" aria-pressed="false" title="Less wind, water and rooftop motion">Calm city: off</button><button id="newcity" class="quiet">Reset progress</button></div>
+  <div class="ovfoot" id="ovfoot"><span id="ovmsg"></span><div class="spacer"></div></div>
 </div>
 
 <div class="ov" id="city">
@@ -413,13 +420,13 @@ const LEVELS=[
   city:[[1,1.5,7.6,4.6],[16.4,1.5,23,4.6],[1,9.4,7.6,12.5],[16.4,9.4,23,12.5]],lots:[[11,5.8,13.6,8.2,'wash']],
   routes:[[0,1],[1,0],[2,3],[3,2],[0,4],[2,4],[3,4],[5,1],[5,2],[5,3]],washT:1.8,fly:2,tun:false,budget:260,goal:100,R:2.6,
   target:{a:245,c:2.3}},
- {name:'School Run',mood:'sodium',deco:[['tower',3,1]],twist:'Only parents drive by the school. Everyone stops for the bus.',sbus:{every:30},
+ {name:'School Run',mood:'sodium',deco:[['tower',3,1]],twist:'Parents only past the school. Stop for the bus.',sbus:{every:30},
   towns:[],gates:[['W',7,1,1.6],['E',7,1,1.6],['N',12,2],['S',12,3],{door:'in',x:11,y:7,face:'W'},{door:'out',x:13,y:7,face:'E'}],frame:[2,0,22,14],
   city:[[2,0,6.5,2.6],[17.5,0,22,2.6],[2,11.4,6.5,14],[17.5,11.4,22,14]],lots:[[11,6,13,8,'school']],
   local:{zone:[[8.5,4,15.5,10]],ends:[4,5]},
   routes:[[0,1],[1,0],[2,4],[3,4],[5,2],[5,3]],fly:1,tun:false,budget:260,goal:90,R:2.4,
   target:{a:100,c:2.1}},
- {name:'Rush Downtown',mood:'neon',fin:1,deco:[['tower',3,1]],twist:'Buses stop on every street. Wide roads let cars pass.',
+ {name:'Rush Downtown',mood:'neon',fin:1,deco:[['tower',3,1]],twist:'Buses stop often. Wide roads let cars pass.',
   towns:[],gates:[['W',7,1],['E',7,2],['N',8.6,3],['S',15.4,4],['N',15.4,5],['S',8.6,6],{door:'in',x:10.6,y:7,face:'W'},{door:'out',x:13.4,y:7,face:'E'}],lots:[[10.6,6,13.4,8]],frame:[1,0,23,14],uniq:1,noLeft:true,
   city:[[1,0,7.3,5.6],[9.9,0,14.1,4.6],[16.7,0,23,5.6],[1,8.4,7.3,14],[9.9,9.4,14.1,14],[16.7,8.4,23,14]],
   routes:[[0,6],[7,1],[0,1],[2,6],[7,3],[5,4],[5,6],[7,2],[2,3],[3,2]],rush:{home:[0,5],work:[7],period:60,first:6},fly:1,tun:false,budget:300,goal:100,R:2.4,bus:.22,
@@ -434,7 +441,7 @@ const LEVELS=[
   towns:[],gates:[['W',8.5,2,1.7],['E',8.5,2,1.7],['N',10,4,.9],['S',20,4,.9],['N',20,6,1.1],['S',10,6,1.1]],frame:[0,0,30,17],ice:[[15,8.5,8.4,4.3]],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],freight:[4,5],fly:1,tun:true,budget:300,goal:90,R:2.6,
   target:{a:240,c:1.32}},
- {name:'Demolition',fin:1,mood:'dust',deco:[['roof',4.8,10.8,2,1.2,'SCRAP','pink'],['depot',17.3,10.9,2.6,1.2]],twist:'Dust buries open roads. Tap the yard for sweepers.',
+ {name:'Demolition',fin:1,mood:'dust',deco:[['roof',4.8,10.8,2,1.2,'SCRAP','pink'],['depot',17.3,10.9,2.6,1.2]],twist:'Dust buries roads. Tap the yard for sweepers.',
   towns:[],gates:[['W',7.1,2,1.7],['E',7.1,2,1.7],['N',8,4],['S',8,4],['N',16,4],['S',16,4]],frame:[1,1.5,23,12.5],
   rocks:[[0,4.1,11,5.5],[13,4.1,24,5.5]],storm:{every:26,first:14,speed:3.6,w:1.4,linger:14},
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:320,goal:90,R:2.7,
@@ -463,7 +470,7 @@ const LEVELS=[
 
 // gold: our own best plan, cost and speed together in one run. Shown once a stop has all three stars
 const GOLD={'Drawbridge':[121,25],'First Road':[42,37],'Crossroads':[65,38],'Ring Road':[49,27],'Four Corners':[70,28],'Main Drag':[123,31],'Swap Sides':[200,41],'Under the Tracks':[176,38],'Night Shift':[112,37],'Through Traffic':[58,33],'Railroad Crossing':[142,27],'The Piers':[273,24],'The Crossing':[144,23],'Freight':[167,39],'Siren':[105,40],'Game Night':[196,23],'Grid':[162,30],'No Left Turn':[101,21],'Parking Garage':[87,16],'Car Wash':[241,24],'Rush Downtown':[163,27],'Flood Zone':[177,32],'Black Ice':[230,39],'Demolition':[172,36],'Snow Day':[143,39],'Terminus':[319,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'School Run':[92,22],'Wider Road':[138,30],'Shortcut':[213,34]};
-// speed wobbles a mile an hour run to run, so gold asks one under our best
+// hand-drawn roads wobble: speed by a mile an hour, cost by a thousand. Matching our best allows both
 LEVELS.forEach(L=>{const g=GOLD[L.name];if(g)L.gold={a:g[0],s:g[1]-1}});
 // every level is played upright on a phone, so a frame that is too thin or too square for the screen grows until
 // its exits sit near the screen edges. Only frames grow; rivers and rails that ran off an old edge run on to the new one
@@ -2637,7 +2644,7 @@ function update(dt){
       for(let i=0;i<ln.length;i++){
         const c=ln[i];if(c.f===frame)continue;c.f=frame;
         c.yw=0;
-        {let want=0;if(!c.emg&&!c.van){if(c.pos<e.len-1){if(em>i&&ln[em].pos-c.pos<2.6)want=1;
+        {let want=0;if(!c.emg&&!c.van){if(c.pos<e.len-1){if(em>i&&ln[em]&&ln[em].pos-c.pos<2.6)want=1;
             if(pw){const rel=((from===e.a?c.pos:e.len-c.pos)-pA)*pS;if(rel>-.5&&rel<1.6)want=1}}
             if(e.tw&&e.tw.from===from){const rel=c.pos-e.tw.d;if(rel>-.4&&rel<1.6)want=1}
             if(c.tsp)want=1}
@@ -2710,7 +2717,8 @@ function enter(id){failSpot=null;
   trips=[];lost=0;lostToast=0;follow=null;following=false;tapF=false;$('follow').setAttribute('aria-pressed',false);msg=null;
   keepGoing=false;t=0;delivered=0;state='build';paused=true;hist=[];fx=[];dirty=1;treesDirty=1;dawn=0;dawnOn=false;bonus=0;bonusN=0;
   document.querySelector('[data-tool=fly]').hidden=true;trayClose();if(!S.fly&&tool==='fly')setTool('road');bz=Math.min(bz,Math.max(1,S.fly||1));bridgeLabel();
-  document.querySelector('[data-tool=tun]').hidden=true;if(!S.tun&&tool==='tun')setTool('road');if((!S.L.gravel&&tool==='grav')||(!wideOK()&&tool==='wide')||(tool==='light'&&!levels().includes(-4)))setTool('road');else setTool(tool);
+  document.querySelector('[data-tool=tun]').hidden=true;if(!S.tun&&tool==='tun')setTool('road');// every job starts with the plain road tool
+  setTool('road');
   intro={t0:performance.now()/1000};
   $('follow').hidden=!!S.L.teach;
   const cv_=$('cv');cv_.style.animation='none';void cv_.offsetWidth;cv_.style.animation='';
@@ -2740,7 +2748,7 @@ function win(){
   const q0=!!rec.best?.q;if(tg){const b=rec.best||{};rec.best={a:Math.min(b.a??1e9,mA),r:Math.min(b.r??1e9,mC),q:q0||(g3?ok3:false)}}
   const was=tg&&b0?[b0.a<=tg.a,g3?q0:mphOf(b0.r)>=tS]:[false,false];
   const st=tg?1+(met[0]||was[0])+(met[1]||was[1]):spent<=S.par?3:spent<=S.par*1.35?2:1;
-  const G=S.L?.gold,goldNow=!!(G&&tg&&mA<=G.a&&(g3?ok3:mS>=G.s)),goldNew=goldNow&&!rec.gold;if(goldNow)rec.gold=1;
+  const G=S.L?.gold,goldNow=!!(G&&tg&&mA<=G.a+1&&(g3?ok3:mS>=G.s)),goldNew=goldNow&&!rec.gold;if(goldNow)rec.gold=1;
   rec.done=true;if(card&&st>=prevStars)rec.card=card;rec.stars=Math.max(rec.stars,st);rec.eff=Math.max(rec.eff,eff);saveTile();
   const opened=TILES.filter(o=>!store.tiles[o.id]?.done&&unlocked(o.id)).length;
   const tapeOn=S.L&&!S.L.endless&&runTape.length>=8&&(!navigator.webdriver||window.__replayOn);if(tapeOn){snapTape();replay={t0:performance.now()/1000+.9}}
@@ -4034,7 +4042,7 @@ function demoSeen(){const nm=T?.L?.name;if(nm&&DEMOS[nm]&&!(store.seen||{})[nm])
 function drawDemo(d,now){
   if(S?.fly&&state==='build'&&!(store.seen||{}).lift&&!demoSteps()){const n=nodes.find(m=>liftable(m));
     if(n){const[x,y]=toO(n.x,n.y);d.save();for(const r0 of[0,.5]){const q=(now/.9+r0)%1;d.globalAlpha=(1-q)*.9;d.strokeStyle='#f0ecff';d.lineWidth=2;d.beginPath();d.arc(Math.round(x),Math.round(y),4+q*14,0,7);d.stroke()}d.restore();
-      tagF(x+textW('Tap to lift')/2+13,y-28,'Tap to lift','#f0ecff')}}
+      {const w=textW('Tap to lift')/2+13;tagF(x>((cw-ox)/K+-ox/K)/2?x-w:x+w,y-28,'Tap to lift','#f0ecff')}}}
   const S_=demoSteps();document.querySelector('[data-tool=road]').classList.toggle('cue',!!S_?.some(s=>s.tool)&&tool!=='tun');if(!S_)return;
   const DUR=1.9,TAP=1.6,len=S_.reduce((a,s)=>a+(s.tap?TAP:DUR+.25),0)+1.2,cyc=now%len,fadeAll=cyc>len-.4?(len-cyc)/.4:1;
   let t0=0;d.save();
@@ -4051,11 +4059,11 @@ function drawDemo(d,now){
   d.restore();
   // one tag, beside the step that carries it, on the open side of its path
   const st=S_.find(s=>s.tag);if(!st||cyc<st.at||fadeAll<.5)return;const tw=textW(st.tag)+6;
-  if(st.tap){const[x,y]=st.o[0];tagF(x+tw/2+10,y-28,st.tag,st.col);return}
+  if(st.tap){const[x,y]=st.o[0];tagF(x>((cw-ox)/K+-ox/K)/2?x-tw/2-10:x+tw/2+10,y-28,st.tag,st.col);return}
   const o=st.o,n=o.length-1,[ax,ay]=o[Math.round(n*.3)],[sx,sy]=o[Math.round(n*.4)],[mx,my]=o[Math.round(n*.6)],dl=Math.hypot(sx-ax,sy-ay)||1;let nx=-(sy-ay)/dl,ny=(sx-ax)/dl;if((mx-sx)*nx+(my-sy)*ny<0){nx=-nx;ny=-ny}
   if(st.pts[0][0]===st.pts.at(-1)[0]&&st.pts[0][1]===st.pts.at(-1)[1]){const ys=o.map(q=>q[1]),xs=o.map(q=>q[0]);tagF((Math.min(...xs)+Math.max(...xs))/2,Math.min(...ys)-18,st.tag,st.col);return}
   tagF(sx+nx*(tw/2+8),sy+ny*14-6,st.tag,st.col)}
-function tagF(x,y,s,col){const c=octx,w=textW(s)+6;x=Math.round(Math.max(1,Math.min(Ow-w-1,x-w/2)));y=Math.round(Math.max(1,Math.min(Oh-14,y)));c.fillStyle=col;c.fillRect(x-1,y-1,w+2,13);c.fillStyle=P.ink;c.fillRect(x,y,w,11);text(c,s,x+3,y+1,col)}
+function tagF(x,y,s,col){const c=octx,w=textW(s)+6,X0=Math.max(1,-ox/K+3),X1=Math.min(Ow,(cw-ox)/K)-3,Y0=Math.max(1,-oy/K+3),Y1=Math.min(Oh,(chh-oy)/K)-3;x=Math.round(Math.max(X0,Math.min(X1-w,x-w/2)));y=Math.round(Math.max(Y0,Math.min(Y1-13,y)));c.fillStyle=col;c.fillRect(x-1,y-1,w+2,13);c.fillStyle=P.ink;c.fillRect(x,y,w,11);text(c,s,x+3,y+1,col)}
 let pvC=null,pvKey='';
 // the road you are drawing, at full road width, so it looks built as you touch
 function previewBand(){
@@ -4280,6 +4288,7 @@ const ICO={
  play:['..........','.##.......','.####.....','.######...','.########.','.######...','.####.....','.##.......','..........','..........'],
  pause:['..........','.###..###.','.###..###.','.###..###.','.###..###.','.###..###.','.###..###.','.###..###.','..........','..........'],
  ff:['..........','#....#....','##...##...','###..###..','####.####.','###..###..','##...##...','#....#....','..........','..........'],
+ gear:['..........','....##....','.#.####.#.','..######..','.###..###.','.###..###.','..######..','.#.####.#.','....##....','..........'],
  snd:['..........','....#.....','...##...#.','####..#..#','####...#.#','####...#.#','####..#..#','...##...#.','....#.....','..........'],
  mute:['..........','....#.....','...##.....','####.#...#','####..#.#.','####...#..','####..#.#.','...###...#','....#.....','..........'],
  radio:['.......##.','.....##...','...##.....','##########','#........#','#.##..##.#','#.##.....#','#.##..##.#','#........#','##########'],
@@ -4308,7 +4317,7 @@ function hud(){for(const el of document.querySelectorAll('.m .k:not(#effk)'))pxT
   const tg=S.L.target,m3=$('mthird');
   if(state==='build'){tipStep();const ok=pairList.filter(routeOK).length;pxText($('effk'),'Routes');$('eff').textContent=`${ok}/${pairList.length}`;m3.className='m'+(ok===pairList.length?' ok':!seenRoutesTip&&spent>0?' nudge':'');m3.title='Tap to see which routes are missing'}
   else if(star3()){const g3=star3(),ok=g3.ok();pxText($('effk'),matchMedia('(max-width:700px)').matches?STAR3SH[S.L.name]||g3.lab:g3.lab);const v=g3.val();if($('eff').textContent!==v)$('eff').textContent=v;m3.className='m '+(ok?'ok':'bad');m3.title='Third star: '+g3.lab}
-  else{const cm=commute();{const nar=matchMedia('(max-width:700px)').matches;pxText($('effk'),nar?`mph, goal ${mphOf(tg.c)}`:`Speed, goal ${mphOf(tg.c)}+`);/* on a phone the unit moves up into the label so the number always fits */const h=cm?(nar?String(mphOf(cm)):`${mphOf(cm)}<small>mph</small>`):'–',el=$('eff');if(el.innerHTML!==h)el.innerHTML=h}m3.className='m'+(cm?(mphOf(cm)>=mphOf(tg.c)?' ok':' bad'):'');m3.title=`Straight-line speed. Goal ${mphOf(tg.c)}+ mph`;}
+  else{const cm=commute();{const nar=matchMedia('(max-width:700px)').matches;const hasG=!!tg?.c;pxText($('effk'),!hasG?(nar?'mph':'Speed'):nar?`mph, goal ${mphOf(tg.c)}`:`Speed, goal ${mphOf(tg.c)}+`);/* on a phone the unit moves up into the label so the number always fits */const h=cm?(nar?String(mphOf(cm)):`${mphOf(cm)}<small>mph</small>`):'–',el=$('eff');if(el.innerHTML!==h)el.innerHTML=h}m3.className='m'+(cm&&hasG?(mphOf(cm)>=mphOf(tg.c)?' ok':' bad'):'');m3.title=hasG?`Straight-line speed. Goal ${mphOf(tg.c)}+ mph`:'Straight-line speed';}
   const pl=state!=='build'&&!paused;$('playv').textContent=state==='build'?'Start':paused?'Resume':'Pause';
   $('play').classList.toggle('ready',state==='build'&&pairList.length>0&&pairList.every(routeOK));
   const pi=$('play').querySelector('[data-ico]');if(pi.dataset.ico!==(pl?'pause':'play')){pi.dataset.ico=pl?'pause':'play';pi.innerHTML=ico(pi.dataset.ico)}
@@ -4376,7 +4385,7 @@ $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 /* the routes not joined yet: show their hint lines and name them. Used by Start and by tapping Routes */
 function showOpen(){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'Trucks too tall for the tunnel':(S.L.ice?'No trucks on ice':'Trucks need another way'));return true}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=[...new Set(open.map(nm))].map((c,i)=>i?c.toLowerCase():c);const q0=open[0],A0=ends[q0.a],B0=ends[q0.b],aOK=dists[q0.b]?.[A0.n.i]<Infinity,cn=en=>CNAME[en.col]||'One exit',src=aOK?B0:A0,dst=aOK?A0:B0;probeFrom(src,performance.now()/1000);const dg=diagRoute(src,dst);if(half(q0)&&dg.wrong){const U=usedEdges(dst.n,src.m);dg.wrong=dg.wrong.filter(w=>!U.has(w.e));if(!dg.wrong.length)delete dg.wrong}if(probe){probe.marks=[src,dst];Object.assign(probe,dg)}seenRoutesTip=1;$('mthird').classList.remove('nudge');
     const more=open.length>1?`, ${open.length-1} more`:'';
-    if(dg.gap?.none){if(probe)probe.marks=[src];toast(`${cn(src)}: no road starts at this end yet. Draw one out from the ring${more}`);return true}
+    if(dg.gap?.none){if(probe)probe.marks=[src];toast(`${cn(src)}: no road yet. Draw one from the ring${more}`);return true}
     if(dg.gap){toast(`${cn(src)} stops short. Close the dashed gap${more}`);return true}
     if(dg.wrong){const e0=dg.wrong[0].e;toast(`${dg.wrong.length>1?dg.wrong.length+' roads run':'A road runs'} the wrong way for ${cn(src).toLowerCase()}. ${owOK(e0)?'Tap it to turn it round':'Redraw it the other way'}${more}`);return true}
     toast(S.L.uniq&&A0.col!==B0.col?`${cn(src)} can't reach ${cn(dst).toLowerCase()}${more}`:open.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined`):L_.length===1?`${L_[0]} isn't joined`:L_.length<=3?`${L_.slice(0,-1).join(', ')} and ${L_.at(-1)} aren't joined`:`${open.length} routes aren't joined`);return true}return false}
@@ -4384,7 +4393,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='211';
+const BUILD='212';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -4735,6 +4744,11 @@ $('cbm').onclick=()=>{store.cb=!store.cb;persist();cbLabel();treesDirty=1;dirty=
 const calmOn=()=>store.calm??!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const calmLabel=()=>{const b=$('calm');b.textContent='Calm city: '+(calmOn()?'on':'off');b.setAttribute('aria-pressed',calmOn()?'true':'false')};
 $('calm').onclick=()=>{store.calm=!calmOn();persist();calmLabel()};calmLabel();
+// one settings list: sound, radio, symbols, calm city and reset, opened from the gear in the header or on the jobs screen
+{const P=$('setp'),open=b=>{if(!P.hidden){P.hidden=true;return}const r=b.getBoundingClientRect();P.hidden=false;P.style.top=Math.round(r.bottom+6)+'px';P.style.right=Math.max(8,Math.round(innerWidth-r.right))+'px'};
+ for(const id of['setb','setb2'])$(id).onclick=e=>{e.stopPropagation();open($(id))};
+ document.addEventListener('pointerdown',e=>{if(!P.hidden&&!P.contains(e.target)&&!e.target.closest('#setb,#setb2'))P.hidden=true},true);
+ $('newcity').addEventListener('click',()=>{P.hidden=true})}
 $('newcity').onclick=()=>confirmBox('Reset all jobs?','Deletes all roads and stars.','Start over',()=>{store={tiles:{},cur:0,cb:store.cb};persist();T=null;menu()});
 addEventListener('keydown',e=>{
   if(e.key===' '){e.preventDefault();togglePlay()}
@@ -4743,7 +4757,7 @@ addEventListener('keydown',e=>{
   else if((e.key==='f'||e.key==='F')&&T&&!$('follow').hidden)$('follow').click();
   else if(e.key==='s'||e.key==='S')$('sfx').click();
   else if(e.key==='m'||e.key==='M')$('radio').click();
-  else if(e.key==='Escape'){if(!$('tray').hidden)trayClose();else menu()}
+  else if(e.key==='Escape'){if(!$('setp').hidden)$('setp').hidden=true;else if(!$('tray').hidden)trayClose();else menu()}
 });
 // a rotation fires a burst of size changes: redraw once it settles
 let rzT=0;const resizeSoon=()=>{clearTimeout(rzT);rzT=setTimeout(resize,90)};
@@ -4786,7 +4800,7 @@ function setBus(){
   if(!sfxOn&&!radioOn)offT=setTimeout(()=>{if(!sfxOn&&!radioOn&&ac.state==='running')ac.suspend()},900);
 }
 function audSave(){try{localStorage.setItem('cloverleaf-audio',JSON.stringify({sfx:sfxOn,radio:radioOn}))}catch(e){}}
-function audBtns(){$('sfx').setAttribute('aria-pressed',sfxOn);$('radio').setAttribute('aria-pressed',radioOn);const i=$('sfx').querySelector('[data-ico]');i.dataset.ico=sfxOn?'snd':'mute';i.innerHTML=ico(i.dataset.ico)}
+function audBtns(){$('sfx').setAttribute('aria-pressed',sfxOn);$('radio').setAttribute('aria-pressed',radioOn);const i=$('sfx').querySelector('[data-ico]');i.dataset.ico=sfxOn?'snd':'mute';i.innerHTML=ico(i.dataset.ico);$('sfxl').textContent='Sounds: '+(sfxOn?'on':'off');$('radl').textContent='Radio: '+(radioOn?'on':'off')}
 $('sfx').onclick=()=>{sfxOn=!sfxOn;audSave();audBtns();audioInit();setBus();if(sfxOn)sfx.snap()};
 $('radio').onclick=()=>{radioOn=!radioOn;audSave();audBtns();audioInit();setBus();toast(radioOn?'Radio on':'Radio off')};
 audBtns();
