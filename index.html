@@ -1106,9 +1106,14 @@ function drawMech(now){if(!S?.L||!ends?.length)return;const dt=Math.min(.1,Math.
   banks=banks.filter(b=>t-b.t0<16);for(const b of banks){const k=Math.min(1,(t-b.t0)/.4)*(1-Math.max(0,(t-b.t0-12)/4)),[fx,fy]=toF(b.x+.42,b.y+.42),r=Math.max(2,PPU*.22*k);
     g.fillStyle='#7a88b0';g.beginPath();g.ellipse(fx,fy+1,r*1.2,r*.75,0,0,7);g.fill();g.fillStyle='#f4f8ff';g.beginPath();g.ellipse(fx,fy,r*1.1,r*.65,0,0,7);g.fill()}
   if(S.L.walk)for(const n of nodes){if(!walkJ(n))continue;const on=state!=='build'&&walkOn(n),ph=on?((t+Math.abs(n.x*7.3+n.y*3.1))%S.L.walk.every)/S.L.walk.dur:0;
-    for(const e of n.adj){if(e.stub||e.f||e.len<1.1)continue;const[x,y,ux,uy]=at(e,n,.62),rx=-uy,ry=ux;
+    for(const e of n.adj){if(e.stub||e.f||e.len<1.1||e.len<1.8&&walkJ(other(e,n)))continue;const[x,y,ux,uy]=at(e,n,.62),rx=-uy,ry=ux;
       for(let b=-RW/2+.04;b<RW/2-.02;b+=.13){const[fx,fy]=toF(x+rx*b,y+ry*b),[gx,gy]=toF(x+rx*b+ux*.16,y+ry*b+uy*.16);g.strokeStyle=on?'#f0ecff':'rgba(220,214,240,.55)';g.lineWidth=Math.max(1,PPU*.06);g.beginPath();g.moveTo(fx,fy);g.lineTo(gx,gy);g.stroke()}
-      if(on)for(let k=0;k<2;k++){const s0=(k?-1:1)*(ph*1.3-.65)*(RW/2+.25),[fx,fy]=toF(x+ux*.08+rx*s0,y+uy*.08+ry*s0),C=k?'#ff8ad0':'#70e0b8',X=Math.round(fx),Y=Math.round(fy);g.fillStyle='#05040a';upR(X,Y,-2,-4,4,7);g.fillStyle=C;upR(X,Y,-1,-1,2,3);g.fillStyle='#f0c8a0';upR(X,Y,-1,-3,2,2)}}}
+      {const W_=S.L.walk,cyc=(t+Math.abs(n.x*7.3+n.y*3.1))%W_.every,hk=Math.round(e.len*97)+Math.round(n.x*13),full=sd=>Math.min(3,1+Math.floor(hsh(hk,sd)*3));
+       for(const sd of[0,1]){const N=full(sd);
+        if(state==='build')continue;
+        if(on){const pr=Math.min(1,ph*1.25);for(let k=0;k<N;k++){const s0=(sd?1:-1)*(1-2*Math.min(1,pr*(1+k*.08)))*(RW/2+.2),o=(k-1)*.16;pedMan(x+ux*(.08+o)+rx*s0,y+uy*(.08+o)+ry*s0,PEDC[(k*3+sd+hk)%7],PEDS[(k+sd+hk)%4],(now*6|0)%2)}}
+        else{const f=Math.max(0,(cyc-W_.dur)/(W_.every-W_.dur)),m=Math.min(N,Math.floor(f*(N+.6)+hsh(hk+5,sd)*.5));
+          for(let k=0;k<m;k++){const s0=(sd?1:-1)*(RW/2+.18+(k%2)*.14),o=(k===0?0:k===1?.2:-.2)-.05+.08;pedMan(x+ux*o+rx*s0,y+uy*o+ry*s0,PEDC[(k*3+sd+hk)%7],PEDS[(k+sd+hk)%4],0)}}}}}}
   {const PC=['#70e0b8','#ff8ad0','#ffaa60','#9aa8ff','#ffe080','#70c0ff','#ff7a90'],SKN=['#f0c8a8','#b07a58','#ffd8b8','#c89070'];
    const man=(x,y,C,sk,mv)=>{const[fx,fy]=toF(x,y),X=Math.round(fx),Y=Math.round(fy);g.fillStyle='#05040a';upR(X,Y,-2,-4,4,7);g.fillStyle=C;upR(X,Y,-1,-1,2,3-(mv?1:0));g.fillStyle=sk;upR(X,Y,-1,-3,2,2)};
    for(const n of nodes){if(!n.xw||!n.sig)continue;const ga=state==='build'?-1:greenAx(n);
@@ -1298,6 +1303,8 @@ const toS=(x,y)=>fToS(...toF(x,y));
 // upright overlay coordinates (signs and text never rotate)
 // a rectangle that stays upright on screen even when the map is drawn turned on its side
 const upR=(X,Y,u,v,w,h)=>rot?g.fillRect(X+v,Y-u-w,h,w):g.fillRect(X+u,Y+v,w,h);
+const PEDC=['#70e0b8','#ff8ad0','#ffaa60','#9aa8ff','#ffe080','#70c0ff','#ff7a90'],PEDS=['#f0c8a8','#b07a58','#ffd8b8','#c89070'];
+function pedMan(x,y,C,sk,mv){const[fx,fy]=toF(x,y),X=Math.round(fx),Y=Math.round(fy);g.fillStyle='#05040a';upR(X,Y,-2,-4,4,7);g.fillStyle=C;upR(X,Y,-1,-1,2,3-(mv?1:0));g.fillStyle=sk;upR(X,Y,-1,-3,2,2)}
 const toD=(x,y)=>{const[fx,fy]=toF(x,y);return rot?[Fh-fy,fx]:[fx,fy]};
 const toO=(x,y)=>{const[a,b]=toD(x,y);return[a*Sc/K,b*Sc/K]};
 
@@ -4237,7 +4244,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='199';
+const BUILD='200';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
