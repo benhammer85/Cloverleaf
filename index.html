@@ -1880,7 +1880,7 @@ const STAR3={
 const STAR3SH={'Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Avenue stops','Wider Road':'Extra cars','Swap Sides':'No overpasses','Under the Tracks':'Max wait 12 s','Night Shift':'Max wait 8 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 3 s','Railroad Crossing':'Gate max 6 s','The Piers':'Piers used','Zipper':'Max wait 45 s','The Crossing':'Ferry load','Freight':'Convoy max 6 s','Shortcut':'Bulldoze it','Siren':'Siren max 5 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Car Wash':'Max wait 30 s','School Run':'School max 8 s','Rush Downtown':'Bus max 10 s','Flood Zone':'Flood holds','Black Ice':'Spinouts','Demolition':'Buried max 10s','Snow Day':'Snowed max 10s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings','The Stack':'Car stops'};
 const star3=()=>S?.L&&!S.L.endless?STAR3[S.L.name]||null:null;
 const evNow=()=>Math.max(QS.ev,QS.evT!=null?t-QS.evT:0);
-function qsCar(c,e,dt,from){if(c.sp<.1&&!c.atStop)c.qw=(c.qw||0)+dt;else{c.qw=0;c.hb=0}
+function qsCar(c,e,dt,from){if(c.sp<.1&&!c.atStop&&!c.poW)c.qw=(c.qw||0)+dt;else{c.qw=0;c.hb=0}
   if(c.qw&&e.db?.length&&deckStop(e,from,c)-c.pos<.6)c.hb=2;
   if(WASH&&c.dest===WASH.i&&c.sp<.1)QS.wqN++;
   const w=c.qw;if(!w)return;const Q=QS.w,mx=k=>{if(w>(Q[k]||0))Q[k]=w};
@@ -2405,12 +2405,20 @@ function update(dt){
   for(const e of edges){
     let jam=0;if(state==='run'){if(e.bur&&!e.stub&&!e.f){e.bq=(e.bq||0)+dt;if(e.bq>QS.bur)QS.bur=e.bq}else e.bq=0;if(e.snC&&!e.stub){e.sq=(e.sq||0)+dt;if(e.sq>QS.snC)QS.snC=e.sq}else e.sq=0}
     for(const[ln,from,sdl]of lanesOf(e)){
+      // make way: cars a little ahead of an ambulance, or in front of a working plow, pull to the curb and wait
+      let em=-1;if(!ln.wide&&!e.f)for(let j=0;j<ln.length;j++)if(ln[j].emg){em=j;break}
+      const pw=!ln.wide&&e.sw&&sweepers.some(q=>q.st==='sweep'&&q.e===e)?e.sw:null,pA=pw?(pw.n===e.a?pw.d:e.len-pw.d):0,pS=pw?(pw.n===e.a?1:-1):0;
       for(let i=0;i<ln.length;i++){
         const c=ln[i];if(c.f===frame)continue;c.f=frame;
+        {let want=0;if(!c.emg&&c.pos<e.len-1){if(em>i&&ln[em].pos-c.pos<2.6)want=1;
+            if(pw){const rel=((from===e.a?c.pos:e.len-c.pos)-pA)*pS;if(rel>-.5&&rel<1.6)want=1}}
+          c.poW=want;c.po=(c.po||0)+(want-(c.po||0))*Math.min(1,dt*5)}
         if(c.vis>0)c.vis=Math.max(0,c.vis-Math.max(c.sp,.5)*dt*.7);
         let v=c.v*(c.vk||1)*(e.f===1?FLYV()*(e.sv||1):1)*snowV(e)*(e.wv||1)*sfAt(e,from,c.pos)*((c.truck||c.bus)&&e.f?grade(e,from,c.pos):1);
         if(e.ring&&e.rv)v=Math.min(v,c.v*(c.vk||1)*e.rv);
         let lim=Math.min(leadLim(e,ln,i,c,e.icy?ICEGAP:c.gap||GAP),deckStop(e,from,c),ferryStop(e,from,c));
+        if(c.poW)lim=Math.min(lim,c.pos+.12*(1-c.po));
+        if(c.emg&&i>0&&!ln.wide){let j=i-1;while(j>=0&&ln[j].poW&&ln[j].po>.5)j--;if(j<i-1)lim=Math.min(j<0?e.len:backOf(ln[j])-c.ln/2-(c.gap||GAP),deckStop(e,from,c),ferryStop(e,from,c))}
         if(c.spin>0){c.spin-=dt*(e.sw?3:1);lim=c.pos;c.sp=0}
         else if(spinR&&c.sp>.3&&(e.icy||S.L?.winter)){const r=slipRisk(e,from,c);if(r&&spinR()<r*dt){spinN++;window.__spinN=spinN;c.spin=SPINT;c.spd=spinR()<.5?1:-1;c.sp=0;lim=c.pos;
           if(!spinWarned&&state==='run'){spinWarned=true;const[x,y]=at(e,from,c.pos);fx.push({ring:1,x,y,col:'#ffb43c',t:0});toast(e.icy?'Spinout on the ice. Ease the curve':'Spinout in the snow. Ease the curve','#ffb43c')}}}
@@ -2423,6 +2431,7 @@ function update(dt){
         c.sp=(c.sp??v)+Math.max(-7*dt,Math.min(2.6*(1-.45*jm)*dt,tgt-(c.sp??v)));
         c.pos=Math.max(c.pos,Math.min(c.pos+Math.max(0,c.sp)*dt,lim));
         if(c.pos>=lim-1e-4)c.sp=Math.min(c.sp,Math.max(0,(c.pos-before)/Math.max(dt,1e-4)));
+        if(c.emg)while(i>0&&ln[i-1].poW&&c.pos>ln[i-1].pos){ln[i]=ln[i-1];ln[i-1]=c;i--}
         // wait behind the crossing road, not inside it
         if(c.emg){const tn=other(e,from);if(c.pos>e.len-1.8&&isJ(tn))tn.busy=Math.max(tn.busy,.3);
           if(c.sp<.2){c.ew=(c.ew||0)+dt;if(c.ew>EMGW&&state==='run'){failEmg();return}}else c.ew=Math.max(0,(c.ew||0)-dt*.5)}
@@ -3566,14 +3575,14 @@ function compose(){
 // where traffic waits, the road under it glows red, so you can see where the time goes
 function drawQueues(list){const G=g,[A,B,C,Dd,E,Fq]=FM,w=RW*.62*PPU;G.save();G.globalCompositeOperation="lighter";
   for(const e of list)for(const[ln,from,sd]of lanesOf(e))for(const c of ln){if(!(c.stop>.35))continue;
-    const[px,py,ux,uy]=pose(c,e,from,sd*sdW(e,c)),[fx,fy]=toF(px,py),L=((c.truck?.98:c.bus?1.12:.56)+(c.gap||GAP))*PPU;
+    const[px,py,ux,uy]=pose(c,e,from,sd*sdW(e,c)*(1+.75*(c.po||0))),[fx,fy]=toF(px,py),L=((c.truck?.98:c.bus?1.12:.56)+(c.gap||GAP))*PPU;
     G.setTransform(A*ux+C*uy,B*ux+Dd*uy,-A*uy+C*ux,-B*uy+Dd*ux,A*fx+C*fy+E,B*fx+Dd*fy+Fq);
     G.fillStyle=`rgba(255,40,60,${(.32+.33*Math.min(1,(c.wt||0)/3))*Math.min(1,c.stop)})`;G.fillRect(-L/2,-w/2,L,w)}
   G.restore()}
 function drawCars(list){
   const G=g,[A,B,C,Dd,E,Fq]=FM,sh=Math.max(1,.05*PPU)*Sc*dpr;
   for(const e of list)for(const[ln,from,sd]of lanesOf(e))for(const c of ln){
-    let[px,py,ux,uy]=pose(c,e,from,sd*sdW(e,c));
+    let[px,py,ux,uy]=pose(c,e,from,sd*sdW(e,c)*(1+.75*(c.po||0)));
         const lo=(c.lat||0)*(.4+(c.stop||0));
     const[fx,fy]=toF(px-uy*lo,py+ux*lo);
     if(window.__rec)__rec(c,px-uy*lo,py+ux*lo,ux,uy,e);
@@ -4066,7 +4075,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='194';
+const BUILD='195';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
