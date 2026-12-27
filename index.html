@@ -60,6 +60,9 @@ header{display:flex;align-items:center;gap:16px;padding:8px 14px;background:var(
 .m b{font-weight:400;color:var(--bone);font-variant-numeric:tabular-nums;white-space:nowrap}
 .m b small{font-size:inherit;color:var(--dim)}
 .m .k canvas{touch-action:pan-y pan-x;display:block;position:static;inset:auto;image-rendering:pixelated}
+@keyframes nudge{0%,100%{box-shadow:0 0 0 0 rgba(255,176,0,0)}50%{box-shadow:0 0 0 2px rgba(255,176,0,.75)}}
+.m.nudge{animation:nudge 1.6s ease-in-out infinite;border-radius:4px}
+.m.nudge .k::after{content:' ?';color:var(--amber,#ffb000)}
 .m.ok b::before,.m.bad b::before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;background:var(--green)}
 .m.bad b::before{background:var(--red)}
 .seg{grid-column:1/3;position:relative;height:8px;margin-top:2px;background:repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 8px)}
@@ -995,7 +998,7 @@ function lifeInit(){LIFE=[];if(!MAT||!S?.L||!T)return;const d=LOOK.d||'down',gr=
   // only animals roam: people appear where they are doing something (groups at the bars, fishers, kids at the bus, riders, crossers)
   const kinds=[];
   if(d==='down')kinds.push(['pigeons',2.2]);if(d==='port')kinds.push(['gull',2.4]);if(d==='old')kinds.push(['cat',1.2]);
-  if(d==='yard')kinds.push(['dog',1.4]);if(park>3)kinds.push(['squirrel',2]);
+  if(park>3)kinds.push(['squirrel',2]);
   if(gr==='snow')kinds.push(['sled',2.5],['snowman',.8]);if(gr==='sand')kinds.push(['weed',3]);if(night)kinds.push(['raccoon',.6]);
   const tot=kinds.reduce((a,k)=>a+k[1],0),pick=()=>{let r=Math.random()*tot;for(const k of kinds)if((r-=k[1])<0)return k[0];return kinds[0][0]};
   const n=kinds.length?Math.max(3,Math.min(9,Math.round(W*H/40))):0,CL=['#9aa8ff','#ff8ad0','#ffaa60','#70e0b8','#ffe080','#ff7a90','#70c0ff'],SK=['#f0c8a8','#b07a58','#ffd8b8','#c89070'];
@@ -3843,8 +3846,23 @@ function probeFrom(A,now){if(!A?.n)return;const D=new Map([[A.n,0]]),h=[[0,A.n.i
     if(!outs&&!v.sink)stops.push({x:v.x,y:v.y,s0:d})}
   let max=0;for(const g of segs)max=Math.max(max,g.s0+plenF(g.P));
   probe={segs,stops,col:A.col,t0:now,max,ver:netVer}}
+// why a route fails: either a road on the way runs the wrong way (drawn backwards), or the roads stop short of the exit
+var seenRoutesTip=0;
+// the roads one working direction actually uses, so advice never breaks it
+function usedEdges(S0,T0){const D=new Map([[S0,0]]),pv=new Map(),h=[[0,S0.i]],U=new Set();
+  while(h.length){const[d,vi]=hpop(h);const v=nodes[vi];if(d>(D.get(v)??1e9))continue;if(v===T0)break;
+    for(const e of v.adj){if(!outE(e,v))continue;const u=other(e,v);const c=d+e.len;if(c<(D.get(u)??1e9)){D.set(u,c);pv.set(u,[v,e]);hpush(h,u.i,c)}}}
+  if(!D.has(T0))return U;let u=T0;while(u!==S0){const[v,e]=pv.get(u);U.add(e);u=v}return U}
+function diagRoute(src,dst){const S0=src?.n,T0=dst?.m;if(!S0||!T0)return{};const D=new Map([[S0,0]]),pv=new Map(),h=[[0,S0.i]];
+  while(h.length){const[d,vi]=hpop(h);const v=nodes[vi];if(d>(D.get(v)??1e9))continue;if(v===T0)break;
+    for(const e of v.adj){const u=other(e,v),w=!outE(e,v);if(u.sink&&u!==T0)continue;const c=d+e.len+(w?60:0);if(c<(D.get(u)??1e9)){D.set(u,c);pv.set(u,[v,e,w]);hpush(h,u.i,c)}}}
+  if(D.has(T0)){const wrong=[];let u=T0;while(u!==S0){const[v,e,w]=pv.get(u);if(w){const P=fromP(e,v),m=Math.floor(P.length/4)*2,x=P[m],y=P[m+1],dx=P[Math.min(P.length-2,m+2)]-P[Math.max(0,m-2)],dy=P[Math.min(P.length-1,m+3)]-P[Math.max(1,m-1)],l=Math.hypot(dx,dy)||1;wrong.push({x,y,ux:dx/l,uy:dy/l,e})}u=v}
+    return wrong.length?{wrong}:{}}
+  // not joined at all: the reachable spot nearest the exit, and a dashed gap to it
+  let best=null,bd=1e9;for(const[v,d]of D){if(d>=60)continue;const k=Math.hypot(v.x-T0.x,v.y-T0.y);if(k<bd){bd=k;best=v}}
+  const none=!best||best===S0||Math.hypot(best.x-S0.x,best.y-S0.y)<STUB+.2;return{gap:{x:(none?S0:best).x,y:(none?S0:best).y,tx:T0.x,ty:T0.y,none}}}
 function drawProbe(d,now){if(!probe)return;if(state!=='build'||probe.ver!==netVer){probe=null;return}
-  const V=7,t=now-probe.t0,head=t*V,endT=probe.max/V+1.6;if(t>endT+.8){probe=null;return}
+  const V=7,t=now-probe.t0,head=t*V,endT=Math.max(probe.max/V+1.6,(probe.wrong||probe.gap)?5:0);if(t>endT+.8){probe=null;return}
   const fade=t>endT?1-(t-endT)/.8:1;d.fillStyle=probe.col;
   for(const g of probe.segs){const P=g.P;let s=g.s0;
     for(let i=2;i<P.length;i+=2){const ax=P[i-2],ay=P[i-1],dx=P[i]-ax,dy=P[i+1]-ay,l=Math.hypot(dx,dy);
@@ -3854,6 +3872,14 @@ function drawProbe(d,now){if(!probe)return;if(state!=='build'||probe.ver!==netVe
   // the two exits of the route that failed: a white ring around each, so no one has to match colour names
   for(const E of probe.marks||[]){const g=E.gt;if(!g)continue;const[x,y]=toO(g.bx+g.ux*STUB*.55,g.by+g.uy*STUB*.55),r=16+3*Math.sin(now*6);
     d.globalAlpha=.9*fade;d.strokeStyle='#f0ecff';d.lineWidth=2;d.beginPath();d.arc(x,y,r,0,7);d.stroke();d.strokeStyle=E.col;d.beginPath();d.arc(x,y,r-3,0,7);d.stroke()}
+  // a road drawn backwards: bright chevrons showing the way it needs to run
+  if(probe.wrong){const pu=.6+.4*Math.sin(now*7);d.lineWidth=3;d.lineCap='round';
+    for(const w of probe.wrong){const[x,y]=toO(w.x,w.y),[x2,y2]=toO(w.x+w.ux,w.y+w.uy),ux=(x2-x),uy=(y2-y),l=Math.hypot(ux,uy)||1,ax=ux/l,ay=uy/l;
+      d.globalAlpha=fade;d.fillStyle='rgba(10,8,18,.75)';d.beginPath();d.arc(x,y,15,0,7);d.fill();d.strokeStyle='#ff3040';d.globalAlpha=fade*pu;d.beginPath();d.arc(x,y,15,0,7);d.stroke();
+      d.globalAlpha=fade;d.strokeStyle='#f0ecff';for(const o of[-4,4]){const cx=x+ax*o,cy=y+ay*o;d.beginPath();d.moveTo(cx-ax*4-ay*5,cy-ay*4+ax*5);d.lineTo(cx+ax*2,cy+ay*2);d.lineTo(cx-ax*4+ay*5,cy-ay*4-ax*5);d.stroke()}}
+    d.lineCap='butt'}
+  // roads that stop short: a dashed line across the gap to the exit
+  if(probe.gap){const G=probe.gap,[x,y]=toO(G.x,G.y),[tx,ty]=toO(G.tx,G.ty);d.globalAlpha=fade*(.6+.4*Math.sin(now*6));d.strokeStyle='#f0ecff';d.lineWidth=2;d.setLineDash([6,6]);d.lineDashOffset=-now*20;d.beginPath();d.moveTo(x,y);d.lineTo(tx,ty);d.stroke();d.setLineDash([]);d.strokeStyle=probe.col;d.beginPath();d.arc(x,y,9,0,7);d.stroke()}
   // where traffic can go no further: a ring that pulses once the wave gets there
   d.strokeStyle=probe.col;d.lineWidth=2;
   for(const p of probe.stops){if(p.s0>head)continue;const a=Math.min(1,(head-p.s0)/2),[x,y]=toO(p.x,p.y),r=7+4*Math.sin(now*8);
@@ -4181,7 +4207,7 @@ function hud(){for(const el of document.querySelectorAll('.m .k:not(#effk)'))pxT
   // the tick is the target: keep the bar to its right for the asphalt star
   $('budtick').hidden=!!EL;$('budtick').style.left=Math.max(0,Math.min(100,(tot-S.par)/tot*100))+'%';$('budstat').title=`Budget left. Spend ${money(S.par)} or less for the star`;
   const tg=S.L.target,m3=$('mthird');
-  if(state==='build'){const ok=pairList.filter(routeOK).length;pxText($('effk'),'Routes');$('eff').textContent=`${ok}/${pairList.length}`;m3.className='m'+(ok===pairList.length?' ok':'');m3.title='Tap to see which routes are missing'}
+  if(state==='build'){const ok=pairList.filter(routeOK).length;pxText($('effk'),'Routes');$('eff').textContent=`${ok}/${pairList.length}`;m3.className='m'+(ok===pairList.length?' ok':!seenRoutesTip&&spent>0?' nudge':'');m3.title='Tap to see which routes are missing'}
   else if(star3()){const g3=star3(),ok=g3.ok();pxText($('effk'),matchMedia('(max-width:700px)').matches?STAR3SH[S.L.name]||g3.lab:g3.lab);const v=g3.val();if($('eff').textContent!==v)$('eff').textContent=v;m3.className='m '+(ok?'ok':'bad');m3.title='Third star: '+g3.lab}
   else{const cm=commute();{const nar=matchMedia('(max-width:700px)').matches;pxText($('effk'),nar?`mph, goal ${mphOf(tg.c)}`:`Speed, goal ${mphOf(tg.c)}+`);/* on a phone the unit moves up into the label so the number always fits */const h=cm?(nar?String(mphOf(cm)):`${mphOf(cm)}<small>mph</small>`):'–',el=$('eff');if(el.innerHTML!==h)el.innerHTML=h}m3.className='m'+(cm?(mphOf(cm)>=mphOf(tg.c)?' ok':' bad'):'');m3.title=`Straight-line speed. Goal ${mphOf(tg.c)}+ mph`;}
   const pl=state!=='build'&&!paused;$('playv').textContent=state==='build'?'Start':paused?'Resume':'Pause';
@@ -4249,14 +4275,17 @@ $('clear').onclick=clearRoads;
 $('follow').onclick=()=>{following=!following;follow=null;$('follow').setAttribute('aria-pressed',following);if(following&&state==='build')toast('Press Start first')};
 $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
 /* the routes not joined yet: show their hint lines and name them. Used by Start and by tapping Routes */
-function showOpen(){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'Trucks too tall for the tunnel':(S.L.ice?'No trucks on ice':'Trucks need another way'));return true}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=[...new Set(open.map(nm))].map((c,i)=>i?c.toLowerCase():c);const q0=open[0],A0=ends[q0.a],B0=ends[q0.b],aOK=dists[q0.b]?.[A0.n.i]<Infinity,cn=en=>CNAME[en.col]||'One exit',src=aOK?B0:A0,dst=aOK?A0:B0;probeFrom(src,performance.now()/1000);if(probe)probe.marks=[src,dst];
+function showOpen(){const open=pairList.filter(q=>!routeOK(q));if(open.length&&open.every(q=>routeOK(q,true))){open.forEach(q=>q.hl=performance.now()/1000);toast(S.L.tall&&hasTun?'Trucks too tall for the tunnel':(S.L.ice?'No trucks on ice':'Trucks need another way'));return true}if(open.length){open.forEach(q=>q.hl=performance.now()/1000);const nm=q=>CNAME[ends[q.a].col]||'One pair',half=q=>{const A=ends[q.a],B=ends[q.b];return dists[q.b]?.[A.n.i]<Infinity||dists[q.a]?.[B.n.i]<Infinity},L_=[...new Set(open.map(nm))].map((c,i)=>i?c.toLowerCase():c);const q0=open[0],A0=ends[q0.a],B0=ends[q0.b],aOK=dists[q0.b]?.[A0.n.i]<Infinity,cn=en=>CNAME[en.col]||'One exit',src=aOK?B0:A0,dst=aOK?A0:B0;probeFrom(src,performance.now()/1000);const dg=diagRoute(src,dst);if(half(q0)&&dg.wrong){const U=usedEdges(dst.n,src.m);dg.wrong=dg.wrong.filter(w=>!U.has(w.e));if(!dg.wrong.length)delete dg.wrong}if(probe){probe.marks=[src,dst];Object.assign(probe,dg)}seenRoutesTip=1;$('mthird').classList.remove('nudge');
     const more=open.length>1?`, ${open.length-1} more`:'';
-    toast(S.L.uniq&&A0.col!==B0.col?`${cn(src)} can't reach ${cn(dst).toLowerCase()}${more}`:open.length===1?(half(open[0])?`${L_[0]} only runs one way`:`${L_[0]} isn't joined`):L_.length===1?`${L_[0]} isn't joined`:L_.length<=3?`${L_.slice(0,-1).join(', ')} and ${L_.at(-1)} aren't joined`:`${open.length} routes aren't joined`);return true}return false}
+    if(dg.gap?.none){if(probe)probe.marks=[src];toast(`${cn(src)}: no road starts at this end yet. Draw one out from the ring${more}`);return true}
+    if(dg.gap&&open.length===1&&!half(q0)){toast(`${L_[0]} stops short. Close the dashed gap`);return true}
+    if(dg.wrong){const e0=dg.wrong[0].e;toast(`${dg.wrong.length>1?dg.wrong.length+' roads run':'A road runs'} the wrong way for ${cn(src).toLowerCase()}. ${owOK(e0)?'Tap it to turn it round':'Redraw it the other way'}${more}`);return true}
+    toast(S.L.uniq&&A0.col!==B0.col?`${cn(src)} can't reach ${cn(dst).toLowerCase()}${more}`:open.length===1?(half(open[0])?`${L_[0]} only runs one way. Add a road back`:`${L_[0]} isn't joined`):L_.length===1?`${L_[0]} isn't joined`:L_.length<=3?`${L_.slice(0,-1).join(', ')} and ${L_.at(-1)} aren't joined`:`${open.length} routes aren't joined`);return true}return false}
 function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='build')failSpot=null;audioInit();if(state==='build'&&S.L&&showOpen())return;if(state==='build'){state='run';paused=false;if(intro&&!intro.out)intro.out=performance.now()/1000}else paused=!paused;hud()}
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='201';
+const BUILD='202';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
