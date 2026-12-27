@@ -3079,7 +3079,12 @@ function buildLayers(){
   for(const en of ends)en.kind==='town'?drawTown(tc,en):drawGate(tc,en);
 
   // the sweeper yard: an amber plate over the gate
-  {const dp=depotOf();if(dp){const[cx,cy]=toO(dp[1]+dp[3]/2,dp[2]),k=OPU>=24?2:1,WD=S.L?.snow?'PLOWS':'SWEEPERS',w=tinyW(WD)*k+6,h=7*k+4,x=Math.round(cx-w/2),y=Math.round(cy-h-2);
+  {const dp=depotOf();if(dp){const k=OPU>=24?2:1,WD=S.L?.snow?'PLOWS':'SWEEPERS',w=tinyW(WD)*k+6,h=7*k+4;
+    // over the yard gate if that spot is clear, else the first clear side of the yard: never across a lane's arrows
+    const[ax,ay]=toO(dp[1],dp[2]),[bx2,by2]=toO(dp[1]+dp[3],dp[2]+dp[4]),X0=Math.min(ax,bx2),X1=Math.max(ax,bx2),Y0=Math.min(ay,by2),Y1=Math.max(ay,by2),mx=(X0+X1)/2,my=(Y0+Y1)/2;
+    const C=[[mx-w/2,Y0-h-2],[mx-w/2,Y1+3],[X0-w-3,my-h/2],[X1+3,my-h/2],[mx-w/2,Y0-h-10],[mx-w/2,Y1+11],[X0-w-3,Y0-h-2],[X1+3,Y0-h-2],[X0-w-3,Y1+3],[X1+3,Y1+3]].map(([a,b])=>[Math.round(a),Math.round(b)]);
+    const ok=([a,b])=>a>1&&b>5&&a+w<Ow-1&&b+h<Oh-3&&!clash([a-2,b-6,w+4,h+9]);
+    const[x,y]=C.find(ok)||C[0];
     tc.fillStyle=P.ink;tc.fillRect(x-1,y-1,w+2,h+2);tc.fillStyle='#7a4a10';tc.fillRect(x,y,w,h);frost.push([x-1,y-1,w+2,h+2]);tiny(tc,WD,x+3,y+2,'#ffc457',k);taken.push([x-2,y-2,w+4,h+4])}}
   for(const b of blockVis)if(b.lot==='wash'){const[cx,cy]=toO(b.x+b.w/2,b.y+b.h/2),k=OPU>=24?2:1,w=tinyW('WASH')*k+6,h=7*k+4,x=Math.round(cx-w/2),y=Math.round(cy-h/2);
     tc.fillStyle=P.ink;tc.fillRect(x-1,y-1,w+2,h+2);tc.fillStyle='#0e8f86';tc.fillRect(x,y,w,h);tiny(tc,'WASH',x+3,y+2,'#f0ecff',k);
@@ -3982,7 +3987,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='188';
+const BUILD='189';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
