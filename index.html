@@ -4132,7 +4132,7 @@ function previewBand(){
   if(mode!=='tun')walk((x,y,i)=>disc(x,y,rr,drag.cut!=null&&i>drag.cut?3:2,false));
   // bends: the stroke warms to amber where cars must brake for the curve, and to red where they nearly stop
   if(mode!=='tun'&&drag.w.length>2){const Q=smooth(resample(drag.w,SP)),cv=analyze(Q.flat(),mode==='fly'?1:0).cv;for(let i=1;i<Q.length;i++){const v=cv[i-1];if(v>.8)continue;const c=v<.5?13:14,[x,y]=toF((Q[i-1][0]+Q[i][0])/2,(Q[i-1][1]+Q[i][1])/2);
-    for(let yy=Math.floor(y-rr+1);yy<=y+rr-1;yy++)for(let xx=Math.floor(x-rr+1);xx<=x+rr-1;xx++){if(xx<0||yy<0||xx>=W||yy>=H||(xx-x)**2+(yy-y)**2>(rr-1)**2)continue;const j=yy*W+xx;if(m[j]===2||m[j]===5)m[j]=c}}}
+    for(let yy=Math.floor(y-rr-1);yy<=y+rr+1;yy++)for(let xx=Math.floor(x-rr-1);xx<=x+rr+1;xx++){if(xx<0||yy<0||xx>=W||yy>=H)continue;const d2=(xx-x)**2+(yy-y)**2;if(d2>(rr+1)**2||d2<(rr-.5)**2)continue;const j=yy*W+xx;if(m[j]===1)m[j]=c}}}
   let acc=0;const per=Math.max(8,Math.round(PPU*.55));walk((x,y,i)=>{acc+=.8;if(acc%per<per/2&&mode!=='tun'&&mode!=='grav'){const k=Math.round(y)*W+Math.round(x);if(m[k]===2)m[k]=5}});
   // freeway jobs: the stroke lightens as it climbs, one shade a level, and turns red where it can't climb fast enough
   if(mode==='fly'&&T.L?.stack&&drag.w.length>1){const fl=drag.w.flat(),an=analyze(fl,0);let z=Math.max(1,Math.min(bz,S.fly||1));while(z<3&&crossings(fl,an,e=>e.f===1&&(e.z||1)===z).length)z++;
@@ -4219,10 +4219,9 @@ function draw(){
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
-  if(bp<.98)drawLife(now);drawSnowOn(ground);if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
+  drawLife(now);drawSnowOn(ground);if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
   if(S.L?.rail)drawTrains();
   g.setTransform(...FM);drawTunnelLines(now);
-  drawBlueprint(now);
   g.restore();
   for(let z=1;z<=3;z++)if(flyL&&flyL[z]){g.setTransform(...FM);g.drawImage(flyL[z],0,0);drawSnowOn([...edges].filter(e=>e.f===1&&(e.z||1)===z));if(replay)drawReplay(now,z);else{const L_=fly.filter(e=>(e.z||1)===z);drawQueues(L_);drawCars(L_)}}
   if(drag&&drag.tool!=='erase'&&drag.w.length>1){const pv=previewBand();if(pv){g.setTransform(...FM);g.drawImage(pv,0,0)}}
@@ -4302,7 +4301,7 @@ function draw(){
   // while you build, every bend wears its speed sign: the limit a car can take it at
   if(state==='build'&&!replay)for(const e of edges){if(e.f===2||e.stub||e.ferry||e.ring||!e.cv)continue;if(!e.bends||e.bendsV!==e.len)e.bends=bendsOf(e),e.bendsV=e.len;
     /* no numbers on built roads: a fine dotted line in amber, or red, marks where cars must brake */
-    for(let i=0;i<e.cv.length;i++){const v=e.cv[i];if(v>.7)continue;const dd=(e.cum[i]+e.cum[i+1])/2;if(((dd/.22)|0)%2)continue;const[x,y]=toO(...ptAlong(e.pts,e.cum,dd));d.fillStyle=v<.45?'#ff4a4a':'#ffb03a';d.globalAlpha=.85;d.fillRect(Math.round(x)-1,Math.round(y)-1,2,2)}d.globalAlpha=1}
+    for(let i=0;i<e.cv.length;i++){const v=e.cv[i];if(v>.5)continue;const dd=(e.cum[i]+e.cum[i+1])/2;if(((dd/.3)|0)%3)continue;const[x,y]=toO(...ptAlong(e.pts,e.cum,dd));d.fillStyle='#ffb03a';d.globalAlpha=.5;d.fillRect(Math.round(x)-1,Math.round(y)-1,2,2)}d.globalAlpha=1}
   // gridlock: the rest of the city dims and a ring pulses on the crossing that caused it; the ring stays while you fix it
   if(failSpot&&(state==='fail'||state==='build'||slowFail)){const[jx,jy]=toO(failSpot.x,failSpot.y),R=Math.max(16,OPU*1.7),ph=(now*1.6)%1;
     if(state==='fail'||slowFail){d.save();d.fillStyle=`rgba(4,3,8,${slowFail?(.62*Math.min(1,(now-slowFail.t0)/1.1)).toFixed(3):.62})`;d.beginPath();d.rect(0,0,Ow,Oh);d.arc(jx,jy,R*1.25,0,Math.PI*2,true);d.fill('evenodd');d.restore()}
@@ -4317,7 +4316,7 @@ function draw(){
   if(drag&&drag.tool!=='erase'&&drag.w.length>1){
     const pts=drag.w.map(p=>toO(p[0],p[1])),l=pts[pts.length-1];
     if(drag.circ){const Lp=drag.circ.P;let top=1e9,tx=0;d.fillStyle=P.cyan;for(let k=0;k<Lp.length;k+=2){const[ox,oy]=toO(Lp[k][0],Lp[k][1]);d.fillRect(Math.round(ox)-1,Math.round(oy)-1,2,2);if(oy<top){top=oy;tx=ox}}}
-    if(drag.tool!=='tun'&&drag.w.length>2){const fl=smooth(resample(drag.w,SP)).flat(),an=analyze(fl,drag.tool==='fly'?1:0);const bs=bendsOf(an);if(bs.length){const b=bs.reduce((p,q)=>q.v<p.v?q:p),[x,y]=toO(...ptAlong(fl,an.cum,b.d)),ln_=pts.length>1?pts:null;
+    if(drag.tool!=='tun'&&drag.w.length>2){const fl=smooth(resample(drag.w,SP)).flat(),an=analyze(fl,drag.tool==='fly'?1:0);const bs=bendsOf(an).filter(b=>b.v<.5);if(bs.length){const b=bs.reduce((p,q)=>q.v<p.v?q:p),[x,y]=toO(...ptAlong(fl,an.cum,b.d)),ln_=pts.length>1?pts:null;
       /* one sign, at the slowest bend, set off to the outside of the curve so the finger never hides it */
       const[px,py]=toO(...ptAlong(fl,an.cum,Math.max(0,b.d-.4))),[qx,qy]=toO(...ptAlong(fl,an.cum,Math.min(an.len,b.d+.4)));let nx=(px+qx)/2-x,ny=(py+qy)/2-y;const nl=Math.hypot(nx,ny)||1;
       limSign(d,x-nx/nl*16,y-ny/nl*16,mphAt(b.v),b.v<.5)}}
@@ -4492,7 +4491,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='218';
+const BUILD='219';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
