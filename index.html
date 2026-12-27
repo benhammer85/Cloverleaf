@@ -2792,10 +2792,11 @@ function enter(id){failSpot=null;clearTimeout(nudgeT);
 // the moment a stop is solved: every exit flashes in its colour and each route sparks
 function celebrate(){if(!S.L){sfx.win();return}sfx.win();const now=performance.now()/1000;
   pairList.forEach((q,i)=>{q.flash=now+i*.16;for(const en of[ends[q.a],ends[q.b]])for(const o of[0,1]){const[x,y]=laneEnd(en,o);fx.push({burst:1,x,y,col:en.col,t:-i*.25-o*.1})}})}
-function postcard(){try{msg=null;intro=null;draw();const p0=toF(T.fr[0],T.fr[1]),p1=toF(T.fr[2],T.fr[3]),fw=p1[0]-p0[0],fh=p1[1]-p0[1],[a,b]=fToS(...p0),[c2,d2]=fToS(...p1),x=Math.min(a,c2),y=Math.min(b,d2),ws=Math.abs(c2-a),hs=Math.abs(d2-b),Wp=360,sc=Wp/fw,Hp=Math.round(fh*sc),k=sc/Sc;
+function postcard(){try{msg=null;intro=null;if(runTape.length>=8){expoAll();expoCard=true}draw();expoCard=false;const p0=toF(T.fr[0],T.fr[1]),p1=toF(T.fr[2],T.fr[3]),fw=p1[0]-p0[0],fh=p1[1]-p0[1],[a,b]=fToS(...p0),[c2,d2]=fToS(...p1),x=Math.min(a,c2),y=Math.min(b,d2),ws=Math.abs(c2-a),hs=Math.abs(d2-b),Wp=360,sc=Wp/fw,Hp=Math.round(fh*sc),k=sc/Sc;
   const pc=mkC(Wp,Hp),c=pc.getContext('2d');c.imageSmoothingEnabled=true;c.fillStyle=P.ink;c.fillRect(0,0,Wp,Hp);
   // a turned phone shows the map sideways with upright labels, so build the card from the map layers instead
-  if(rot){c.imageSmoothingEnabled=false;const cut=L=>c.drawImage(L,p0[0],p0[1],fw,fh,0,0,Wp,Hp);cut(F);for(let z=1;z<=3;z++){if(flyS?.[z])cut(flyS[z]);if(flyL?.[z])cut(flyL[z])}}
+  if(rot){c.imageSmoothingEnabled=false;const cut=L=>c.drawImage(L,p0[0],p0[1],fw,fh,0,0,Wp,Hp);cut(F);for(let z=1;z<=3;z++){if(flyS?.[z])cut(flyS[z]);if(flyL?.[z])cut(flyL[z])}
+    if(expC&&runTape.length>=8){c.globalCompositeOperation='multiply';c.fillStyle='rgba(28,26,52,.88)';c.fillRect(0,0,Wp,Hp);c.globalCompositeOperation='lighter';c.imageSmoothingEnabled=true;c.filter='blur(2px)';c.globalAlpha=.8;cut(expC);c.filter='none';c.globalAlpha=1;cut(expC);c.globalCompositeOperation='source-over'}}
   else{c.setTransform(k,0,0,k,0,0);c.drawImage(cv,x*dpr,y*dpr,ws*dpr,hs*dpr,0,0,ws,hs)}return pc.toDataURL('image/jpeg',.78)}catch(e){return null}}
 function win(){
   const cm=commute();
@@ -4225,6 +4226,24 @@ function drawFillRoads(){if(!T?.fr)return;const[a,b,c,d]=T.fr;if(T.x0>=a-.01&&T.
     else{const y0=q.oy<0?T.y0:q.by,y1=q.oy<0?q.by:T.y1;g.fillStyle='#3e2f55';g.fillRect(q.bx-wd/2,y0,wd,y1-y0);g.fillStyle='#c8a040';g.fillRect(q.bx-p,y0,p,y1-y0);g.fillRect(q.bx+p,y0,p,y1-y0);g.fillStyle='#6e6890';for(let y=y0;y<y1;y+=.8){g.fillRect(q.bx-wd/4,y,p,.4);g.fillRect(q.bx+wd/4,y,p,.4)}}}
   g.fillStyle='rgba(240,236,255,.22)';for(let x=a;x<c;x+=.5){g.fillRect(x,b,.25,p);g.fillRect(x,d-p,.25,p)}for(let y=b;y<d;y+=.5){g.fillRect(a,y,p,.25);g.fillRect(c-p,y,p,.25)}
   g.restore()}
+/* ---- long exposure ----
+   The win replay plays back like a night photograph with the shutter held open: the city goes dark, every car draws
+   itself as a streak of light, white headlights for traffic coming toward you, red taillights for traffic going away,
+   and the neon holds steady. The postcard is one such photograph of the whole run. */
+let expC=null,expI=-1,expoCard=false;
+function expoFrame(x,f){x.lineCap='round';for(const[px,py,ux,uy,col,k]of f){if(k===undefined)continue;const L=.5,[ax,ay]=toF(px-ux*L,py-uy*L),[bx,by]=toF(px,py),
+    [s0x,s0y]=toO(px,py),[s1x,s1y]=toO(px+ux,py+uy),toward=(s1y-s0y)>.01||(Math.abs(s1y-s0y)<=.01&&s1x>s0x),big=k===1||k===2||k===5;
+  x.strokeStyle=k===3?'rgba(120,170,255,.5)':toward?'rgba(255,238,205,.4)':'rgba(255,38,34,.48)';x.lineWidth=(big?2.6:1.8)*Math.max(1,PPU/14);x.beginPath();x.moveTo(ax,ay);x.lineTo(bx,by);x.stroke()}}
+function expoLayer(){if(!expC||expC.width!==Fw||expC.height!==Fh){expC=mkC(Fw,Fh);expI=-1}return expC.getContext('2d')}
+function expoStep(x,f){x.globalCompositeOperation='destination-out';x.fillStyle='rgba(0,0,0,.022)';x.fillRect(0,0,Fw,Fh);x.globalCompositeOperation='lighter';expoFrame(x,f)}
+function expoShow(){for(const sg of signList)sg.off=-1;g.save();g.setTransform(1,0,0,1,0,0);const X=ox*dpr,Y=oy*dpr,Wd=Dw*Sc*dpr,Hd=Dh*Sc*dpr;
+  g.globalCompositeOperation='multiply';g.fillStyle='rgba(28,26,52,.88)';g.fillRect(X,Y,Wd,Hd);g.restore();
+  g.save();g.setTransform(...FM);g.globalCompositeOperation='lighter';g.filter='blur(2px)';g.globalAlpha=.8;g.drawImage(expC,0,0);g.filter='none';g.globalAlpha=1;g.drawImage(expC,0,0);g.restore()}
+function expoReplay(now){const fr=replayFrame(now),x=expoLayer();if(!fr){x.clearRect(0,0,Fw,Fh);expI=-1;expoShow();return}const i=Math.round(fr.i);
+  if(fr.back||i<expI){if(i<expI-1)x.clearRect(0,0,Fw,Fh);expI=i}
+  for(let j=Math.max(expI+1,i-60);j<=i;j++)expoStep(x,runTape[j]||[]);expI=i;expoShow()}
+// the postcard: the last stretch of the run exposed onto one frame
+function expoAll(){const x=expoLayer();x.clearRect(0,0,Fw,Fh);for(let j=Math.max(0,runTape.length-140);j<runTape.length;j++)expoStep(x,runTape[j]||[]);expI=-1}
 function draw(){
   g.setTransform(1,0,0,1,0,0);g.fillStyle=P.frame;g.fillRect(0,0,cv.width,cv.height);
   if(!T||!F)return;
@@ -4252,11 +4271,11 @@ function draw(){
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
-  drawLife(now);drawSnowOn(ground);if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
+  drawLife(now);drawSnowOn(ground);if(replay||expoCard){}else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
   if(S.L?.rail)drawTrains();
   g.setTransform(...FM);drawTunnelLines(now);
   g.restore();
-  for(let z=1;z<=3;z++)if(flyL&&flyL[z]){g.setTransform(...FM);g.drawImage(flyL[z],0,0);drawSnowOn([...edges].filter(e=>e.f===1&&(e.z||1)===z));if(replay)drawReplay(now,z);else{const L_=fly.filter(e=>(e.z||1)===z);drawQueues(L_);drawCars(L_)}}
+  for(let z=1;z<=3;z++)if(flyL&&flyL[z]){g.setTransform(...FM);g.drawImage(flyL[z],0,0);drawSnowOn([...edges].filter(e=>e.f===1&&(e.z||1)===z));if(replay||expoCard){}else{const L_=fly.filter(e=>(e.z||1)===z);drawQueues(L_);drawCars(L_)}}
   if(drag&&drag.tool!=='erase'&&drag.w.length>1){const pv=previewBand();if(pv){g.setTransform(...FM);g.drawImage(pv,0,0)}}
   // paused mid-run the city cools and dims; the win replay looks like traffic-camera footage
   // sunset: the sky's glow lies across the map in hard bands, amber at the top edge through magenta to violet
@@ -4264,7 +4283,8 @@ function draw(){
       C=[[255,176,80],[255,140,90],[255,104,110],[255,70,130],[230,60,150],[190,60,170],[140,60,180],[100,50,170],[70,40,150]];
     g.globalCompositeOperation='screen';for(let k=0;k<n;k++){const a=.34*(1-k/n)**1.2;g.fillStyle='rgba('+C[k]+','+a.toFixed(3)+')';g.fillRect(X,Y+k*bh,Wd,bh)}
     g.globalCompositeOperation='multiply';g.fillStyle='rgba(120,70,170,.22)';g.fillRect(X,Y+n*bh,Wd,Hd-n*bh);g.globalCompositeOperation='source-over'}
-  {const want=replay?2:state==='run'&&paused?1:0;if(want!==pzK){pzK=want}pz+=((want?1:0)-pz)*.14;
+  if(replay)expoReplay(now);else if(expoCard)expoShow();
+  {const want=replay?0:state==='run'&&paused?1:0;if(want!==pzK){pzK=want}pz+=((want?1:0)-pz)*.14;
     if(pz>.01){g.setTransform(1,0,0,1,0,0);const X=ox*dpr,Y=oy*dpr,Wd=Dw*Sc*dpr,Hd=Dh*Sc*dpr,cam=pzK===2;
       g.globalCompositeOperation='saturation';g.globalAlpha=(cam?.45:.55)*pz;g.fillStyle='#808080';g.fillRect(X,Y,Wd,Hd);
       g.globalCompositeOperation='multiply';g.globalAlpha=pz;g.fillStyle=cam?'#9cb0a8':'#8a94c8';g.fillRect(X,Y,Wd,Hd);
@@ -4305,8 +4325,8 @@ function draw(){
       d.globalAlpha=1}}
   d.drawImage(topL,0,0);replayOSD(d,now);
   // now and then one sign's tube sputters: a letter drops out for a moment, then catches again
-  signList.forEach((sg,k)=>{const p2=23+k*4.7,c2=Math.floor((now+k*3.3)/p2),u2=(now+k*3.3)-c2*p2;if(sg.dim&&u2<.5&&h3(c2,k+11)<.4&&[1,0,1,0,0,1,0,1][Math.floor(u2*16)]===0){d.fillStyle=P.ink;d.fillRect(sg.x-1,sg.y-1,sg.w+1,7);tiny(d,sg.word,sg.x,sg.y,sg.dim)}});
-  signList.forEach((sg,k)=>{sg.off=-1;const per=17+k*6.3,c=Math.floor((now+k*5.1)/per),u=(now+k*5.1)-c*per;
+  if(!replay&&!expoCard)signList.forEach((sg,k)=>{const p2=23+k*4.7,c2=Math.floor((now+k*3.3)/p2),u2=(now+k*3.3)-c2*p2;if(sg.dim&&u2<.5&&h3(c2,k+11)<.4&&[1,0,1,0,0,1,0,1][Math.floor(u2*16)]===0){d.fillStyle=P.ink;d.fillRect(sg.x-1,sg.y-1,sg.w+1,7);tiny(d,sg.word,sg.x,sg.y,sg.dim)}});
+  if(!replay&&!expoCard)signList.forEach((sg,k)=>{sg.off=-1;const per=17+k*6.3,c=Math.floor((now+k*5.1)/per),u=(now+k*5.1)-c*per;
     if(u<1.1&&h3(c,k+3)<.6){const pat=[1,0,1,1,0,1,0,0,1,0,1].map(Boolean)[Math.floor(u*10)];if(!pat)return;
       const j=Math.floor(h3(c+7,k)*sg.word.length);if(sg.word[j]===' ')return;sg.off=j;d.fillStyle=P.ink;d.fillRect(sg.x+j*4-1,sg.y-1,5,7);tiny(d,sg.word[j],sg.x+j*4,sg.y,sg.dim)}});
   for(const sg of signList)if(sg.dead!=null){d.fillStyle=P.ink;d.fillRect(sg.x+sg.dead*4-1,sg.y-1,5,7);tiny(d,sg.word[sg.dead],sg.x+sg.dead*4,sg.y,sg.dim)}
@@ -4526,7 +4546,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='220';
+const BUILD='221';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
