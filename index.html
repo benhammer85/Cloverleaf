@@ -404,6 +404,11 @@ const LEVELS=[
   tar:{x:12,y:7,r:2,secs:75},
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:240,goal:110,R:3.2,
   target:{a:240,c:1.4}},
+{name:'Rooftop',mood:'sodium',deco:[],twist:'The lot is on the roof. Circle the garage to climb.',
+ towns:[[12,7,'Roof']],gates:[['S',8.5,1],['W',3,2],['E',3,2]],frame:[2,0,22,14],
+ garage:{x:12,y:7,r:1,floors:3},
+ routes:[[1,0],[0,1],[2,3],[3,2]],fly:1,tun:true,bus:.12,budget:320,goal:110,R:3.2,
+ target:{a:315,c:1.4}},
  {name:'Game Night',fin:1,mood:'neon',deco:[['roof',16.8,1.9,2.8,1.3,'HOSPITAL','pink'],['lot',4.6,10.9,2.6,1.3]],twist:'Crowds come and go at once.',
   towns:[],gates:[['W',5,1],['E',9,1],['N',8.5,2],['S',15.5,2],['N',15.5,3],['S',8.5,3],{door:'in',x:12,y:5.4,face:'N',stad:1},{door:'out',x:12,y:8.6,face:'S',stad:1}],frame:[1,0,23,14],uniq:1,lots:[[10,5.4,14,8.6,'stadium']],
   routes:[[0,6],[1,6],[2,6],[3,6],[7,0],[7,1],[7,2],[7,3],[4,5],[5,4]],emg:{every:9,from:[4,5],first:5},surge:{gates:[7],every:60,n:24,first:34},rush:{home:[0,1,2,3],work:[7],period:60,first:2},fly:1,tun:true,budget:300,goal:110,R:2.6,
@@ -767,6 +772,7 @@ function mkEdge(a,b,f,P,ow=0,demo=0,pre=0,z=0){
 function rmEdge(e,requeue=true){
   edges.delete(e);e.a.adj=e.a.adj.filter(x=>x!==e);e.b.adj=e.b.adj.filter(x=>x!==e);spent-=e.cost;dirty=1;
   if(requeue)for(const c of[...e.A,...e.B])ends[c.src].q.unshift(c);
+  if(requeue&&e.hx&&!e.hx.roof)for(const n of[e.a,e.b])for(const f of[...n.adj])if(f.hx?.roof){rmEdge(f);prune(n)}
 }
 function prune(n){if(!n.adj.length&&n.end<0&&!n.round){const i=nodes.indexOf(n);if(i>=0)nodes.splice(i,1);dirty=1}}
 function splitAt(e,k,u){
@@ -785,8 +791,8 @@ function splitAt(e,k,u){
 function nearestOnEdges(x,y,maxd,groundOnly,only){
   let best=null;
   for(const e of edges){
-    if(e.stub||(groundOnly&&e.f)||only&&!only(e))continue;const[x0,y0,x1,y1]=e.bb;if(x<x0-maxd||x>x1+maxd||y<y0-maxd||y>y1+maxd)continue;
-    const P=e.pts;
+    if(e.stub||(groundOnly&&e.f)||only&&!only(e))continue;const[x0,y0,x1,y1]=e.bb,mg=maxd+(e.f===1?1.1:0);if(x<x0-mg||x>x1+mg||y<y0-mg||y>y1+mg)continue;
+    const P=e.f===1?liftPts(e):e.pts;
     for(let k=0;k<P.length/2-1;k++){
       const ax=P[2*k],ay=P[2*k+1],dx=P[2*k+2]-ax,dy=P[2*k+3]-ay,l=dx*dx+dy*dy||1e-9;
       const u=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)),d=Math.hypot(x-ax-u*dx,y-ay-u*dy);
@@ -801,13 +807,13 @@ const r2=v=>Math.round(v*100)/100;
 function ser(){
   const ids=new Map();
   const N=nodes.filter(n=>!(n.src||n.sink)).map((n,i)=>{ids.set(n,i);return[r2(n.x),r2(n.y),n.end,r2(n.round),n.usig||0]});
-  const E=[...edges].filter(e=>!e.stub).map(e=>[ids.get(e.a),ids.get(e.b),+e.f||0,e.pts.map(r2),e.ow,e.demo,e.pre,e.z,e.ring?1:0,e.lift||0,e.grav?1:0,e.wide?1:0]);
+  const E=[...edges].filter(e=>!e.stub).map(e=>[ids.get(e.a),ids.get(e.b),+e.f||0,e.pts.map(r2),e.ow,e.demo,e.pre,e.z,e.ring?1:0,e.lift||0,e.grav?1:0,e.wide?1:0,e.hx?JSON.stringify(e.hx):0]);
   return{N,E,SW:sweepN,GO:GONE,MT:METER};
 }
 function deser(o){
   nodes=[];edges=new Set();spent=0;
   const ns=(o?.N||[]).map(([x,y,en,r,ul])=>{const n=mkNode(x,y,en,r);if(ul){n.usig=ul;if(ul===2)spent+=4}return n});
-  for(const[a,b,f,P,w,dm,pr,z,rg,lf,gv,wd]of o?.E||[])if(ns[a]&&ns[b]&&ns[a]!==ns[b]){gravNow=!!gv;wideNow=!!wd;const e=mkEdge(ns[a],ns[b],+f||0,P,w,dm||0,pr||0,z||0);gravNow=false;wideNow=false;if(rg)e.ring=1;if(lf)e.lift=lf}
+  for(const[a,b,f,P,w,dm,pr,z,rg,lf,gv,wd,hx]of o?.E||[])if(ns[a]&&ns[b]&&ns[a]!==ns[b]){gravNow=!!gv;wideNow=!!wd;const e=mkEdge(ns[a],ns[b],+f||0,P,w,dm||0,pr||0,z||0);gravNow=false;wideNow=false;if(rg)e.ring=1;if(lf)e.lift=lf;if(hx)finishHx(e,JSON.parse(hx))}
   for(const n of nodes)if(n.round)spent+=8;
   sweepN=+o?.SW||0;spent+=sweepN*SWEEPC;sweepers=[];GONE=+o?.GO||0;METER=+o?.MT||0;if(GONE)spent+=S?.L?.rmCost||0;
   dirty=1;
@@ -839,6 +845,7 @@ function buildEnds(){
   ends=[];const R=rng(77+T.id);
   S.towns.forEach((p,i)=>ends.push({kind:'town',x:p.x,y:p.y,name:p.name,icon:p.icon,w:1}));
   S.gates.forEach(gt=>ends.push({kind:'gate',x:gt.x,y:gt.y,gt,name:'',w:gt.wt||1.25}));
+  if(S.L.garage)ends.forEach(en=>{if(en.kind==='town'&&Math.hypot(en.x-S.L.garage.x,en.y-S.L.garage.y)<.2)en.roof=1});
   ends.forEach((en,i)=>initEnd(en,i,R));
   ferryBuild();washBuild();
   for(const[i,j]of S.L.routes)ends[i].out.push(j);
@@ -1271,7 +1278,7 @@ let stormC=null;
 // snow on the roads: a pale drift that thickens as it falls, with dark tire tracks pressed into it until it gets too deep; plowed road behind a plow is clear
 function drawSnowOn(list){if(!S.L?.snow)return;g.save();g.lineCap='butt';g.lineJoin='round';
   for(const e of list){const sn=e.snow||0;if(sn<.04||e.stub||e.f===2)continue;const sw=e.sw,P=[],A=[],B=[],o=RW*.22;
-    for(let d=0;d<=e.len+1e-6;d+=.15){const dd=Math.min(d,e.len);if(sw&&(sw.n===e.a?dd:e.len-dd)<sw.d)continue;const[x,y,ux,uy]=at(e,e.a,dd);P.push(...toF(x,y));A.push(...toF(x-uy*o,y+ux*o));B.push(...toF(x+uy*o,y-ux*o))}
+    for(let d=0;d<=e.len+1e-6;d+=.15){const dd=Math.min(d,e.len);if(sw&&(sw.n===e.a?dd:e.len-dd)<sw.d)continue;const[x,y,ux,uy]=atL(e,e.a,dd);P.push(...toF(x,y));A.push(...toF(x-uy*o,y+ux*o));B.push(...toF(x+uy*o,y-ux*o))}
     if(P.length<4)continue;g.strokeStyle=`rgba(214,224,242,${(.22+.62*sn).toFixed(2)})`;g.lineWidth=RW*PPU*.96;polyPath(g,P);g.stroke();
     if(sn<.85){g.strokeStyle=`rgba(34,42,64,${(.6*(1-sn/.85)).toFixed(2)})`;g.lineWidth=Math.max(1,Math.round(PPU*.06));polyPath(g,A);g.stroke();polyPath(g,B);g.stroke()}}
   g.restore()}
@@ -1609,6 +1616,7 @@ function commitRoad(raw,mode){const old=new Set(edges);commitRoadI(raw,mode);
   if(st){const c=st.steep[0];toast('Too steep. Give the tunnel more room to dig');fx.push({burst:1,x:c.x,y:c.y,col:'#ff3040',t:0})}}
 function commitRoadI(raw,mode){
   if(raw.length<2)return;
+  if(!mode&&GAR()&&tryHelix(raw))return;
   /* a road drawn right across an open tunnel mouth joins it there */
   if(!mode&&!loopOf(raw)&&raw.length>4){let hit=null;
     for(const n of nodes){if(!looseEnd(n)||n.adj[0].f!==2)continue;
@@ -1689,6 +1697,7 @@ function commitRoad0(raw,mode){
     const pts=[A,B].concat(crossings(flat,analyze(flat,0),e=>!e.f&&!e.stub).map(c=>[c.x,c.y])),hit=pts.find(q=>bad(...q));
     if(hit){toast(onRiv(...hit)?'No junctions on the bridge':'No junctions on the tracks');return}}
   if(!mode)for(let i=0;i<flat.length;i+=2)if(inTar(flat[i],flat[i+1],RW/2)){toast(tarSet!=null?'The tar set hard. Go around or under':'Lay more road to shrink the pile');return}
+  if(GAR())for(let i=0;i<flat.length;i+=2)if(inGarage(flat[i],flat[i+1],RW/2)){toast('The lot is on the roof. Circle the garage to climb');return}
   if(!mode)for(let i=0;i<flat.length;i+=2)if(inPark(flat[i],flat[i+1])){toast(S.tun?'No roads in parks. Tunnel under':'No roads in parks');return}
   /* a road you can't afford isn't built at all: half a road reaches nothing and would waste the last of the money */
   const left=budgetLeft(),cut=false;
@@ -2370,6 +2379,12 @@ function drawBoats(){const G=g,[A,B,C,Dd,E,Fq]=FM,B_=S.L.boats;
     G.setTransform(...FM);G.fillStyle='#cfe4ff';for(let k=1;k<=6;k++){const[wx0,wy0]=riverAt(r,dd-o.dir*(.35+k*.16)),wx=wx0-uy*lo,wy=wy0+ux*lo;const[qx,qy]=toF(wx,wy),sp=k*.05*PPU*(o.v+.1);G.globalAlpha=.32*(1-k/7)*Math.min(1,o.v*2+.2);G.fillRect(Math.round(qx-uy*sp),Math.round(qy+ux*sp),1,1);G.fillRect(Math.round(qx+uy*sp),Math.round(qy-ux*sp),1,1)}G.globalAlpha=1;
     const sp=sprFrom(boatPix(o.col),'boat'+o.col,1.05*PPU,dir16(ux,uy));G.setTransform(...FM);G.drawImage(sp,Math.round(fx)-sp.R,Math.round(fy)-sp.R)}}
 // the deck splits and both leaves tip up; red lamps at each end while it's shut to cars
+// a closed span sits at street level: just its edge face and a shadow on the water below it
+function drawSpanEdges(){if(typeof bridges==='undefined'||!bridges.length)return;const G=g;G.setTransform(...FM);const DN=upDN(),px=1/PPU;
+  for(const b of bridges){if(b.k>0)continue;const e=b.e,N=16;
+    const band=(w0,w1,col,al)=>{G.globalAlpha=al;G.fillStyle=col;G.beginPath();for(let i=0;i<=N;i++){const[x,y,ux,uy]=at(e,e.a,b.s0+(b.s1-b.s0)*i/N),sd=(-uy*DN[0]+ux*DN[1])>=0?1:-1,[X,Y]=toF(x-uy*sd*w0,y+ux*sd*w0);i?G.lineTo(X,Y):G.moveTo(X,Y)}
+      for(let i=N;i>=0;i--){const[x,y,ux,uy]=at(e,e.a,b.s0+(b.s1-b.s0)*i/N),sd=(-uy*DN[0]+ux*DN[1])>=0?1:-1,[X,Y]=toF(x-uy*sd*w1,y+ux*sd*w1);G.lineTo(X,Y)}G.closePath();G.fill();G.globalAlpha=1};
+    const W=(e.wide?RW*1.7:RW)/2;band(W+2*px,W+.28,'#02010a',.45);band(W,W+2*px,'#1a1528',1)}}
 function drawBridges(now){const G=g;G.setTransform(...FM);
   for(const b of bridges){const e=b.e;
     if(b.k>0){const quad=(s0,s1,w,col)=>{G.fillStyle=col;G.beginPath();const N=8;for(let i=0;i<=N;i++){const[x,y,ux,uy]=at(e,e.a,s0+(s1-s0)*i/N),[fx,fy]=toF(x-uy*w,y+ux*w);i?G.lineTo(fx,fy):G.moveTo(fx,fy)}for(let i=N;i>=0;i--){const[x,y,ux,uy]=at(e,e.a,s0+(s1-s0)*i/N),[fx,fy]=toF(x+uy*w,y-ux*w);G.lineTo(fx,fy)}G.closePath();G.fill()};
@@ -2647,7 +2662,7 @@ function climbAll(){for(const e of edges){e.sv=1;e.steep=null;if(e.pre||e.stub)c
 // freeway flyovers are built for speed: wide, banked and with nothing to stop for
 const FLYV=()=>T.L?.stack?1.35:1.2;
 const rampL=e=>T.L?.stack?CLIMB*(e.z||1):CLIMB_G;
-function grade(e,from,pos){const to=other(e,from),R=e.f===2?DIG:CLIMB_G;
+function grade(e,from,pos){if(e.hx)return e.hx.roof?1:e.hx.g>HX_BUSG?.1:1-e.hx.g*2.5;const to=other(e,from),R=e.f===2?DIG:CLIMB_G;
   if(e.f===1)return pos<R&&!onLevel(from,e)?.45+.2*pos/R:1;
   if(e.f===2)return pos>e.len-R&&!onLevel(to,e)?.45:.7;return 1}
 // a left turn at a plain crossing cuts across the oncoming lane, so it waits for a gap
@@ -2707,7 +2722,7 @@ function wreckStep(){const W_=S.L.wreck;if(!W_||state!=='run')return;
     // a junction drawn onto the wrecked road splits it: the wreck stays on whichever piece it sits on
     if(!edges.has(wreck.e)){const h=nearestOnEdges(wreck.x,wreck.y,.4,false);if(h){wreck.e=h.e;h.e.wrk=1;dirty=1}}
     if(t>=wreck.t0+W_.len){wreck.e.wrk=0;wreck.done=1;dirty=1}}}
-function drawWreck(now){if(!wreck||wreck.done)return;const G=g;G.setTransform(...FM);const[fx,fy]=toF(wreck.x,wreck.y),X=Math.round(fx),Y=Math.round(fy);
+function drawWreck(now){if(!wreck||wreck.done)return;const G=g;G.setTransform(...FM);const[fx,fy]=toF(...(wreck.e?liftXY(wreck.e,wreck.x,wreck.y):[wreck.x,wreck.y])),X=Math.round(fx),Y=Math.round(fy);
   // the truck on its side across the lanes, flares either side, an amber light turning
   const sp=vehSpr('truck','#cfc8b8',false,dir16(-wreck.uy,wreck.ux));G.drawImage(sp,X-sp.R,Y-sp.R);
   const fl=(now*7|0)%2,s_=Math.max(1,Math.round(PPU/14));
@@ -2718,7 +2733,7 @@ let leavers=[];
 function leaveStep(dt){for(const l of leavers){l.x+=l.ux*l.v*dt;l.y+=l.uy*l.v*dt;l.d+=l.v*dt}leavers=leavers.filter(l=>l.d<7)}
 function drawLeavers(){const G=g;G.setTransform(...FM);for(const l of leavers){const[fx,fy]=toF(l.x,l.y),sp=l.c.spr;G.drawImage(sp,Math.round(fx)-sp.R,Math.round(fy)-sp.R)}}
 let runTape=[],tapeT=0,tapeI=.25,replay=null,slowFail=null;
-function snapTape(){const f=[];for(const e of edges){if(e.f===2||e.stub)continue;for(const[ln,from,sd]of lanesOf(e))for(const c of ln){const[px,py,ux,uy]=pose(c,e,from,sd*sdW(e,c));
+function snapTape(){const f=[];for(const e of edges){if(e.f===2||e.stub)continue;for(const[ln,from,sd]of lanesOf(e))for(const c of ln){const[px0,py0,ux,uy]=pose(c,e,from,sd*sdW(e,c)),[px,py]=liftXY(e,px0,py0);
     f.push([px,py,ux,uy,ends[c.dest]?.col||'#888',c.emg?3:c.moto?4:c.bus?2:c.tall?5:c.truck?1:0,e.f===1?(e.z||1):0])}}
   for(const{c,x,y,ux,uy}of leavers)f.push([x,y,ux,uy,ends[c.dest]?.col||'#888',c.emg?3:c.moto?4:c.bus?2:c.tall?5:c.truck?1:0,0]);
   runTape.push(f);if(runTape.length>480){runTape=runTape.filter((_,i)=>i%2===0);tapeI*=2}}
@@ -3126,6 +3141,77 @@ const BY2=[.38,.62,.56,.44];// light falls off in clean bands, with only a thin 
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const h3=(a,b)=>{let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
 const hsh=(a,b)=>{let h=a*374761393+b*668265263;h=(h^(h>>13))*1274126177;return((h^(h>>16))>>>0)/4294967296};
+// decks stand up off the map: a point at height lifts straight up the screen, its shadow stays where it is
+const LIFTW=z=>.3*(z+.4),upDN=()=>rot?[1,0]:[0,1];
+const rampKg=(e,d)=>{const lift=nd=>nd.adj.some(f=>f!==e&&f.f===1)?1:0,ka=lift(e.a),kb=lift(e.b),R_=rampL(e);return Math.min(1,Math.max(ka,d/R_),Math.max(kb,(e.len-d)/R_))};
+const dAlong=(e,x,y)=>{const P_=e.pts;let best=1e9,bd=0,acc=0;for(let i=0;i<P_.length/2-1;i++){const ax=P_[2*i],ay=P_[2*i+1],bx=P_[2*i+2],by=P_[2*i+3],l=Math.hypot(bx-ax,by-ay)||1e-6;const u=Math.max(0,Math.min(1,((x-ax)*(bx-ax)+(y-ay)*(by-ay))/(l*l)));const d=Math.hypot(ax+(bx-ax)*u-x,ay+(by-ay)*u-y);if(d<best){best=d;bd=acc+u*l}acc+=l}return bd};
+const liftPts=e=>{if(e.hx)return e.pts;const P_=e.pts,o=[],DN=upDN(),z=e.z||1;let acc=0;for(let i=0;i<P_.length/2;i++){if(i)acc+=Math.hypot(P_[2*i]-P_[2*i-2],P_[2*i+1]-P_[2*i-1]);const k=rampKg(e,Math.min(acc,e.len))*LIFTW(z);o.push(P_[2*i]-DN[0]*k,P_[2*i+1]-DN[1]*k)}return o};
+const deckUp=(e,d)=>e.f===1?rampKg(e,d)*LIFTW(e.z||1):0;
+const liftXY=(e,x,y)=>{if(e.f!==1)return[x,y];const k=deckUp(e,dAlong(e,x,y)),DN=upDN();return[x-DN[0]*k,y-DN[1]*k]};
+const atL=(e,n,d)=>{const r=at(e,n,d);if(e.f!==1)return r;const k=deckUp(e,n===e.a?d:e.len-d),DN=upDN();r[0]-=DN[0]*k;r[1]-=DN[1]*k;return r};
+// a garage: a road drawn circling it climbs one floor a lap, up to the lot on the roof
+const GAR=()=>S?.L?.garage,GFH=1.2,HX_RMIN=1.85,HX_RMAX=3.1,HX_BUSG=.1;
+const inGarage=(x,y,m=0)=>{const G_=GAR();return!!G_&&Math.abs(x-G_.x)<G_.r+m&&Math.abs(y-G_.y)<G_.r+m};
+function finishHx(e,hx){e.hx=hx;spent-=e.cost;e.cost=hx.roof?3:e.len*1.6*1.3;spent+=e.cost;if(!hx.roof)e.hx.g=(GAR()?.floors||3)*GFH/e.len;e.arrows=[];dirty=1}
+function tryHelix(raw){const G_=GAR();if(!G_)return false;const D=p=>Math.hypot(p[0]-G_.x,p[1]-G_.y),Z=HX_RMAX;
+  const st=D(raw[0])<Z,en=D(raw[raw.length-1])<Z;if(st===en)return false;
+  // up: the road comes in from the street and circles to the roof. Down: it starts at the garage, circles, and heads out
+  const down=st,i=down?raw.findIndex(p=>D(p)>=Z)-1:raw.findIndex(p=>D(p)<Z);if(i<0)return false;
+  const ring=down?raw.slice(0,i+1):raw.slice(i);
+  let sw=0,sd=0;for(let j=0;j<ring.length;j++){sd+=D(ring[j]);if(j){let a=Math.atan2(ring[j][1]-G_.y,ring[j][0]-G_.x)-Math.atan2(ring[j-1][1]-G_.y,ring[j-1][0]-G_.x);a=(a+3*Math.PI)%(2*Math.PI)-Math.PI;sw+=a}}
+  const laps=Math.abs(sw)/(2*Math.PI);if(laps<.6)return false;
+  const F=G_.floors,L=Math.round(laps);if(L<F){const m=F-L;toast(`Keep circling: ${m} more floor${m>1?'s':''} to the roof`);return true}
+  const Rr=Math.max(HX_RMIN,Math.min(Z-.1,sd/ring.length));
+  if([...edges].some(e=>e.hx&&!e.hx.roof&&Math.abs(e.hx.R-Rr)<RW+.1)){toast('Too close to the other ramp. Circle wider or tighter');return true}
+  const pe=down?raw[i]:raw[i],a0=Math.atan2(pe[1]-G_.y,pe[0]-G_.x),E=[G_.x+Rr*Math.cos(a0),G_.y+Rr*Math.sin(a0)],sg=Math.sign(sw)*(down?-1:1);
+  const roofI=ends.findIndex(x=>x.roof),rn=ends[roofI]?.n;if(!rn)return true;
+  {const need=(2*Math.PI*Rr*F-.7*Rr)*1.6*1.3+3;if(need>budgetLeft()){toast(`Need ${money(need)}, have ${money(budgetLeft())}`);outFlash();return true}}
+  // the ground part: street to the foot of the ramp, or foot to the street
+  const gp=down?[E].concat(raw.slice(i+1)):raw.slice(0,i).concat([E]);if(plen(gp)>.8)commitRoadI(gp,0);
+  const foot=nodes.find(n=>Math.hypot(n.x-E[0],n.y-E[1])<.45)||mkNode(...E);
+  // the coil, from the foot up: sg turns the way the player circled on the way up
+  const sweep=F*2*Math.PI-.7,N=Math.ceil(sweep/.1),P=[];for(let k=0;k<=N;k++){const a=a0+sg*sweep*k/N;P.push(G_.x+Rr*Math.cos(a),G_.y+Rr*Math.sin(a))}
+  const top=mkNode(P[P.length-2],P[P.length-1]),LK=[top.x,top.y,(top.x+rn.x)/2,(top.y+rn.y)/2,rn.x,rn.y];
+  if(!down){const h=mkEdge(foot,top,1,P,1,0,0,4);finishHx(h,{R:Rr});finishHx(mkEdge(top,rn,1,LK,1,0,0,4),{roof:1})}
+  else{const Q=[];for(let k=P.length/2-1;k>=0;k--)Q.push(P[2*k],P[2*k+1]);const h=mkEdge(top,foot,1,Q,1,0,0,4);finishHx(h,{R:Rr,down:1});
+    const LQ=[rn.x,rn.y,(top.x+rn.x)/2,(top.y+rn.y)/2,top.x,top.y];finishHx(mkEdge(rn,top,1,LQ,1,0,0,4),{roof:1})}
+  const h=[...edges].find(e=>e.hx&&e.hx.R===Rr);if(h&&h.hx.g>HX_BUSG&&S.L.bus)toast('Too steep for buses. Circle wider','#ffb000');
+  return true}
+let hxSide=null;
+const hxSideOf=(e,x,y)=>{if(e.hx.roof)return'front';const G_=GAR(),DN=upDN(),dx=x-G_.x,dy=y-G_.y;return dx*DN[0]+dy*DN[1]<0&&Math.abs(dx*DN[1]-dy*DN[0])<G_.r+RW*.7?'back':'front'};
+const hxH=(e,d)=>{const H=(GAR()?.floors||3)*GFH;const u=Math.max(0,Math.min(1,d/e.len));return e.hx.roof?H:H*(e.hx.down?1-u:u)};
+const hxLift=(e,c,from,x,y)=>{const h=hxH(e,from===e.a?c.pos:e.len-c.pos),DN=upDN();return[x-DN[0]*h,y-DN[1]*h]};
+// the garage stands up the screen. It and its ramps are drawn a pixel at a time with a depth for each, so whatever is
+// nearer the camera (further toward the bottom of the screen, or higher up) wins: laps, wall and roof overlap as they should
+let garC=null,garK='',garZ=null;
+const u32=h=>{const n=parseInt(h.slice(1),16);return((255<<24)|((n&255)<<16)|(n&0xff00)|(n>>16))>>>0};
+function garBuild(){const G_=GAR(),DN=upDN(),RT=[DN[1],-DN[0]],H=G_.floors*GFH,r=G_.r,cx=G_.x,cy=G_.y,W=Fw,Hh=Fh,N=W*Hh;
+  const img=new ImageData(W,Hh),fb=new Uint32Array(img.data.buffer),zb=new Float32Array(N).fill(-1e9),st=.45/PPU;
+  const put=(x,y,h,dep,col)=>{const X=Math.floor((x-DN[0]*h-T.x0)*PPU),Y=Math.floor((y-DN[1]*h-T.y0)*PPU);if(X<0||Y<0||X>=W||Y>=Hh)return;const i=Y*W+X;if(dep>=zb[i]){zb[i]=dep;fb[i]=col}};
+  const D=(x,y)=>(x-cx)*DN[0]+(y-cy)*DN[1],C=(a,b)=>[cx+RT[0]*a+DN[0]*b,cy+RT[1]*a+DN[1]*b];
+  const K={wall:u32('#0d0b13'),slab:u32('#4a4560'),lamp:u32('#b8873a'),col:u32('#2b2738'),roof:u32('#46415a'),par:u32('#7a7394'),stall:u32('#8f8878'),
+    face:u32('#1d1830'),lit:u32('#a49cc4'),dk:u32('#2e2948'),deck:u32('#5e5878'),deck2:u32('#6a6486'),dash:u32('#b8b0d4'),sh:u32('#05030c')};
+  // the coils' shadow on the street
+  for(const e of edges){if(!e.hx||e.hx.roof)continue;for(let d=0;d<=e.len;d+=st)for(let o=-RW/2;o<=RW/2;o+=st){const[x,y,ux,uy]=at(e,e.a,d);put(x-uy*o+.25,y+ux*o+.3,0,-1e8,K.sh)}}
+  // the front wall: open floors, each with a slab, lit strips and columns
+  for(let a=-r;a<=r;a+=st)for(let h=0;h<=H;h+=st){const[x,y]=C(a,r),f=h%GFH,hi=GFH-f;
+    const c=f<.14?K.slab:Math.abs(((a+r)%(r/2)))<.05?K.col:hi<.17&&hi>.12&&((a+r)%.42)<.18?K.lamp:K.wall;put(x,y,h,D(x,y)+h,c)}
+  // the roof lot
+  for(let a=-r;a<=r;a+=st)for(let b=-r;b<=r;b+=st){const[x,y]=C(a,b),edge=Math.abs(a)>r-.06||Math.abs(b)>r-.06,ln=((a+r+.1)%.38)<.04&&(b<-r+.45||b>r-.45);put(x,y,H,D(x,y)+H,edge?K.par:ln?K.stall:K.roof)}
+  // the coils and the roof links: a slab with a lit edge, a dark edge and a face below
+  for(const e of edges){if(!e.hx)continue;const ro=e.hx.roof;
+    for(let d=0;d<=e.len;d+=st){const[x,y,ux,uy]=at(e,e.a,d),h=hxH(e,d)+(ro?.02:0),dash=(d%1)<.5;
+      for(let o=-RW/2;o<=RW/2;o+=st){const px=x-uy*o,py=y+ux*o,dep=D(px,py)+h,ed=RW/2-Math.abs(o);
+        // the edge that faces the camera is lit, the far edge dark
+        const near=(-uy*Math.sign(o||1))*DN[0]+(ux*Math.sign(o||1))*DN[1]>0;
+        put(px,py,h,dep,ed<st*1.6?(near?K.dk:K.lit):(!ro&&Math.abs(o)<st*.7&&dash)?K.dash:h>H*.66?K.deck2:K.deck);
+        if(!ro&&ed<st*1.6&&near)for(let t=st;t<.2;t+=st)put(px,py,h-t,dep-t*.3,K.face)}}}
+  garC=mkC(W,Hh);garC.getContext('2d').putImageData(img,0,0);garZ=zb}
+function drawGarage(now){const G_=GAR();if(!G_)return;const G=g;const DN=upDN(),H=G_.floors*GFH,HX=[...edges].filter(e=>e.hx);
+  const k=HX.map(e=>e.len.toFixed(2)+e.a.x.toFixed(2)).join('|')+'|'+Fw+'x'+Fh+'|'+PPU+'|'+T.id;if(k!==garK||!garC){garK=k;garBuild()}
+  G.setTransform(...FM);G.drawImage(garC,0,0);
+  {const roof=ends.find(en=>en.roof);if(roof){const[X,Y]=toF(G_.x-DN[0]*H,G_.y-DN[1]*H),pr=(.28+.04*Math.sin(now*3))*PPU;G.strokeStyle=roof.col;G.lineWidth=Math.max(1,PPU*.07);G.beginPath();G.arc(X,Y,pr,0,7);G.stroke()}}
+  hxSide='z';drawCars(HX);hxSide=null;G.setTransform(...FM)}
 let foam=[],LOGL=null,refl=[],terrainC=null,treesDirty=1,flyL=null,flyS=null,topL=null,waves=[],blockVis=[],dawn=0,rain=[];
 let MAT=null,LVL=null,SL=null,ST=null,SS=null,DL=null,DT=null,DS=null,IMG=null,OUT=null,touched=[];
 let TINTS=[null];const tintIx=new Map();
@@ -3569,24 +3655,24 @@ function buildLayers(){
   flyL=[];flyS=[];
   for(let z=1;z<=3;z++){
     const fly=[...edges].filter(e=>e.f===1&&(e.z||1)===z);if(!fly.length)continue;
-    const fi=new ImageData(W,H),fb=new Uint32Array(fi.data.buffer),pt=(m,c)=>{for(let i=0;i<N;i++)if(m[i])fb[i]=c},so=.3*z;
+    const fi=new ImageData(W,H),fb=new Uint32Array(fi.data.buffer),pt=(m,c)=>{for(let i=0;i<N;i++)if(m[i])fb[i]=c},so=.3*z;for(const e of fly)e.lp=liftPts(e);
     // the shadow grows as the ramp climbs away from the ground
     const rampK=(e,d)=>{const lift=nd=>nd.adj.some(f=>f!==e&&f.f===1)?1:0,ka=lift(e.a),kb=lift(e.b),R_=rampL(e);return Math.min(1,Math.max(ka,d/R_),Math.max(kb,(e.len-d)/R_))};
     pt(M(c=>{c.lineWidth=rw+2*px;for(const e of fly){const P_=e.pts;let acc=0;for(let i=0;i<P_.length/2-1;i++){const l=Math.hypot(P_[2*i+2]-P_[2*i],P_[2*i+3]-P_[2*i+1]),k0=rampK(e,acc)*so,k1=rampK(e,acc+l)*so;acc+=l;c.beginPath();c.moveTo(P_[2*i]+k0,P_[2*i+1]+k0);c.lineTo(P_[2*i+2]+k1,P_[2*i+3]+k1);c.stroke()}}}),((120+z*15)<<24|0x0a0405)>>>0);
     // single round columns, seen a little from the south: each hangs straight down the screen from the deck's middle,
     // longer for each level up, lit on its left. Screen directions in the city frame, which may be turned on a phone
     const DN=rot?[1,0]:[0,1],RT=rot?[0,-1]:[1,0],Hz=(.28+.3*z)*PPU,ft=Math.max(2,Math.round(PPU*.07));
-    {const pil=[];for(const e of fly)for(let d=.9;d<e.len-.7;d+=1.6){const k=rampK(e,d);if(k<.4)continue;const a=atPts(e.pts,d,1),nd=Math.abs(-a[3]*DN[0]+a[2]*DN[1]);if(nd>.3)pil.push([a[0],a[1],(rw/2+px)/nd*PPU+ft,k])}
+    {const pil=[];for(const e of fly)for(let d=.9;d<e.len-.7;d+=1.6){const k=rampK(e,d);if(k<.4)continue;const a=atPts(e.lp,d,1),nd=Math.abs(-a[3]*DN[0]+a[2]*DN[1]);if(nd>.3)pil.push([a[0],a[1],(rw/2+px)/nd*PPU+ft,k])}
       const cwd=Math.max(2,Math.round(PPU*.11)),CL=hexI('#a49cc4'),CM=hexI('#6e6690'),CD=hexI('#3e3860'),CF=hexI('#1c1830');
-      for(const[x,y,t0,k]of pil){const[fx,fy]=toF(x,y),L=Math.round(t0+Hz*k);for(let t=Math.round(t0)-1;t<=L+1;t++)for(let u=0;u<cwd;u++){const o=u-(cwd>>1),xx=Math.round(fx+DN[0]*t+RT[0]*o),yy=Math.round(fy+DN[1]*t+RT[1]*o);if(xx<0||yy<0||xx>=W||yy>=H)continue;
+      for(const[x,y,t0,k]of pil){const[fx,fy]=toF(x,y),L=Math.round(t0+LIFTW(z)*PPU*k);for(let t=Math.round(t0)-1;t<=L+1;t++)for(let u=0;u<cwd;u++){const o=u-(cwd>>1),xx=Math.round(fx+DN[0]*t+RT[0]*o),yy=Math.round(fy+DN[1]*t+RT[1]*o);if(xx<0||yy<0||xx>=W||yy>=H)continue;
         fb[yy*W+xx]=t>L?CF:u===0?CL:u===cwd-1?CD:CM}}}
     /* shadow and columns sit on the ground, under ground traffic */
     flyS[z]=mkC(W,H);flyS[z].getContext('2d').putImageData(fi,0,0);fb.fill(0);
-    const cap=(c,e)=>{const flat_=nd=>!nd.adj.some(f=>f!==e&&f.f===1);c.lineCap=flat_(e.a)&&flat_(e.b)?'butt':'round';polyPath(c,e.pts);c.stroke()};
+    const cap=(c,e)=>{const flat_=nd=>!nd.adj.some(f=>f!==e&&f.f===1);c.lineCap=flat_(e.a)&&flat_(e.b)?'butt':'round';polyPath(c,e.lp);c.stroke()};
     // the deck: pale concrete, lighter for each level up; a lit parapet on the top and left, a dark drop on the bottom and right,
     // a thin gutter inside the parapet, expansion joints across the slab and a dashed line down two-way decks
     {const Om=M(c=>{c.lineWidth=rw+4*px;for(const e of fly)cap(c,e)}),Dm=M(c=>{c.lineWidth=rw+2*px;for(const e of fly)cap(c,e)}),
-        Jm=M(c=>{c.lineCap='butt';c.lineWidth=px;for(const e of fly)for(let d=.9;d<e.len;d+=1.8){const[x,y,ux,uy]=atPts(e.pts,d,1),h=rw/2-1.5*px;c.beginPath();c.moveTo(x-uy*h,y+ux*h);c.lineTo(x+uy*h,y-ux*h);c.stroke()}}),
+        Jm=M(c=>{c.lineCap='butt';c.lineWidth=px;for(const e of fly)for(let d=.9;d<e.len;d+=1.8){const[x,y,ux,uy]=atPts(e.lp,d,1),h=rw/2-1.5*px;c.beginPath();c.moveTo(x-uy*h,y+ux*h);c.lineTo(x+uy*h,y-ux*h);c.stroke()}}),
         base=['','#5e5878','#6a6486','#767094'][z],C0=hexI(base),CJ=hexI(shade(base,-.06)),CG=hexI(shade(base,-.1)),PL=hexI('#d6d0ea'),PD=hexI('#2e2948'),INK=hexI(P.ink);
       // the deck's south face: a band of darker concrete under its lower edge, so it reads as a slab in the air
       const sd=DN[0]+DN[1]*W,CF2=hexI(shade(base,-.42)),CF3=hexI(shade(base,-.6));
@@ -3596,7 +3682,7 @@ function buildLayers(){
         const lit=!Dm[i+up]||!Dm[i+lf],dk=!Dm[i-up]||!Dm[i-lf];
         fb[i]=lit&&dk?CG:lit?PL:dk?PD:(!Dm[i+2*up]||!Dm[i+2*lf]||!Dm[i-2*up]||!Dm[i-2*lf])?CG:Jm[i]?CJ:C0}
       const per=Math.max(8,Math.round(PPU*.55)),DC=hexI('#b8b0d4');
-      for(const e of fly){if(e.ow)continue;let acc=0;for(let i=0;i<e.pts.length/2-1;i++){const[ax,ay]=toF(e.pts[2*i],e.pts[2*i+1]),[bx,by]=toF(e.pts[2*i+2],e.pts[2*i+3]),l=Math.hypot(bx-ax,by-ay);for(let q=0;q<l;q+=.5){acc+=.5;if(acc%per<per/2){const x=Math.round(ax+(bx-ax)*q/l),y=Math.round(ay+(by-ay)*q/l);if(x>=0&&y>=0&&x<W&&y<H&&Dm[y*W+x])fb[y*W+x]=DC}}}}}
+      for(const e of fly){if(e.ow)continue;let acc=0;for(let i=0;i<e.lp.length/2-1;i++){const[ax,ay]=toF(e.lp[2*i],e.lp[2*i+1]),[bx,by]=toF(e.lp[2*i+2],e.lp[2*i+3]),l=Math.hypot(bx-ax,by-ay);for(let q=0;q<l;q+=.5){acc+=.5;if(acc%per<per/2){const x=Math.round(ax+(bx-ax)*q/l),y=Math.round(ay+(by-ay)*q/l);if(x>=0&&y>=0&&x<W&&y<H&&Dm[y*W+x])fb[y*W+x]=DC}}}}}
     flyL[z]=mkC(W,H);flyL[z].getContext('2d').putImageData(fi,0,0);
   }
   // upright overlay: towns, highway signs, neon words
@@ -3750,7 +3836,7 @@ function icon(c,kind,x,y,s,col){
   const pal={c:col,C:shade(col,.35),l:'#cfc8f0',w:'#ffd27a',b:'#2a2550',B:'#3a3468',D:'#1a1634',d:'#0c0a18',g:'#1d6b45',G:'#24804f',y:'#ffc457',Y:'#8a6a1c'};
   for(let j=0;j<15;j++)for(let i=0;i<15;i++){const ch=g[j][i];if(ch==='.')continue;c.fillStyle=pal[ch];c.fillRect(x+o+i*k,y+o+j*k,k,k)}
 }
-function drawTown(c,en){
+function drawTown(c,en){if(en.roof)return;
   // a pier: a plank deck on its piles, a lamp in the destination's colour at each corner, and the pier's name in neon,
   // drawn like the rest of the town rather than as a badge
   const[fx_,fy_]=toO(en.x,en.y),fx=Math.round(fx_),fy=Math.round(fy_),B=Math.max(13,Math.round(1.05*OPU))|1,h=B>>1,x=fx-h,y=fy-h;
@@ -4031,7 +4117,7 @@ function compose(){
 // where traffic waits, the road under it glows red, so you can see where the time goes
 function drawQueues(list){const G=g,[A,B,C,Dd,E,Fq]=FM,w=RW*.62*PPU;G.save();G.globalCompositeOperation="lighter";
   for(const e of list)for(const[ln,from,sd]of lanesOf(e))for(const c of ln){if(!(c.stop>.35)||c.van)continue;
-    const[px,py,ux,uy]=pose(c,e,from,sd*sdW(e,c)*(1+.75*(c.po||0))),[fx,fy]=toF(px,py),L=((c.truck?.98:c.bus?1.12:.56)+(c.gap||GAP))*PPU;
+    const[px,py,ux,uy]=pose(c,e,from,sd*sdW(e,c)*(1+.75*(c.po||0))),[fx,fy]=toF(...liftXY(e,px,py)),L=((c.truck?.98:c.bus?1.12:.56)+(c.gap||GAP))*PPU;
     G.setTransform(A*ux+C*uy,B*ux+Dd*uy,-A*uy+C*ux,-B*uy+Dd*ux,A*fx+C*fy+E,B*fx+Dd*fy+Fq);
     G.fillStyle=`rgba(255,40,60,${(.32+.33*Math.min(1,(c.wt||0)/3))*Math.min(1,c.stop)})`;G.fillRect(-L/2,-w/2,L,w)}
   G.restore()}
@@ -4040,7 +4126,7 @@ function drawCars(list){
   for(const e of list)for(const[ln,from,sd]of lanesOf(e))for(const c of ln){
     let[px,py,ux,uy]=pose(c,e,from,sd*sdW(e,c)*(1+.75*(c.po||0)));c.wx=px;c.wy=py;
         const lo=(c.lat||0)*(.4+(c.stop||0));
-    const[fx,fy]=toF(px-uy*lo,py+ux*lo);
+    if(e.hx&&hxSide==='z'&&garZ){const DN0=upDN(),G_=GAR(),h=hxH(e,from===e.a?c.pos:e.len-c.pos),X=Math.floor((px-DN0[0]*h-T.x0)*PPU),Y=Math.floor((py-DN0[1]*h-T.y0)*PPU),dep=(px-G_.x)*DN0[0]+(py-G_.y)*DN0[1]+h;if(X>=0&&Y>=0&&X<Fw&&Y<Fh&&garZ[Y*Fw+X]>dep+.35)continue}const[fx,fy]=toF(...(e.hx?hxLift(e,c,from,px-uy*lo,py+ux*lo):liftXY(e,px-uy*lo,py+ux*lo)));
     if(window.__rec)__rec(c,px-uy*lo,py+ux*lo,ux,uy,e);
     if(c.spin>0){const k=Math.min(1,(SPINT-c.spin)/.5),ag=c.spd*(1.35*k+.06*Math.sin(k*9)),ca=Math.cos(ag),sa=Math.sin(ag);[ux,uy]=[ux*ca-uy*sa,ux*sa+uy*ca]}
     else if(c.crash){const ag=c.id%2?.3:-.3,ca=Math.cos(ag),sa=Math.sin(ag);[ux,uy]=[ux*ca-uy*sa,ux*sa+uy*ca]}
@@ -4239,10 +4325,10 @@ function drawDemo(d,now){
 // a loaded span: the deck's shadow deepens and sinks toward mid-span; a crack is a jagged line across it; a fallen span is a gap
 function drawStress(d,now){for(const e of edges){if(!e.sx)continue;for(const r of e.sx){const k=Math.max(0,Math.min(1,(r.ld-.65)/.45));
     if(k>0&&!r.down){const sag=(1+2*k)*(1+.15*Math.sin(now*9))*K/2;d.fillStyle='#000';
-      for(let u=.2;u<=.8;u+=.03){const dd=r.a+(r.b-r.a)*u,w=Math.sin(Math.PI*u),[x,y,ux,uy]=at(e,e.a,dd),sd=(-uy+ux)>=0?1:-1,h=(e.wide?RW*1.7:RW)/2;d.globalAlpha=.5*k*w;
+      for(let u=.2;u<=.8;u+=.03){const dd=r.a+(r.b-r.a)*u,w=Math.sin(Math.PI*u),[x,y,ux,uy]=atL(e,e.a,dd),sd=(-uy+ux)>=0?1:-1,h=(e.wide?RW*1.7:RW)/2;d.globalAlpha=.5*k*w;
         for(let o=0;o<=sag*w;o+=1){const[px,py]=toO(x-uy*sd*h,y+ux*sd*h);d.fillRect(Math.round(px-uy*sd*o),Math.round(py+ux*sd*o),2,1)}}
       d.globalAlpha=1}
-    if(r.crack||r.down){const m=(r.a+r.b)/2,[x,y,ux,uy]=at(e,e.a,m),[px,py]=toO(x,y),h=(e.wide?RW*1.7:RW)/2*OPU;
+    if(r.crack||r.down){const m=(r.a+r.b)/2,[x,y,ux,uy]=atL(e,e.a,m),[px,py]=toO(x,y),h=(e.wide?RW*1.7:RW)/2*OPU;
       if(r.down){d.fillStyle='#0a0710';for(let s_=-h;s_<=h;s_+=1)for(let t_=-OPU*.4;t_<=OPU*.4;t_+=1)d.fillRect(Math.round(px-uy*s_+ux*t_),Math.round(py+ux*s_+uy*t_),1,1)}
       else{for(let s_=-h;s_<=h;s_+=1){const j=((s_*7.3|0)%3)-1,X_=Math.round(px-uy*s_+ux*j),Y_=Math.round(py+ux*s_+uy*j);d.fillStyle='#0a0710';d.fillRect(X_,Y_,2,2);d.fillStyle='#e8e2d0';d.globalAlpha=.7;d.fillRect(X_+Math.round(ux*2),Y_+Math.round(uy*2),1,1);d.globalAlpha=1}}}}}}
 // a point a given distance along a stroke
@@ -4370,12 +4456,13 @@ function draw(){
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
-  drawLife(now);drawSnowOn(ground);drawTar(now);if(expoCard){}else if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);drawLeavers();if(!wreck?.e?.f)drawWreck(now);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
+  drawSpanEdges();drawLife(now);drawSnowOn(ground);drawTar(now);if(expoCard){}else if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);drawLeavers();if(!wreck?.e?.f)drawWreck(now);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
   if(S.L?.rail)drawTrains();
   g.setTransform(...FM);drawTunnelLines(now);
   g.restore();
   for(let z=1;z<=3;z++)if(flyL&&flyL[z]){g.setTransform(...FM);g.drawImage(flyL[z],0,0);drawSnowOn([...edges].filter(e=>e.f===1&&(e.z||1)===z));if(expoCard){}else if(replay)drawReplay(now,z);else{const L_=fly.filter(e=>(e.z||1)===z);drawQueues(L_);drawCars(L_)}}
   if(wreck?.e?.f===1&&!replay&&!expoCard)drawWreck(now);
+  if(GAR())drawGarage(now);
   if(drag&&drag.tool!=='erase'&&drag.w.length>1){const pv=previewBand();if(pv){g.setTransform(...FM);g.drawImage(pv,0,0)}}
   // paused mid-run the city cools and dims; the win replay looks like traffic-camera footage
   // sunset: the sky's glow lies across the map in hard bands, amber at the top edge through magenta to violet
@@ -4433,7 +4520,7 @@ function draw(){
       const j=Math.floor(h3(c+7,k)*sg.word.length);if(sg.word[j]===' ')return;sg.off=j;d.fillStyle=P.ink;d.fillRect(sg.x+j*4-1,sg.y-1,5,7);tiny(d,sg.word[j],sg.x+j*4,sg.y,sg.dim)}});
   for(const sg of signList)if(sg.dead!=null){d.fillStyle=P.ink;d.fillRect(sg.x+sg.dead*4-1,sg.y-1,5,7);tiny(d,sg.word[sg.dead],sg.x+sg.dead*4,sg.y,sg.dim)}
   guides(d,now);
-  for(const en of ends){
+  for(const en of ends){if(!en.box)continue;
     const[x,y,w,bh]=en.box,qy=en.qy;
     const qn=Math.min(en.q.length,8);
     for(let i=0;i<qn;i++){d.fillStyle=P.ink;d.fillRect(x+i*4-1,qy-1,5,4);d.fillStyle=ends[en.q[i].dest].col;d.fillRect(x+i*4,qy,3,2)}
@@ -4650,7 +4737,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='227';
+const BUILD='228';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
