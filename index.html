@@ -358,7 +358,7 @@ const LEVELS=[
   target:{a:60,c:1.875}},
  {name:'Four Corners',mood:'night',deco:[['roof',4.6,2,2,1.3,'TAXI','amber'],['lot',16.6,10.6,2.6,1.3],['tower',18.9,2.7]],twist:'One pair is three times busier.',
   towns:[],gates:[['W',4.5,1,3],['E',9.5,2,3],['N',14.5,3],['S',9.5,4]],frame:[6,.5,18,13.5],uniq:1,
-  routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2],[0,1],[1,0],[0,1],[1,0]],fly:1,tun:false,budget:290,goal:80,R:1.6,
+  routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2],[0,1],[1,0],[0,1],[1,0]],mesh:1,fly:1,tun:false,budget:290,goal:80,R:1.6,
   target:{a:95,c:1.8}},
  {name:'Main Drag',mood:'sodium',deco:[['roof',10.6,1.9,2.8,1.2,'FACTORY','amber'],['lot',4.6,10.9,2.6,1.3],['tower',18.9,11.4]],twist:'Side streets turn right only.',
   towns:[],gates:[['W',7,1,2.6],['E',7,1,2.6],['N',7,2,.55],['S',17,2,.55],['N',17,3,.55],['S',7,3,.55]],frame:[0,3,24,11],
@@ -468,7 +468,7 @@ const LEVELS=[
  {name:'No Left Turn',mood:'night',deco:[['tower',3,1]],twist:'Three rights make a left.',
   towns:[],gates:[['W',7,1],['E',7,2],['N',12,3],['S',12,4]],frame:[6,0,18,14],uniq:1,noLeft:true,noRing:true,
   city:[[6,0,9.4,5.4],[14.6,0,18,5.4],[6,8.6,9.4,14],[14.6,8.6,18,14]],
-  routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2]],fly:0,tun:false,budget:250,goal:80,R:1.8,
+  routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2]],mesh:1,fly:0,tun:false,budget:250,goal:80,R:1.8,
   target:{a:120,c:2.1}},
  {name:'Parking Garage',mood:'sodium',deco:[['tower',3,1]],twist:'Tap the middle lane to flip it.',
   towns:[],gates:[['W',4,1],['W',10,2],['N',9,3],['S',9,4],{door:'in',x:16,y:6,face:'W'},{door:'out',x:16,y:8,face:'W'}],frame:[2,0,22,14],uniq:1,
@@ -4334,6 +4334,9 @@ function rewardPick(names){paused=true;hud();
   $('rw3').onclick=go(()=>{for(const en of ends)if(en.grace&&en.grace>t){en.grace=t+90;en.gw=90}toast('New exits hold 90s')});
   $('end').classList.add('on');$('end').classList.remove('strip','top','side','left')}
 
+/* where every exit sends to every other one, the exits wear no colour of their own on the empty map: there is nothing to match.
+   The cars still carry their destination's colour, and an exit lights up in it as one of its cars comes near */
+const MESHC='#b4b0cc',gcol=en=>S?.L?.mesh?MESHC:en.col;
 function drawGate(c,en){
   const g=en.gt;if(!g.lane)return;
   const k=(OPU>=24?2:1)+(store.cb?1:0),w=11*k,h=12*k;
@@ -4348,9 +4351,9 @@ function drawGate(c,en){
     let back=0;if(!g.door){const inMap=(x,y)=>{const[u,v]=toO(x,y);return u>=0&&v>=0&&u<=Ow&&v<=Oh};while(back<4&&inMap(cx_-g.ux*(back+.05),cy_-g.uy*(back+.05)))back+=.05}
     const bx_=cx_-g.ux*back,by_=cy_-g.uy*back,GL=g.door?D:.9,sideB=(u,h)=>[[bx_+g.rx*h,by_+g.ry*h],[bx_-g.rx*h,by_-g.ry*h],[bx_+g.rx*h+g.ux*u,by_+g.ry*h+g.uy*u],[bx_-g.rx*h+g.ux*u,by_-g.ry*h+g.uy*u]];
     const R=box(sideB(GL,hw)),[ex,ey]=toO(bx_,by_),[ix,iy]=toO(bx_+g.ux*GL,by_+g.uy*GL);
-    const gr=c.createLinearGradient(ex,ey,ix,iy);gr.addColorStop(0,en.col+'58');gr.addColorStop(1,en.col+'00');
+    const gr=c.createLinearGradient(ex,ey,ix,iy);gr.addColorStop(0,gcol(en)+'58');gr.addColorStop(1,gcol(en)+'00');
     c.save();c.globalCompositeOperation='lighter';c.fillStyle=gr;c.fillRect(...R);c.restore();
-    const B=box(sideB(bwW,hw));c.save();c.globalAlpha=.75;c.fillStyle=en.col;c.fillRect(...B);c.restore();
+    const B=box(sideB(bwW,hw));c.save();c.globalAlpha=.75;c.fillStyle=gcol(en);c.fillRect(...B);c.restore();
     en.glow=[ex,ey,ix,iy];
     /* on jobs where exits send to other colours, each sending exit carries a dot for every colour its cars head to, just inside the map's edge */
     {const ei=ends.indexOf(en),RT_=S.L.routes,mix=!S.L.endless&&RT_?.some(([a,b2])=>ends[a]&&ends[b2]&&ends[a].col!==ends[b2].col);
@@ -4703,7 +4706,11 @@ function guides(d,now){
     const hid=new Set();if(state==='build')for(const q of pairList)if(!routeOK(q)){const E2=[ends[q.a],ends[q.b]];if(E2.every(en=>en?.ia&&en.ia.adj.length>=2&&en.oa.adj.length>=2))E2.forEach(en=>hid.add(en))}
     const pul=Math.round(0x40+0x50*(.5+.5*Math.sin(now*4))).toString(16);
     for(const en of lit){if(!en.glow)continue;const[x,y,w,h]=en.box,[ex,ey,ix,iy]=en.glow,gr=d.createLinearGradient(ex,ey,ix,iy);
-      gr.addColorStop(0,en.col+(hid.has(en)?pul:'60'));gr.addColorStop(1,en.col+'00');d.fillStyle=gr;d.fillRect(x,y,w,h)}
+      gr.addColorStop(0,gcol(en)+(hid.has(en)?pul:'60'));gr.addColorStop(1,gcol(en)+'00');d.fillStyle=gr;d.fillRect(x,y,w,h)}
+    if(S.L.mesh&&state!=='build'){const near=new Map();
+      for(const e of edges)for(const[ln,from]of lanesOf(e))for(const c of ln){const D=ends[c.dest];if(!D?.gt?.lane)continue;const[x,y]=at(e,from,c.pos),g=D.gt,dd=Math.hypot(x-(g.bx+g.ux*STUB),y-(g.by+g.uy*STUB)),a=Math.max(0,1-dd/3.2);if(a>(near.get(D)||0))near.set(D,a)}
+      for(const[en,a]of near){if(!en.glow||!en.box)continue;const[x,y,w,h]=en.box,[ex,ey,ix,iy]=en.glow,gr=d.createLinearGradient(ex,ey,ix,iy);
+        gr.addColorStop(0,en.col+Math.round(0x20+0x70*a).toString(16).padStart(2,'0'));gr.addColorStop(1,en.col+'00');d.fillStyle=gr;d.fillRect(x,y,w,h)}}
     d.restore()}
   // who goes where: a faint dotted line from each source to its destination, in the destination's color, until joined
   // only when you seem stuck: nothing joined or drawn for a while, or Start/Routes found routes still open
@@ -4721,7 +4728,7 @@ function guides(d,now){
     for(const en of[ends[q.a],ends[q.b]]){if(!en.box||!en.ia)continue;d.globalAlpha=.55;
       const g=en.gt;for(const out of[0,1]){const nd=out?en.oa:en.ia;if(nd.adj.length>=2)continue;if(out?!S.L.routes.some(r=>r[1]===en.i):!en.out.length)continue;
         const sd=out?-1:1,mx=g.bx+g.rx*LANEW*sd+g.ux*STUB*.5,my=g.by+g.ry*LANEW*sd+g.uy*STUB*.5,[ox,oy]=toO(mx,my),[tx,ty]=toO(mx+g.ux*(out?-1:1),my+g.uy*(out?-1:1)),l=Math.hypot(tx-ox,ty-oy)||1,ux=(tx-ox)/l,uy=(ty-oy)/l,k=Math.max(3,Math.round(OPU*.25));
-        for(const[cc,o]of[[P.ink,1],[en.col,0]]){d.fillStyle=cc;for(let a=-k;a<=k;a++)for(let b=-k;b<=k;b++){const ac=Math.abs(b);if((a<=0&&ac<=k*.34)||(a>0&&ac<=(k-a)*1.05))d.fillRect(Math.round(ox+ux*a-uy*b)-o,Math.round(oy+uy*a+ux*b)-o,1+2*o,1+2*o)}}}
+        for(const[cc,o]of[[P.ink,1],[gcol(en),0]]){d.fillStyle=cc;for(let a=-k;a<=k;a++)for(let b=-k;b<=k;b++){const ac=Math.abs(b);if((a<=0&&ac<=k*.34)||(a>0&&ac<=(k-a)*1.05))d.fillRect(Math.round(ox+ux*a-uy*b)-o,Math.round(oy+uy*a+ux*b)-o,1+2*o,1+2*o)}}}
       d.globalAlpha=1}}
   drawDemo(d,now);
 }
@@ -5204,7 +5211,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='247';
+const BUILD='248';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
