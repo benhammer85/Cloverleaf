@@ -309,18 +309,22 @@ function drawTank(now){const HL=WORLD.hill;if(!HL?.tank)return;const en=ends.fin
   const DN=upDN(),RT=[DN[1],-DN[0]],[x,y]=HL.tank,P=(a,b)=>{const[fx,fy]=toF(x+RT[0]*a-DN[0]*b,y+RT[1]*a-DN[1]*b);return[fx,fy]},px=Math.max(1,Math.round(PPU/14)),w=.62,leg=1.25,th=.78;
   const dot=(X,Y,c)=>{G.fillStyle=c;G.fillRect(Math.round(X),Math.round(Y),px,px)};
   const line=(a,b,c,d,cl)=>{const[x0,y0]=P(a,b),[x1,y1]=P(c,d),n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))/px);for(let k=0;k<=n;k++)dot(x0+(x1-x0)*k/n,y0+(y1-y0)*k/n,cl)};
-  // legs splay out to the ground, with a cross brace
-  for(const[a0,a1,cl]of[[-w*1.05,-w*.7,'#6a6488'],[w*1.05,w*.7,'#3a3654'],[-w*.4,-w*.3,'#4a4468'],[w*.4,w*.3,'#4a4468']])line(a0,0,a1,leg+.05,cl);
-  line(-w*.92,leg*.4,w*.92,leg*.4,'#3a3654');line(-w*.92,leg*.4,w*.8,leg*.9,'#2e2a48');line(w*.92,leg*.4,-w*.8,leg*.9,'#2e2a48');
-  // the drum: rows of pixels, each shaded round from a lit left edge to a dark right one, with a rounded bottom
-  const shd=(base,u)=>shade(base,u<.15?.35:u<.45?.12:u<.75?-.12:-.38),pale='#b8b0d0';
-  for(let b=leg-.18;b<=leg+th;b+=.5/PPU){const bt=b<leg?Math.sqrt(Math.max(0,1-((leg-b)/.18)**2)):1,ww=w*bt;if(ww<.05)continue;const[x0,y0]=P(-ww,b),[x1,y1]=P(ww,b),n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))/px);
-    const band=b>leg+th*.32&&b<leg+th*.68,base=band?col:pale;for(let k=0;k<=n;k++){const u=k/n;dot(x0+(x1-x0)*u,y0+(y1-y0)*u,shd(base,u))}}
-  // a thin dark seam above and below the band, then the cone roof and its lit rim
-  for(const bb of[leg+th*.32,leg+th*.68])line(-w,bb,w,bb,'#2e2a48');
-  for(let b=0;b<.36;b+=.5/PPU){const ww=w*1.04*(1-b/.36);if(ww<.02)break;const[x0,y0]=P(-ww,leg+th+b),[x1,y1]=P(ww,leg+th+b),n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))/px);
-    for(let k=0;k<=n;k++){const u=k/n;dot(x0+(x1-x0)*u,y0+(y1-y0)*u,b<.05?'#d8d0f0':shd('#7a7298',u))}}
-  if(Math.sin(now*2.2)>-.2){const[lx,ly]=P(0,leg+th+.42);G.fillStyle='#ff3040';G.fillRect(Math.round(lx)-px,Math.round(ly)-px,px*2,px*2)}}
+  /* the same projection as everything else: the plan as from straight above, height lifted straight up the screen.
+     So the back legs stand higher on the screen than the front ones, and the tank shows its front face and its round cone roof */
+  const P2=(a,c,b)=>toF(x+RT[0]*a+DN[0]*(c-b),y+RT[1]*a+DN[1]*(c-b)),hr=.34,st=.5/PPU;
+  const leg3=(a0,c0,b0,a1,c1,b1,cl)=>{const[x0,y0]=P2(a0,c0,b0),[x1,y1]=P2(a1,c1,b1),n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))/px);for(let k=0;k<=n;k++)dot(x0+(x1-x0)*k/n,y0+(y1-y0)*k/n,cl)};
+  const seg=(a,c0,b0,c1,b1,cl)=>{const[x0,y0]=P2(a,c0,b0),[x1,y1]=P2(a,c1,b1);G.fillStyle=cl;G.fillRect(Math.round(Math.min(x0,x1)),Math.round(Math.min(y0,y1)),Math.round(Math.abs(x1-x0))+px,Math.round(Math.abs(y1-y0))+px)};
+  const fa=w*1.2,ta=w*.62,legs=(front)=>{for(const sa of[-1,1]){const sc=front?1:-1,cl=front?(sa<0?'#7a74a0':'#3a3654'):'#2e2a48';leg3(sa*fa,sc*fa,0,sa*ta,sc*ta,leg,cl);leg3(sa*fa*.62,sc*fa*.62,leg*.42,sa*ta*1.1,sc*ta*1.1,leg*.08,cl)}
+    if(front){leg3(-fa*.78,fa*.78,leg*.4,fa*.78,fa*.78,leg*.4,'#3a3654')}};
+  legs(false);
+  const shd=(base,u)=>shade(base,u<.15?.35:u<.45?.12:u<.75?-.12:-.38),pale='#b8b0d0',b1=leg+th*.32,b2=leg+th*.68;
+  for(let a=-w;a<=w;a+=st){const s_=Math.sqrt(Math.max(0,w*w-a*a)),u=(a+w)/(2*w);
+    seg(a,s_,leg,s_,b1,shd(pale,u));seg(a,s_,b1,s_,b2,shd(col,u));seg(a,s_,b2,s_,leg+th,shd(pale,u));
+    for(const bb of[b1,b2]){const[sx,sy]=P2(a,s_,bb);dot(sx,sy,'#2e2a48')}}
+  legs(true);
+  for(let t=0;t<=1;t+=st/hr){const r=w*1.06*(1-t),b=leg+th+hr*t;if(r<.02)break;for(let a=-r;a<=r;a+=st){const s_=Math.sqrt(Math.max(0,r*r-a*a)),u=(a+r)/(2*r);
+      seg(a,-s_,b,s_,b,t<.04?'#d8d0f0':shade(shd('#7a7298',u),t*.25))}}
+  if(Math.sin(now*2.2)>-.2){const[lx,ly]=P2(0,0,leg+th+hr+.06);G.fillStyle='#ff3040';G.fillRect(Math.round(lx)-px,Math.round(ly)-px,px*2,px*2)}}
 function drawCuts(){if(!WORLD.hill)return;const G=g;G.setTransform(...FM);const s_=Math.max(1,Math.round(PPU/14));
   for(const e of edges){if(e.f||!e.cut?.length)continue;for(const[ux_,uy_,lx,ly]of e.cut){const[a,b]=toF(ux_,uy_),[c,d]=toF(lx,ly);
     G.fillStyle='#3a3654';G.fillRect(Math.round(a),Math.round(b),s_,s_);G.fillStyle='rgba(2,2,8,.55)';G.fillRect(Math.round(c),Math.round(d),s_,s_)}}}
@@ -417,7 +421,7 @@ const LEVELS=[
   old:[{p:[[9.6,7.1],[11,7],[12.2,7.1],[13.5,7],[14.9,7.1]],lim:1}],
   stress:1,routes:[[1,2],[2,1],[3,0],[0,3],[4,5],[5,4]],freight:[3,0],fly:1,tun:true,budget:310,goal:90,R:2.8,
   target:{a:155,c:1.36}},
- {name:'Shortcut',mood:'dust',deco:[['roof',.8,.6,2.4,1.2,'QUARRY','amber'],['lot',17,12.4,2.4,1.2]],twist:'The shortcut draws extra traffic. Tear it out, or give drivers a better way.',
+ {name:'Shortcut',mood:'dust',deco:[['roof',1.2,5.4,2.4,1.2,'QUARRY','amber'],['lot',17,12.4,2.4,1.2]],twist:'The shortcut draws extra traffic. Tear it out, or give drivers a better way.',
   towns:[],gates:[['W',3.5,1],['E',10.5,1],['W',10.5,2],['E',3.5,2],['N',12,3],['S',12,3]],frame:[0,2,24,12],
   old:[{p:[[4.5,3.6],[8,4.8],[12,7],[16,9.2],[19.5,10.4]],rmv:1}],rmCost:25,cutThru:1.7,
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:300,goal:110,R:3.4,
@@ -456,7 +460,7 @@ const LEVELS=[
   routes:[[0,6],[1,6],[2,6],[3,6],[7,0],[7,1],[7,2],[7,3],[4,5],[5,4]],emg:{every:9,from:[4,5],first:5},surge:{gates:[7],every:60,n:24,first:34},rush:{home:[0,1,2,3],work:[7],period:60,first:2},fly:1,tun:true,budget:300,goal:110,R:2.6,
   target:{a:215,c:2.4}},
  // downtown: the city is already built
- {name:'Grid',mood:'sodium',deco:[['tower',3,1]],twist:'Lights favor the avenue. Feed it, don\'t cross it.',
+ {name:'Grid',mood:'sodium',deco:[['tower',3,1]],twist:'Long greens on the avenue. Long reds for anyone crossing it.',
   towns:[],gates:[['W',7,1],['E',7,1],['N',9.5,2],['S',14.5,2],['N',14.5,3],['S',9.5,3]],frame:[1,1.5,23,12.5],
   city:[[1,1.5,8.1,5.6],[10.9,1.5,13.1,5.6],[15.9,1.5,23,5.6],[1,8.4,8.1,12.5],[10.9,8.4,13.1,12.5],[15.9,8.4,23,12.5]],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:2,tun:false,budget:210,goal:80,R:2.4,sig:{v:2.4},
@@ -698,7 +702,7 @@ function tileSetup(T){
       const used=new Set((LV.deco||[]).map(d=>d[5]).filter(Boolean)),wl=W_.filter(q=>!used.has(Array.isArray(q)?q[0]:q)).map(w=>[R2(),w]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);let n=0,k=0;
       // a burnt-out letter only ever shows up on a sign written for it, so a random dark letter can't spell anything rude
       const nMax=(LV.deco||[]).some(d=>d[0]!=='roof'&&d[0]!=='lot')?1:2;
-      for(const b of F){if(n>=nMax||b===site||k>=wl.length)continue;const q=wl[k],w=Array.isArray(q)?q[0]:q;if(b.w*20<w.length*4+2)continue;k++;b.sign={word:w,col:cols[(n+T.id)%3]};if(Array.isArray(q))b.sign.dead=q[1];n++}}
+      for(const b of F){if(n>=nMax||b===site||k>=wl.length||(FR=>b.x<FR[0]+.2||b.y<FR[1]+.2||b.x+b.w>FR[2]-.2||b.y+b.h>FR[3]-.2)(LV.frame||[T.x0,T.y0,T.x1,T.y1]))continue;const q=wl[k],w=Array.isArray(q)?q[0]:q;if(b.w*20<w.length*4+2)continue;k++;b.sign={word:w,col:cols[(n+T.id)%3]};if(Array.isArray(q))b.sign.dead=q[1];n++}}
     for(let i=trees.length-1;i>=0;i--){const tr=trees[i];if(blocks.some(b=>b.fill&&tr.x>b.x-.25&&tr.x<b.x+b.w+.25&&tr.y>b.y-.25&&tr.y<b.y+b.h+.25))trees.splice(i,1)}}
   return{L:LV,rules:LV,blocks,props,gates,towns,budget:LV.budget,par:LV.target.a,goal:LV.goal,R:LV.R,trucks:LV.trucks||0,bus:LV.bus||0,fly:LV.fly,tun:LV.tun,load:LV.load||10,trees};
 }
@@ -2002,6 +2006,8 @@ function xwStep(dt){const rk=rushNow()?2.5:1;for(const n of nodes){if(!n.sig){n.
     for(const P of X.p)P.u+=dt*P.v*(ga===X.ax?1.7:1)/(RW+.5);X.p=X.p.filter(P=>P.u<1)}}}
 const xwBusy=(n,e)=>{const X=n.xw?.get(e);return!!X&&X.p.some(P=>P.u>.05&&P.u<.95)};
 function owStep(){const P=[...edges].filter(e=>e.owQ!=null&&owNeed(e));for(const e of P){const q=e.owQ;e.owQ=null;owApply(e,q)}}
+let wideHint=null;
+function hintTap(x,y){const h=wideHint;if(!h||state!=='run'||Math.hypot(x-h.x,y-h.y)>.9&&!(nearestOnEdges(x,y,.32,true,e=>e===h.e)))return false;setTool('wide');toolNote('wide','Wide road: 2× lanes, 2× cost','#c8b8e8');return wideTap(h.x,h.y)}
 function wideTap(x,y){if(tool!=='wide'||!wideOK())return false;const h=nearestOnEdges(x,y,.32,true,e=>!e.f&&!e.stub&&!e.pre&&!e.ring&&!e.old&&!e.mway&&!e.grav);if(!h)return false;const e=h.e;
   if(e.wide){toast('Already wide');return true}
   const add=Math.round(e.cost-(e.demo||0)*DEMO);if(budgetLeft()<add){outFlash();sfx.deny?.();return true}
@@ -2105,7 +2111,7 @@ const up=e=>{
   // the system took the touch away (an edge swipe, a notification): drop the half-drawn road rather than build it
   if(e?.type==='pointercancel'&&drag.tool!=='erase'){drag=null;hud();return}
   if(drag.tool==='erase'){if(drag.w.length<3&&eraseAt(...drag.w[0]))drag.erased=true;if(!drag.erased)hist.pop();else{recompute();saveTile();sfx.erase();hud()}}
-  else if(drag.scr.length<4&&Math.hypot(drag.scr.at(-1)[0]-drag.scr[0][0],drag.scr.at(-1)[1]-drag.scr[0][1])<10&&(carTap(...drag.w[0])||bridgeTap(...drag.w[0])||ferryTap(...drag.w[0])||meterTap(...drag.w[0])||revTap(...drag.w[0])||wideTap(...drag.w[0])||(tool!=='fly'&&owTap(...drag.w[0]))||liftAt(...drag.w[0])||owTap(...drag.w[0]))){}
+  else if(drag.scr.length<4&&Math.hypot(drag.scr.at(-1)[0]-drag.scr[0][0],drag.scr.at(-1)[1]-drag.scr[0][1])<10&&(carTap(...drag.w[0])||bridgeTap(...drag.w[0])||ferryTap(...drag.w[0])||meterTap(...drag.w[0])||revTap(...drag.w[0])||hintTap(...drag.w[0])||wideTap(...drag.w[0])||(tool!=='fly'&&owTap(...drag.w[0]))||liftAt(...drag.w[0])||owTap(...drag.w[0]))){}
   else{const mode=drag.tool==='fly'?1:drag.tool==='tun'?2:0,before=new Set(edges);gravNow=drag.tool==='grav';wideNow=drag.tool==='wide';try{commitRoad(drag.w,mode)}finally{gravNow=false;wideNow=false}
     const W_=drag.w,near=(x,y)=>W_.some(q=>Math.abs(q[0]-x)<.9&&Math.abs(q[1]-y)<.9);
     const nw=[...edges].filter(e=>!before.has(e)&&!e.stub&&near(...at(e,e.a,e.len/2)));
@@ -2863,9 +2869,11 @@ function update(dt){
   if(state==='run')eventsStep(dt);
   lotStep(dt);tideStep();mktStep();rushStep();stormStep();snowStep(dt);sweepStep(dt);roadStep(dt);ctlStep(dt);xwStep(dt);crowdStep(dt);xtStep(dt);tipStep();owStep();
   const indu=(S.L.induce?1+S.L.induce*Math.max(0,laneLen()/S.L.induceBase-1):1)*(S.L.cutThru&&cutLive()?S.L.cutThru:1);
-  const per=indu*(EL?S.R*pairList.length*(1+Math.max(0,t-ease)/140)*swell()/W:S.R*(keepGoing?1+t/90:1)*(1+t/60)/W);
+  const per=indu*(EL?S.R*pairList.length*(1+Math.max(0,t-ease)/140)*swell()/W:S.R*(keepGoing?(1+t/150)/(1+t/60):1)*(1+t/60)/W);
   for(const en of ends){
-    if(en.out.length&&!en.gt?.wash&&!(EL&&holding(en))&&!(en.roof&&LOT))en.tm-=dt*per*en.w*rushMul(en);
+    // after the goal, each exit surges and lulls on its own slow wave, so the traffic breathes instead of pouring
+    const kw=keepGoing&&!EL?(k=>Math.max(.15,1+.55*Math.sin(t*.19+k*2.4)+.3*Math.sin(t*.47+k*1.3)))(ends.indexOf(en)):1;
+    if(en.out.length&&!en.gt?.wash&&!(EL&&holding(en))&&!(en.roof&&LOT))en.tm-=dt*per*en.w*rushMul(en)*kw;
     if(en.tm<=0){
       en.tm+=.6+(en.rr||Math.random)()*.8;
       en.q.push(mkCar(en));if(state==='run')QS.ind+=1-1/indu;
@@ -3113,7 +3121,7 @@ const LOOKS=[
   {d:'down',mood:'neon',hour:0,wx:'rain'},        // Downtown: towers, rain and steam
   {d:null,mood:null,hour:0,wx:null},              // Weather: each job brings its own
   {d:'down',mood:'small',hour:0,wx:'clear'}];     // Last Job: the small hours
-const JOBLOOK={'Snow Day':{d:'old',mood:'cold',hour:.2,wx:'snow'},'Flood Zone':{d:'port',wx:'downpour'},'Black Ice':{d:'old',mood:'cold',hour:.15,wx:'snow',g:'snow'},'Demolition':{d:'yard',mood:'dust',wx:'clear',g:'sand'},'Cloverleaf':{d:'yard',mood:'predawn',hour:.7,wx:'clear'},'The Stack':{d:'yard',mood:'sunset',hour:0,wx:'clear'},'Game Night':{wx:'clear'},'Siren':{wx:'rain'}};
+const JOBLOOK={'Snow Day':{d:'old',mood:'cold',hour:.2,wx:'snow'},'Flood Zone':{d:'port',wx:'downpour'},'Black Ice':{d:'old',mood:'cold',hour:.15,wx:'snow',g:'snow'},'Demolition':{d:'yard',mood:'dust',wx:'clear',g:'sand'},'Cloverleaf':{d:'yard',mood:'predawn',hour:.7,wx:'clear'},'Shortcut':{d:'old'},'The Stack':{d:'yard',mood:'sunset',hour:0,wx:'clear'},'Game Night':{wx:'clear'},'Siren':{wx:'rain'}};
 const DROOF={old:['#140a0c','#22100f','#341816','#4a2420','#663228','#8a4634','#a85e44'],yard:['#0e0c10','#18151a','#26201f','#383028','#4e4232','#6a5a40','#86744e'],
   port:['#071014','#0c1a20','#13282e','#1d3a40','#2a5056','#3e6a6e','#58888a'],mill:['#0c0d0c','#151714','#20231e','#2e322a','#42473a','#5c624e','#787e66'],
   down:['#080a18','#0e1228','#161c3a','#222a52','#323e70','#4a5a94','#6a7ab8']};
@@ -3122,7 +3130,7 @@ function chapOf(T){const i=T.id,CH=CHAPTERS.map(([n])=>LEVELS.findIndex(L=>L.nam
 function lookFor(T){if(T.endless){const R_=rng((T.L?.seed||7)*31+5),ks=['old','yard','port','mill','down'];return{d:ks[R_()*5|0],mood:T.L?.mood,hour:0,wx:['rain','clear','fog'][R_()*3|0]}}
   const i=T.id,CH=CHAPTERS.map(([n])=>LEVELS.findIndex(L=>L.name===n));let c=0;for(let k=0;k<CH.length;k++)if(CH[k]>=0&&i>=CH[k])c=k;
   const b=LOOKS[c],j=JOBLOOK[T.L?.name]||{};return{d:j.d!==undefined?j.d:b.d,mood:j.mood||b.mood||T.L?.mood,hour:j.hour??b.hour,wx:j.wx||b.wx||'rain',g:j.g}}
-const SAND=['#100a1c','#1a0f2a','#261434','#341a3c','#7a3442','#c45e40'];
+const SAND=['#100a1c','#1a0f2a','#261434','#341a3c','#7a3442','#c45e40'],UMBER=['#140c0a','#1d120e','#2a1a12','#382218','#7a3c26','#b8623a'];
 // a snowed-in town: moonlit drifts on the ground, snow on the roofs over dark walls
 const SNOWR=['#262c40','#6a7898','#a4b2cc','#c2cee2','#dae2f0','#eef2fa'];
 let SNZ=null;const SNOWG0=.15,SNOWM=new Uint8Array(16);SNOWM[0]=SNOWM[1]=SNOWM[3]=1;
@@ -3132,7 +3140,7 @@ const SNOWG=['#4a5878','#5a6a8c','#6c7ea0','#8294b6','#a8b8d4','#dce6f4'];
 const GROUND={old:['#140c14','#21131c','#301c27','#452834','#603a44','#805256'],yard:['#140e0a','#211710','#302116','#45301e','#5e432a','#7c5a38'],
   port:['#07121a','#0c1c26','#132a36','#1e3e4c','#2e5664','#46727e'],mill:['#0e100c','#171a13','#22261c','#323828','#465036','#606c4a']};
 function setLook(T){LOOK=lookFor(T);setMood(LOOK.mood);const sand=T.L?.desert||LOOK.g==='sand',snow=T.L?.winter||LOOK.g==='snow';
-  RAMPS[M_GROUND]=(sand?SAND:snow?SNOWG:GROUND[LOOK.d]||RAMPS0[M_GROUND]).map(c=>typeof c==='string'?hexI(c):c);
+  RAMPS[M_GROUND]=(T.L?.stack?UMBER:sand?SAND:snow?SNOWG:GROUND[LOOK.d]||RAMPS0[M_GROUND]).map(c=>typeof c==='string'?hexI(c):c);
   RAMPS[M_ROOF]=(DROOF[LOOK.d]||[]).length?DROOF[LOOK.d].map(hexI):RAMPS0[M_ROOF].slice();if(snow)RAMPS[M_ROOF]=SNOWR.map(hexI);
   // night ground and road sit close in brightness: lift the road and sink the ground so they part on a dim phone screen
   if(!snow&&!sand){const sc=(c,k)=>{const f=v=>Math.min(255,Math.round(v*k));return(255<<24)|(f((c>>16)&255)<<16)|(f((c>>8)&255)<<8)|f(c&255)};
@@ -3158,6 +3166,12 @@ function roofStyle(b,fx,fy,fw,fh){const D=LOOK.d;if(!D)return false;fx=Math.roun
   const R_=rng(Math.round(b.x*131+b.y*977)),inside=(x,y)=>x>0&&y>0&&x<fw-1&&y<fh-1,px=(x,y,m,l)=>setPx(fx+x,fy+y,m,l),hz=fw>=fh;
   // out in the desert the big blocks are industry, not buildings: a solar farm, or a tank farm behind its berms
   // a truck stop: a lot of rigs parked side by side, trailers white under the lamps
+  if(b.solid&&S.L?.stack){const mx=(T.x0+T.x1)/2,my=(T.y0+T.y1)/2,cx_=b.x+b.w/2,cy_=b.y+b.h/2,keep=b.w>6?(cx_<mx&&cy_<my)||(cx_>mx&&cy_>my):(cx_<mx)===(cy_<my);
+    if(!keep){// a fenced lot of nothing: sand, a chain-link line, a few scrub bushes
+      for(let y=0;y<fh;y++)for(let x=0;x<fw;x++)px(x,y,M_GROUND,hsh(fx+x>>1,fy+y>>1)<.04?2:1);
+      for(let x=0;x<fw;x++){if(x%2===0){px(x,0,M_CURB,2);px(x,fh-1,M_CURB,2)}}for(let y=0;y<fh;y++){if(y%2===0){px(0,y,M_CURB,2);px(fw-1,y,M_CURB,2)}}
+      for(let k=0,n=Math.round(fw*fh/(PPU*PPU*2.5));k<n;k++){const x=2+(R_()*(fw-4)|0),y=2+(R_()*(fh-4)|0);px(x,y,M_TREE,1);px(x+1,y,M_TREE,0);if(R_()<.5)px(x,y-1,M_TREE,1)}
+      return true}}
   if(b.solid&&(S.L?.desert||LOOK.g==='sand')&&b.w<=6){for(let y=0;y<fh;y++)for(let x=0;x<fw;x++)px(x,y,M_ASPH,(x*5+y*3)%11===0?1:2);
     const tl=Math.max(8,Math.round(PPU*1.15)),tw=Math.max(3,Math.round(PPU*.3)),gap=Math.max(2,Math.round(PPU*.12)),hzT=fw<fh;
     const L1=hzT?fw:fh,L2=hzT?fh:fw;for(let row=0;row*(tl+4)+tl<L1-2;row++){const a0=2+row*(tl+4);
@@ -3165,7 +3179,7 @@ function roofStyle(b,fx,fy,fw,fh){const D=LOOK.d;if(!D)return false;fx=Math.roun
         for(let u=0;u<tl;u++)for(let v=0;v<tw;v++){const[X,Y]=hzT?[a0+u,c2+v]:[c2+v,a0+u],cabP=u>=tl-3;px(X,Y,cabP?cab[0]:M_ROOF,cabP?cab[1]:v===0?5:v===tw-1?3:4)}}
       for(let c2=1;c2<L2-1;c2++){const[X,Y]=hzT?[a0+tl+1,c2]:[c2,a0+tl+1];if(c2%3)px(X,Y,M_CURB,4)}}
     return true}
-  if(b.solid&&(S.L?.desert||LOOK.g==='sand')&&b.w>6){const cx_=b.x+b.w/2,cy_=b.y+b.h/2,mx=(T.x0+T.x1)/2,my=(T.y0+T.y1)/2,solar=(cx_<mx)===(cy_<my);
+  if(b.solid&&(S.L?.desert||LOOK.g==='sand')&&b.w>6){const cx_=b.x+b.w/2,cy_=b.y+b.h/2,mx=(T.x0+T.x1)/2,my=(T.y0+T.y1)/2,solar=S.L.stack?cx_<mx:(cx_<mx)===(cy_<my);
     for(let y=0;y<fh;y++)for(let x=0;x<fw;x++)px(x,y,M_BANK,(x+y*3)%7===0?1:2);
     for(let x=0;x<fw;x+=2){px(x,0,M_CURB,3);px(x,fh-1,M_CURB,3)}for(let y=0;y<fh;y+=2){px(0,y,M_CURB,3);px(fw-1,y,M_CURB,3)}
     if(solar){const ph=Math.max(3,Math.round(PPU*.3)),seam=Math.max(4,Math.round(PPU*.45)),aisle=Math.round(fw/2);
@@ -3218,7 +3232,7 @@ function roofStyle(b,fx,fy,fw,fh){const D=LOOK.d;if(!D)return false;fx=Math.roun
   if(D==='mill'){// mill buildings: big roof vents, pipes, and a smokestack on some
     stampRoof(fx,fy,fw,fh,['fan','fan','ac','vent'],R_,2+(R_()*2|0));
     {const yy=Math.round(fh*(.3+R_()*.4));for(let x=2;x<fw-2;x++)px(x,yy,M_RAIL,3)}
-    if(R_()<.6){const r=Math.max(2,Math.round(PPU*.2)),cx=Math.round(fw*(.25+R_()*.5)),cy=Math.round(fh*(.25+R_()*.5));
+    if(R_()<.45&&puffs.filter(p=>p.k==='smoke').length<3){const r=Math.max(2,Math.round(PPU*.2)),cx=Math.round(fw*(.25+R_()*.5)),cy=Math.round(fh*(.25+R_()*.5));
       for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=Math.hypot(x,y);if(d<=r+.2)px(cx+x,cy+y,M_ROOF,d>r-.8?5:d<r*.5?0:2)}
       setPx(fx+cx-r+1,fy+cy-r,M_RED,0);puffs.push({x:b.x+cx/PPU,y:b.y+cy/PPU,k:'smoke'})}
     return false}
@@ -3349,15 +3363,23 @@ function finishHx(e,hx){e.hx=hx;spent-=e.cost;e.cost=hx.roof?3:e.len*1.6*1.3;spe
   e.hx.g=Math.max(...e.hg)}
 const hxIx=(e,d)=>{const C=e.cum;let lo=0,hi=C.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(C[m]<=d)lo=m;else hi=m}return[lo,hi,(d-C[lo])/((C[hi]-C[lo])||1)]};
 const hxG=(e,from,pos)=>{if(!e.hg)return 0;const[i]=hxIx(e,from===e.a?pos:e.len-pos);return e.hg[i]};
-function tryHelix(raw){const G_=GAR();if(!G_)return false;const D=p=>Math.hypot(p[0]-G_.x,p[1]-G_.y),Z=HX_RMAX;
-  const st=D(raw[0])<Z,en=D(raw[raw.length-1])<Z;if(st===en)return false;
+function tryHelix(raw){const G_=GAR();if(!G_)return false;const D0=p=>Math.hypot(p[0]-G_.x,p[1]-G_.y),Z=HX_RMAX+.6,D=D0;
+  const ang=(p,q)=>{let a=Math.atan2(q[1]-G_.y,q[0]-G_.x)-Math.atan2(p[1]-G_.y,p[0]-G_.x);return(a+3*Math.PI)%(2*Math.PI)-Math.PI};
+  let st=D(raw[0])<Z,en=D(raw[raw.length-1])<Z;
+  // circled and headed back out to the street: the ramp ends where the laps reach the roof, the rest is dropped
+  if(!st&&!en){const i0=raw.findIndex(p=>D(p)<Z);if(i0<0)return false;let sw=0,cut=-1;
+    for(let j=i0+1;j<raw.length;j++){sw+=ang(raw[j-1],raw[j]);if(Math.abs(sw)>=(G_.floors-.2)*2*Math.PI){cut=j;break}}
+    if(cut<0){const laps=Math.abs(sw)/(2*Math.PI);if(laps<1.5)return false;const m=Math.max(1,G_.floors-Math.floor(laps));toast(`Keep circling: ${m} more lap${m>1?'s':''} to the roof`);return true}
+    raw=raw.slice(0,cut+1);en=true}
+  // both ends by the garage: the farther end is the street end
+  if(st&&en){if(D(raw[0])>=D(raw[raw.length-1]))st=false;else en=false}
   // up: the road comes in from the street and circles to the roof. Down: it starts at the garage, circles, and heads out
   const down=st,i=down?raw.findIndex(p=>D(p)>=Z)-1:raw.findIndex(p=>D(p)<Z);if(i<0)return false;
   const ring=down?raw.slice(0,i+1):raw.slice(i);
   let sw=0,sd=0;for(let j=0;j<ring.length;j++){sd+=D(ring[j]);if(j){let a=Math.atan2(ring[j][1]-G_.y,ring[j][0]-G_.x)-Math.atan2(ring[j-1][1]-G_.y,ring[j-1][0]-G_.x);a=(a+3*Math.PI)%(2*Math.PI)-Math.PI;sw+=a}}
   const laps=Math.abs(sw)/(2*Math.PI);if(laps<.6)return false;
   const F=G_.floors,L=Math.round(laps);if(L<F){const m=F-L;toast(`Keep circling: ${m} more floor${m>1?'s':''} to the roof`);return true}
-  const Rr=Math.max(HX_RMIN,Math.min(Z-.1,sd/ring.length));
+  const Rr=Math.max(HX_RMIN,Math.min(HX_RMAX-.1,sd/ring.length));
   if([...edges].some(e=>e.hx&&!e.hx.roof&&Math.abs(e.hx.R-Rr)<RW+.1)){toast('Too close to the other ramp. Circle wider or tighter');return true}
   const pe=down?raw[i]:raw[i],a0=Math.atan2(pe[1]-G_.y,pe[0]-G_.x),sg=Math.sign(sw)*(down?-1:1);
   // the radius the player drew at each angle from the foot, lightly smoothed: the wobbles stay, the scribbles go
@@ -3366,7 +3388,7 @@ function tryHelix(raw){const G_=GAR();if(!G_)return false;const D=p=>Math.hypot(
       while(j<=N&&na>=j*sweep/N){const f=na>pa?(j*sweep/N-pa)/(na-pa):1;RA.push(rp+(rk-rp)*Math.max(0,Math.min(1,f)));j++}
       if(na>pa){pa=na;rp=rk}prv=Q[k]}
     while(RA.length<=N)RA.push(RA.length?RA[RA.length-1]:Rr)}
-  const RS=RA.map((_,k)=>{let s_=0,w=0;for(let q=-3;q<=3;q++){const v=RA[Math.max(0,Math.min(N,k+q))],ww=4-Math.abs(q);s_+=v*ww;w+=ww}return Math.max(HX_RMIN,Math.min(Z-.1,s_/w))});
+  const RS=RA.map((_,k)=>{let s_=0,w=0;for(let q=-3;q<=3;q++){const v=RA[Math.max(0,Math.min(N,k+q))],ww=4-Math.abs(q);s_+=v*ww;w+=ww}return Math.max(HX_RMIN,Math.min(HX_RMAX-.1,s_/w))});
   const E=[G_.x+RS[0]*Math.cos(a0),G_.y+RS[0]*Math.sin(a0)];
   const roofI=ends.findIndex(x=>x.roof),rn=ends[roofI]?.n;if(!rn)return true;
   {const need=(2*Math.PI*Rr*F-.7*Rr)*1.6*1.3+3;if(need>budgetLeft()){outFlash();sfx.deny?.();return true}}
@@ -3600,7 +3622,12 @@ function buildLayers(){
   if((S.L?.desert||LOOK.g==='sand'))for(let i=0;i<N;i++){const x=i%W,y=i/W|0,wx=x/PPU,wy=y/PPU,
       // sand: wind ripples that bend with the dunes, darker hollows, scattered stones
       r=Math.sin(wx*10+wy*3.5+vq(wx/1.4,wy/1.4)*9),du=vq(wx/2.6+5,wy/2.6);
-      LVL[i]=r>.93&&du>.3?(S.L.sunset?(du>.62?5:du>.5?4:2):2):1;if(h3((x>>1)+T.id*7,(y>>1)+3)<.006){MAT[i]=M_BANK;LVL[i]=h3(x,y)<.5?3:1}}
+      LVL[i]=S.L.stack?(r>.975&&du>.5&&h3((x>>3)+T.id,(y>>2)+5)>.45?(du>.66?4:2):h3(x>>1,(y>>1)+T.id)<.04?2:1):r>.93&&du>.3?(S.L.sunset?(du>.62?5:du>.5?4:2):2):1;if(h3((x>>1)+T.id*7,(y>>1)+3)<.006){MAT[i]=M_BANK;LVL[i]=h3(x,y)<.5?3:1}}
+  else if(S.L?.old?.some(o=>o.rmv)){const P_=S.L.old.find(o=>o.rmv).p,dseg=(px_,py_)=>{let m=1e9;for(let j=1;j<P_.length;j++){const[ax,ay]=P_[j-1],[bx,by]=P_[j],vx=bx-ax,vy=by-ay,tt=Math.max(0,Math.min(1,((px_-ax)*vx+(py_-ay)*vy)/(vx*vx+vy*vy)));m=Math.min(m,Math.hypot(px_-ax-vx*tt,py_-ay-vy*tt))}return m};
+    // a vacant lot of tall grass the old road cuts through; plain dirt everywhere else
+    for(let i=0;i<N;i++){const x=i%W,y=i/W|0,wx=x/PPU,wy=y/PPU,d_=dseg(x0+wx,y0+wy),edge=1.5+vq(wx/1.2,wy/1.2)*1.6;
+      if(d_<edge&&MAT[i]===M_GROUND){MAT[i]=M_PARK;const h=h3(x+T.id*5,(y>>1)+(x&1)*3);LVL[i]=h<.1?2:h<.55?1:0}
+      else LVL[i]=h3((x>>1)+T.id*999,y>>1)<.03?1:0}}
   else for(let i=0;i<N;i++){const x=i%W,y=i/W|0,wx=x/PPU,wy=y/PPU,lot=vq(wx/3.1,wy/3.1),h2=h3(x+T.id*999,y);
     if(lot>.5){const sx=Math.floor((x+ox)/sl),sy=Math.floor((y+oy)/sl),hs=h3(sx+T.id*31,sy),seam=(x+ox)%sl===0||(y+oy)%sl===0,
         cr=Math.abs(Math.sin(wx*2.3+Math.sin(wy*1.7)*2+wy*.5+hs*6));
@@ -3713,16 +3740,16 @@ function buildLayers(){
   // the hill: grass that gets lighter as it climbs, with a lit contour line every sixth of the way up
   if(WORLD.hill){const H_=WORLD.hill.H,band=new Int8Array(W*H).fill(-1),hh=new Float32Array(W*H);
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const[wx,wy]=fromF(x+.5,y+.5),h=hillH(wx,wy);hh[y*W+x]=h;if(h<.01)continue;band[y*W+x]=Math.min(5,Math.floor(h/H_*6))}
-    // terraces, not grass: night ground a step lighter per band, each step with a lit lip and a dark face toward the camera
-    const DN=upDN(),dn=DN[1]>.5?W:DN[0]>.5?1:W,fc=Math.max(2,Math.round(PPU*.1));
-    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const id=y*W+x,b=band[id];if(b<0)continue;const m=MAT[id];if(m===M_WATER||m===M_TREE)continue;
-      MAT[id]=M_GROUND;const sl=x>1&&y>1&&x<W-2&&y<H-2?(hh[id-2*W-2]-hh[id+2*W+2])*PPU/5.66:0;
-      let lv=(b>=3?1:0)+(sl>.1?1:0);
-      const nb=id+dn<W*H?band[id+dn]:b;
-      if(nb<b)lv=Math.min(3,lv+1);                       // the lit lip of a terrace
-      else{let f=0;for(let q=1;q<=fc;q++){const u=id-q*dn;if(u>=0&&band[u]>b){f=q;break}}if(f)lv=0}  // the face below the step above
-      if(h3(x>>1,y>>1)<.06)lv=Math.max(0,lv-1);
-      LVL[id]=Math.max(0,Math.min(3,lv))}
+    /* read like a topo map: ground a shade lighter the higher it is, slopes facing the light (screen upper left) lit and the
+       far slopes dark, a thin contour every tenth of the height and a heavier index contour at the half and the top */
+    const DN=upDN(),sd=DN[0]+DN[1]*W,up=-sd,lf=rot?W:-1,ul=up+lf,NC=10;
+    for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){const id=y*W+x,h=hh[id];if(h<.01)continue;const m=MAT[id];if(m===M_WATER||m===M_TREE)continue;
+      MAT[id]=M_GROUND;const e=h/H_,sl=(hh[id-2*ul]-hh[id+2*ul])*PPU/2.8;
+      let lv=e<.3?1:e<.7?2:3;if(sl>.03)lv++;else if(sl<-.03)lv-=2;
+      const c0=Math.floor(e*NC),cR=Math.floor(hh[id+1]/H_*NC),cD=Math.floor(hh[id+W]/H_*NC);
+      if(c0!==cR||c0!==cD){const ix=Math.max(c0,cR,cD);lv=ix===5||ix===NC?5:4;if(ix!==5&&ix!==NC&&((x+y)&1))lv=3}
+      if(h3(x>>1,y>>1)<.04)lv=Math.max(0,lv-1);
+      LVL[id]=Math.max(0,Math.min(5,lv))}
     // a few houses on the terraces: a dark roof and one or two lit windows
     const HL=WORLD.hill,R3=rng(4400+T.id),hs=Math.max(3,Math.round(PPU*.22));
     for(let q=0;q<60;q++){const a=R3()*6.283,d=HL.r0+.5+R3()*(HL.r1-HL.r0),wx=HL.x+Math.cos(a)*d,wy=HL.y+Math.sin(a)*d,h=hillH(wx,wy)/HL.H;
@@ -3771,9 +3798,23 @@ function buildLayers(){
     for(let i=0;i<N;i++)if(om[i]&&MAT[i]===M_ASPH){const x=i%W,y=i/W|0,h=hsh((x/k|0),(y/k|0)+311),h2=hsh((x/(k*2)|0)+9,((y+k)/(k*2)|0)+57);
       const patch=h<.2||h2<.16,crack=!patch&&hsh(x+(y>>2)*3,y*7+5)<.03;
       LVL[i]=patch?1:crack?0:2}}
-  else if(oldE.some(e=>!e.lim)){const om=M(c=>{c.lineWidth=rw;for(const e of oldE)if(!e.lim){polyPath(c,e.pts);c.stroke()}});
+  else if(oldE.some(e=>!e.lim)){const rmvE=oldE.filter(e=>!e.lim&&S.L.old?.[oiOf(e)]?.rmv),setE=oldE.filter(e=>!e.lim&&!rmvE.includes(e));
+  /* the shortcut: a tired county road. Potholes, a faded broken center line, weeds in the cracks at the edges, barricades where it dead-ends */
+  if(rmvE.length){const om=M(c=>{c.lineWidth=rw;for(const e of rmvE){polyPath(c,e.pts);c.stroke()}}),
+      cl=M(c=>{c.lineWidth=Math.max(px*1.2,rw*.07);c.setLineDash([.34,.28]);for(const e of rmvE){polyPath(c,e.pts);c.stroke()}c.setLineDash([])});
+    const k=Math.max(4,Math.round(PPU*.5));
+    for(let i=0;i<N;i++)if(om[i]&&MAT[i]===M_ASPH){const x=i%W,y=i/W|0,edge=!om[i-1]||!om[i+1]||!om[i-W]||!om[i+W]||!om[i-2]||!om[i+2]||!om[i-2*W]||!om[i+2*W];
+      if(edge&&hsh(x*3+1,y*5+7)<.3){MAT[i]=M_PARK;LVL[i]=hsh(x,y)<.4?2:1;continue}
+      if(vn(x/(k*.45)+13,y/(k*.45)+71)<.08){LVL[i]=0;continue}
+      if(cl[i]&&hsh(x>>1,(y>>1)+9)>.3){MAT[i]=M_YEL;LVL[i]=hsh(x,y+3)<.3?1:2;continue}
+      const h=hsh((x/k|0)+17,(y/k|0)+411);LVL[i]=hsh(x+(y>>2)*3,y*7+5)<.035?0:h<.18?1:2}
+    for(const e of rmvE)for(const n of[e.a,e.b]){if(n.gate||n.adj.filter(q=>!q.stub).length!==1)continue;
+      const[bx,by,ux,uy]=at(e,n,.14),hw=rw*.62,sg=n===e.a?1:-1,bar=M(c=>{c.lineWidth=.13;c.lineCap='butt';c.beginPath();c.moveTo(bx-uy*hw,by+ux*hw);c.lineTo(bx+uy*hw,by-ux*hw);c.stroke()});
+      for(let i=0;i<N;i++)if(bar[i]){const wx=x0+(i%W+.5)/PPU,wy=y0+((i/W|0)+.5)/PPU,tt=(wx-bx)*-uy+(wy-by)*ux,al=((wx-bx)*ux+(wy-by)*uy)*sg;
+        const st=Math.floor((tt+hw)/.16)&1;MAT[i]=st?M_RED:M_WHT;LVL[i]=al<0?(st?1:2):(st?2:3)}}}
+  if(setE.length){const om=M(c=>{c.lineWidth=rw;for(const e of setE){polyPath(c,e.pts);c.stroke()}});
     for(let i=0;i<N;i++)if(om[i]&&MAT[i]===M_ASPH){const x=i%W,y=i/W|0,k=Math.max(3,Math.round(PPU/5)),row=(y/k|0),col=((x+(row%2)*Math.round(k/2))/k|0);
-      MAT[i]=M_CURB;LVL[i]=(x+(row%2)*Math.round(k/2))%k===0||y%k===0?1:hsh(col,row)<.12?3:2}}
+      MAT[i]=M_CURB;LVL[i]=(x+(row%2)*Math.round(k/2))%k===0||y%k===0?1:hsh(col,row)<.12?3:2}}}
   for(let i=0;i<N;i++)if(curbM[i]&&!asM[i]){const lit=(asM[i+1]||asM[i+W]||asM[i+W+1]);LVL[i]=lit?3:1;if(railM[i]&&((i%W)+(i/W|0))%3===0)MAT[i]=M_BULB}
   // the old stone bridge: full road width, worn dark asphalt, low stone walls, arches and piers in the water, a lamp at each corner
   for(const e of oldE.filter(e=>e.lim)){let s0=null,s1=0;for(let d=0;d<=e.len;d+=.05){const[x,y]=at(e,e.a,d);if(inWater(x,y)){if(s0===null)s0=d;s1=d}}if(s0===null)continue;
@@ -3819,7 +3860,9 @@ function buildLayers(){
     for(const o of e.ow?[-.3,0,.3]:[-.3,0,.3]){if(o&&!dash)continue;if(!o&&e.ow&&!dash)continue;const[fx,fy]=toF(x-uy*o,y+ux*o);setPx(fx,fy,!o&&!e.ow?M_YEL:M_WHT,2)}}
   for(const sb of slabs){const g=sb.g;
     if(!g.door)for(let a=-.8;a<STUB-.12;a+=.5/PPU)for(const o of[-1.2,1.2]){const[fx,fy]=toF(g.bx+g.ux*a,g.by+g.uy*a);setPx(fx+g.rx*o,fy+g.ry*o,M_YEL,2)}
-    for(const sd of g.door?[g.door==='in'?-1:1]:[1,-1]){const fwd=sd>0?1:-1,[fx,fy]=toF(g.bx+g.rx*LANEW*sd+g.ux*STUB*.55,g.by+g.ry*LANEW*sd+g.uy*STUB*.55);arrowAt(fx,fy,g.ux*fwd,g.uy*fwd,M_WHT,2)}
+    // an exit lane no route ever uses gets no arrow: it would only point the way to nowhere
+    const ei=ends.findIndex(en=>en.gt===g),RT_=!T?.endless&&!S.L.endless?S.L.routes:null;
+    for(const sd of g.door?[g.door==='in'?-1:1]:[1,-1]){if(RT_&&ei>=0&&!RT_.some(q=>q[sd>0?0:1]===ei))continue;const fwd=sd>0?1:-1,[fx,fy]=toF(g.bx+g.rx*LANEW*sd+g.ux*STUB*.55,g.by+g.ry*LANEW*sd+g.uy*STUB*.55);arrowAt(fx,fy,g.ux*fwd,g.uy*fwd,M_WHT,2)}
     if(!g.door)for(let b=-LANEW-RW/2+.06;b<-.1;b+=.5/PPU){const[fx,fy]=toF(g.bx+g.ux*(STUB-.1)+g.rx*b,g.by+g.uy*(STUB-.1)+g.ry*b);setPx(fx,fy,M_WHT,3)}}
   // stop lines at flat crossings, where cars wait their turn
   for(const n of nodes)if(isCross(n))for(const e of n.adj){if(e.f||!inE(e,n))continue;const d0=Math.min(.55,e.len*.4),[x,y,ux,uy]=at(e,n,d0);
@@ -3957,6 +4000,9 @@ function buildLayers(){
         fb[i]=lit&&dk?CG:lit?PL:dk?PD:(!Dm[i+2*up]||!Dm[i+2*lf]||!Dm[i-2*up]||!Dm[i-2*lf])?CG:Jm[i]?CJ:C0}
       const per=Math.max(8,Math.round(PPU*.55)),DC=hexI('#b8b0d4');
       for(const e of fly){if(e.ow)continue;let acc=0;for(let i=0;i<e.lp.length/2-1;i++){const[ax,ay]=toF(e.lp[2*i],e.lp[2*i+1]),[bx,by]=toF(e.lp[2*i+2],e.lp[2*i+3]),l=Math.hypot(bx-ax,by-ay);for(let q=0;q<l;q+=.5){acc+=.5;if(acc%per<per/2){const x=Math.round(ax+(bx-ax)*q/l),y=Math.round(ay+(by-ay)*q/l);if(x>=0&&y>=0&&x<W&&y<H&&Dm[y*W+x])fb[y*W+x]=DC}}}}}
+      // the upper levels carry sodium lamps on both parapets, so a stack reads as height at a glance
+      if(z>=2){const LA=hexI('#ffb43c'),LB=hexI('#ffe0a0');for(const e of fly)for(let d=.5;d<e.len-.3;d+=1.1){if(rampK(e,d)<.9)continue;const[x,y,ux,uy]=atPts(e.lp,d,1);
+        for(const q of[-1,1]){const o=rw/2+px,[fx_,fy_]=toF(x-uy*q*o,y+ux*q*o),X=Math.round(fx_),Y=Math.round(fy_);if(X<1||Y<1||X>=W-1||Y>=H-1)continue;fb[Y*W+X]=LB;if(fb[Y*W+X+1])fb[Y*W+X+1]=LA}}}
     flyL[z]=mkC(W,H);flyL[z].getContext('2d').putImageData(fi,0,0);
   }
   // upright overlay: towns, highway signs, neon words
@@ -4006,9 +4052,6 @@ function buildLayers(){
       tc.fillStyle='#05040a';tc.fillRect(px_-1,Y+7,3,5);tc.fillStyle='#6e6890';tc.fillRect(px_,Y+7,1,4);tc.fillStyle='#3a3450';tc.fillRect(px_-2,Y+11,5,1)}
     signList.push({x:X,y:Y,w,word:b.sign.word,col,dim,dead:b.sign.dead,chase});if(b.fill){const[fx,fy]=toF(b.x+b.w/2,b.y+b.h);light(fx,fy+2,(b.sign.word.length*2+5)*Math.max(1,PPU/13),1,tintOf(NEONS[b.sign.col]))}}
   // big standing letters up on the hill, each on two thin legs, stepping down the slope
-  if(S.L.hill?.tank){const WD='HEIGHTS',k=OPU>=12?2:1,[ax,ay]=toO(S.L.hill.x+3.4,S.L.hill.y-2.6),tw=WD.length*5*k,x0=Math.round(ax-tw/2),y0=Math.round(ay);
-    if(!clash([x0-2,y0-2,tw+4,10*k]))for(let i=0;i<WD.length;i++){const lx=x0+i*5*k,ly=y0;tc.fillStyle='#05040a';tc.fillRect(lx+k,ly+7*k,1,2*k);tc.fillRect(lx+3*k,ly+7*k,1,2*k);
-      tiny(tc,WD[i],lx+1,ly+1,'#05040a',k);tiny(tc,WD[i],lx,ly,'#e8e4f0',k)}}
   roadSigns(tc);frostSigns(tc);
   treesDirty=0;
 }
@@ -4414,7 +4457,7 @@ function carLights(list){
   for(const e of list)for(const[ln,from,sd]of lanesOf(e))for(const c of ln){
     const sw=sd*sdW(e,c),[x0,y0,ux,uy]=at(e,from,c.pos),[fx,fy]=toF(x0-uy*LANE*sw,y0+ux*LANE*sw),hl=(c.truck?.4:c.bus?.46:.23)*PPU,hx=fx+ux*hl,hy=fy+uy*hl;
     const bx0=Math.max(0,Math.floor(Math.min(hx,hx+ux*r)-rr*.7)),bx1=Math.min(Fw-1,Math.ceil(Math.max(hx,hx+ux*r)+rr*.7)),by0=Math.max(0,Math.floor(Math.min(hy,hy+uy*r)-rr*.7)),by1=Math.min(Fh-1,Math.ceil(Math.max(hy,hy+uy*r)+rr*.7));
-    for(let y=by0;y<=by1;y++)for(let x=bx0;x<=bx1;x++){const dx=x-hx,dy=y-hy,d=Math.hypot(dx,dy);if(d>r||d<.5)continue;const cs=(dx*ux+dy*uy)/d;if(cs<CS)continue;const a=FK*(1-d/r)*(cs-CS)/(1-CS)*(c.hk===4?1.2:1.5),i=y*Fw+x;if(!DL[i]&&!DT[i])touched.push(i);DL[i]+=a;if(a>DS[i]){DS[i]=a;DT[i]=c.hk||1}}
+    for(let y=by0;y<=by1;y++)for(let x=bx0;x<=bx1;x++){const dx=x-hx,dy=y-hy,d=Math.hypot(dx,dy);if(d>r||d<.5)continue;const cs=(dx*ux+dy*uy)/d;if(cs<CS)continue;const a=FK*(1-d/r)*(cs-CS)/(1-CS)*(c.hk===4?1.2:1.5)*(c.stop>.5?.35:1),i=y*Fw+x;if(!DL[i]&&!DT[i])touched.push(i);DL[i]+=a;if(a>DS[i]){DS[i]=a;DT[i]=c.hk||1}}
     if(c.stop>.5){const tx=fx-ux*hl,ty=fy-uy*hl;for(let y=Math.round(ty)-2;y<=Math.round(ty)+2;y++)for(let x=Math.round(tx)-2;x<=Math.round(tx)+2;x++){if(x<0||y<0||x>=Fw||y>=Fh)continue;const d=Math.hypot(x-tx,y-ty);if(d>2.6)continue;const i=y*Fw+x,a=1-d/2.6;if(!DL[i]&&!DT[i])touched.push(i);if(a>DS[i]&&DT[i]!==1&&DT[i]<3){DS[i]=a;DT[i]=2}}}
   }
 }
@@ -4576,10 +4619,17 @@ function guides(d,now){
   // something you tap during the run: a ring pulses on it for the first seconds until you do
   if(state==='run'&&!tapped&&t<14){const P=[];if(S.L.boats?.mode==='manual')for(const b of bridges)if(!P.some(q=>Math.hypot(q[0]-b.x,q[1]-b.y)<1.6))P.push([b.x,b.y]);if(FERRY){const[fx,fy]=at(FERRY.e,FERRY.e.a,FERRY.x);P.push([fx,fy])}
     const ph=(now*.7)%1;for(const[x,y]of P){const[X,Y]=toO(x,y);d.globalAlpha=.85*(1-ph);d.strokeStyle='#ffc457';d.lineWidth=Math.max(1,Math.round(OPU*.08));d.beginPath();d.arc(X,Y,OPU*(.45+ph*.9),0,7);d.stroke()}d.globalAlpha=1}
-  // never widened a road yet: the worst jam pulses a small plus, which is what Wide does
-  if(state==='run'&&!store.wideUsed&&!T.endless&&wideOK()){let w=null;for(const e of edges)if(!e.f&&!e.wide&&!e.stub&&e.jam>.6&&(!w||e.jam>w.jam))w=e;
-    if(w&&Math.sin(now*3)>-.2){const[x,y]=toO(...at(w,w.a,w.len/2)),u=Math.max(1,Math.round(OPU*.09)),k=u*3,X=Math.round(x),Y=Math.round(y);d.fillStyle='#05040a';d.fillRect(X-k-u,Y-u*2,k*2+u*3,u*5);d.fillRect(X-u*2,Y-k-u,u*5,k*2+u*3);
-      d.fillStyle='#c8b8e8';d.fillRect(X-k,Y-u/2|0,k*2+u,u);d.fillRect(X-u/2|0,Y-k,u,k*2+u)}}
+  // the solar farm catches the moon now and then: a pale band sweeps across the panels
+  if(S.L?.stack&&!replay){const u=(now%10)/2.5;if(u<1){const mx=(T.x0+T.x1)/2;for(const b of blockVis)if(b.solid&&b.w>6&&b.x+b.w/2<mx){const C=[[b.x,b.y],[b.x+b.w,b.y],[b.x,b.y+b.h],[b.x+b.w,b.y+b.h]].map(p=>toO(...p)),
+      X0=Math.min(...C.map(p=>p[0])),X1=Math.max(...C.map(p=>p[0])),Y0=Math.min(...C.map(p=>p[1])),Y1=Math.max(...C.map(p=>p[1])),w=X1-X0,h=Y1-Y0,cx=X0-h+(w+2*h)*u;
+      d.save();d.beginPath();d.rect(X0+3,Y0+3,w-6,h-6);d.clip();d.globalCompositeOperation='lighter';d.globalAlpha=.16*Math.sin(Math.PI*u);d.fillStyle='#bcd4ff';
+      d.beginPath();d.moveTo(cx,Y0);d.lineTo(cx+OPU*1.2,Y0);d.lineTo(cx+OPU*1.2-h,Y1);d.lineTo(cx-h,Y1);d.fill();d.restore()}}}
+  // never widened a road yet: the worst jam shows a ghost of itself at double width, tagged WIDE; tap it to widen
+  wideHint=null;if(state==='run'&&!store.wideUsed&&!T.endless&&wideOK()&&!replay){let w=null;for(const e of edges)if(!e.f&&!e.wide&&!e.stub&&!e.pre&&!e.ring&&!e.old&&!e.mway&&!e.grav&&e.jam>.6&&(!w||e.jam>w.jam))w=e;
+    if(w){const m=at(w,w.a,w.len/2);wideHint={e:w,x:m[0],y:m[1]};const a=.22+.18*Math.sin(now*4),n=Math.max(2,Math.ceil(w.len*4));
+      d.save();d.lineCap='round';d.lineJoin='round';d.beginPath();for(let i=0;i<=n;i++){const[X,Y]=toO(...at(w,w.a,w.len*i/n));i?d.lineTo(X,Y):d.moveTo(X,Y)}
+      d.globalAlpha=a;d.strokeStyle='#c8b8e8';d.lineWidth=RW*OPU*1.9;d.setLineDash([OPU*.25,OPU*.18]);d.lineDashOffset=-now*OPU*.6;d.stroke();d.restore();
+      const[x,y]=toO(...m);tagF(x,y-OPU*.6-12,'Widen','#c8b8e8')}}
   if(TAR()&&!replay&&!expoCard){const T_=TAR(),[kx,ky0]=toO(T_.x,T_.y),ky=ky0+OPU*(rot?.9:.5)+3,w=tinyW('TAR'),X=Math.round(kx-w/2),Y=Math.round(ky);d.fillStyle='#05040a';d.fillRect(X-2,Y-2,w+4,9);d.fillStyle='#ffb000';d.fillRect(X-2,Y-2,w+4,1);tiny(d,'TAR',X,Y,'#ffb000')}
   if(state==='build'&&TAR()&&!drag){const T_=TAR(),P=paveCalc(),[kx,ky]=toO(T_.x,T_.y),ph=(now*.6)%1;
     d.globalAlpha=.7*(1-ph);d.strokeStyle='#ffb000';d.lineWidth=Math.max(1,Math.round(OPU*.07));d.beginPath();d.arc(kx,ky,OPU*(.9+ph*.7),0,7);d.stroke();d.globalAlpha=1;
@@ -4684,7 +4734,7 @@ function ptAlong(P,C,d){let i=0;while(i<C.length-2&&C[i+1]<d)i++;const u=Math.ma
 // a speed-limit sign: white plate, dark figures; red rim where the bend is near a standstill
 function limSign(c,x,y,mph,bad){const s=String(mph),w=textW(s)+5,h=12,X=Math.round(x-w/2),Y=Math.round(y-h/2);
   c.fillStyle=bad?'#ff3040':P.ink;c.fillRect(X-1,Y-1,w+2,h+2);c.fillStyle='#f0ecff';c.fillRect(X,Y,w,h);text(c,s,X+3,Y+3,'#15101c',1)}
-function tagF(x,y,s,col){const c=octx,w=textW(s)+6,X0=Math.max(1,-ox/K+3),X1=Math.min(Ow,(cw-ox)/K)-3,Y0=Math.max(1,-oy/K+3),Y1=Math.min(Oh,(chh-oy)/K)-3;x=Math.round(Math.max(X0,Math.min(X1-w,x-w/2)));y=Math.round(Math.max(Y0,Math.min(Y1-13,y)));c.fillStyle=col;c.fillRect(x-1,y-1,w+2,13);c.fillStyle=P.ink;c.fillRect(x,y,w,11);text(c,s,x+3,y+1,col)}
+function tagF(x,y,s,col){const c=octx,X0=Math.max(1,-ox/K+3),X1=Math.min(Ow,(cw-ox)/K)-3;while(textW(s)+6>X1-X0&&s.includes(','))s=s.slice(0,s.lastIndexOf(','));const w=textW(s)+6,Y0=Math.max(1,-oy/K+3),Y1=Math.min(Oh,(chh-oy)/K)-3;x=Math.round(Math.max(X0,Math.min(X1-w,x-w/2)));y=Math.round(Math.max(Y0,Math.min(Y1-13,y)));c.fillStyle=col;c.fillRect(x-1,y-1,w+2,13);c.fillStyle=P.ink;c.fillRect(x,y,w,11);text(c,s,x+3,y+1,col)}
 let pvC=null,pvKey='';
 // the road you are drawing, at full road width, so it looks built as you touch
 function previewBand(){
@@ -4891,7 +4941,7 @@ function draw(){
   if(drag&&zoomed()){const p=drag.scr.at(-1),m=28,v=6;let dx=0,dy=0;if(p[0]<m)dx=v;else if(p[0]>cw-m)dx=-v;if(p[1]<m)dy=v;else if(p[1]>chh-m)dy=-v;if(dx||dy)panBy(dx,dy)}
   if(following&&followXY&&state==='run'){const[wx,wy,fc]=followXY,[cx,cy]=toO(wx,wy),r=4+Math.round(Math.sin(now*6)+1);d.fillStyle='#f0ecff';
     for(let k=0;k<16;k++){const a=k/16*Math.PI*2;d.fillRect(Math.round(cx+Math.cos(a)*r),Math.round(cy+Math.sin(a)*r),1,1)}
-    tagF(cx,cy-r-14,`${capF(exitName(ends[fc.src]))} to ${exitName(ends[fc.dest])}, ${Math.round(t-fc.t0)} min${fc.sp<.1&&(fc.wt||0)>1.5?', stuck':''}`,ends[fc.dest].col)}
+    tagF(cx,cy-r-14,`To ${exitName(ends[fc.dest]).replace(/^the /,'')}, ${fc.sp<.1&&(fc.wt||0)>1.5?'stuck':Math.round(t-fc.t0)+' min'}`,ends[fc.dest].col)}
   followXY=null;
   fx=fx.filter(f=>f.t<1);
   // light runs along a road the moment it is built
@@ -5105,7 +5155,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='243';
+const BUILD='244';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -5133,7 +5183,7 @@ function signs(now){
   const w=Math.ceil(cw/2),h=Math.ceil(chh/2);if(!SG||SG.width!==w||SG.height!==h){SG=mkC(w,h);sgc=SG.getContext('2d')}
   const d=sgc;d.clearRect(0,0,w,h);if(!intro&&!msg)return;
   // the map's rectangle in sign pixels
-  const mx=ox/2,my=oy/2,mw=Ow*K/2,mh=Oh*K/2,cx=mx+mw/2,maxW=Math.min(mw-24,mh<140&&mw>mh*1.8?560:300);/* a short, wide map (a turned phone) gets one long line instead of a tall card */
+  const mx=ox/2,my=oy/2,mw=Ow*K/2,mh=Oh*K/2,vx0=Math.max(mx,0),vx1=Math.min(mx+mw,w),cx=(vx0+vx1)/2,maxW=Math.min(vx1-vx0-40,mh<140&&mw>mh*1.8?560:300);/* a short, wide map (a turned phone) gets one long line instead of a tall card */
   if(intro&&T){if(!intro.out&&now-intro.t0>7&&!(S?.L?.tar&&!spent))intro.out=now;if(!intro.out&&S?.L?.tar&&spent>0)intro.out=now;const age=now-intro.t0,out=intro.out?now-intro.out:0/* up for 7 s, or until you tap the map or press Start */,a=Math.max(0,1-out/.4);
     if(a<=0)intro=null;else vms(d,[T.name,...(T.L.twist?wrapText(T.L.twist,maxW):[])],cx,my+8,'#ffb000',a,true)}
   if(msg){const age=now-msg.t0,dur=2+msg.m.length*.045,a=Math.max(0,Math.min(1,(dur-age)/.35));
