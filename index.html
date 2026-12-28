@@ -2929,7 +2929,7 @@ function update(dt){
 }
 
 /* ================= levels ================= */
-function enter(id){failSpot=null;clearTimeout(nudgeT);
+function enter(id){failSpot=null;stuckT=null;stuckA=0;clearTimeout(nudgeT);
   // no road yet a few seconds into a job: say the goal again
   nudgeT=setTimeout(()=>{if(T?.id!==id||state!=='build'||T.endless||id<2||[...edges].some(e=>!e.stub&&!e.pre&&!e.old))return;toast('Join matching colors','#9ff5ff')},7000);
   clearTimeout(winT);$('end').classList.remove('on');speed=1;$('spdv').textContent='1×';
@@ -4469,6 +4469,7 @@ function drawProbe(d,now){if(!probe)return;if(state!=='build'||probe.ver!==netVe
   for(const p of probe.stops){if(p.s0>head)continue;const a=Math.min(1,(head-p.s0)/2),[x,y]=toO(p.x,p.y),r=7+4*Math.sin(now*8);
     d.globalAlpha=a*fade;d.beginPath();d.arc(x,y,r,0,7);d.stroke();d.beginPath();d.moveTo(x-4,y-4);d.lineTo(x+4,y+4);d.moveTo(x+4,y-4);d.lineTo(x-4,y+4);d.stroke()}
   d.globalAlpha=1}
+let stuckSig='',stuckT=null,stuckA=0;
 function guides(d,now){
   if(!S?.L)return;
   drawProbe(d,now);
@@ -4493,12 +4494,15 @@ function guides(d,now){
       gr.addColorStop(0,en.col+(hid.has(en)?pul:'60'));gr.addColorStop(1,en.col+'00');d.fillStyle=gr;d.fillRect(x,y,w,h)}
     d.restore()}
   // who goes where: a faint dotted line from each source to its destination, in the destination's color, until joined
-  if(state==='build'&&S.L.uniq&&!T.endless){d.save();const lw=Math.max(1,Math.round(OPU*.06));
+  // only when you seem stuck: nothing joined or drawn for a while, or Start/Routes found routes still open
+  if(state==='build'&&S.L.uniq&&!T.endless){const sig=edges.length+'/'+pairList.filter(q=>routeOK(q)).length;if(sig!==stuckSig||stuckT==null){stuckSig=sig;stuckT=now}
+    const asked=pairList.some(q=>q.hl&&now-q.hl<6),want=asked||now-stuckT>25?1:0;stuckA+=(want-stuckA)*.06}else stuckA=0;
+  if(state==='build'&&S.L.uniq&&!T.endless&&stuckA>.02){d.save();const lw=Math.max(1,Math.round(OPU*.06));
     for(const[i,j]of S.L.routes){const q=pairList.find(q=>(q.a===i&&q.b===j)||(q.a===j&&q.b===i));if(!q||routeOK(q))continue;
       const A=ends[i],B=ends[j];if(!A||!B)continue;const[ax,ay]=toO(...laneEnd(A,0)),[bx,by]=toO(...laneEnd(B,1)),l=Math.hypot(bx-ax,by-ay);if(l<1)continue;
-      d.globalAlpha=.22;d.fillStyle=B.col;for(let k=0;k<l;k+=1){const x=ax+(bx-ax)*k/l,y=ay+(by-ay)*k/l;d.fillRect(Math.round(x),Math.round(y),lw,lw)}
+      d.globalAlpha=.22*stuckA;d.fillStyle=B.col;for(let k=0;k<l;k+=1){const x=ax+(bx-ax)*k/l,y=ay+(by-ay)*k/l;d.fillRect(Math.round(x),Math.round(y),lw,lw)}
       // a short bright pulse runs along it toward the destination
-      const p=((now*.35+i*.37)%1)*l;d.globalAlpha=.7;for(let k=Math.max(0,p-OPU*.8);k<Math.min(l,p);k++){const x=ax+(bx-ax)*k/l,y=ay+(by-ay)*k/l;d.fillRect(Math.round(x),Math.round(y),lw,lw)}}
+      const p=((now*.35+i*.37)%1)*l;d.globalAlpha=.7*stuckA;for(let k=Math.max(0,p-OPU*.8);k<Math.min(l,p);k++){const x=ax+(bx-ax)*k/l,y=ay+(by-ay)*k/l;d.fillRect(Math.round(x),Math.round(y),lw,lw)}}
     d.restore()}
   // an unjoined pair: a soft arrow on each open lane; the road's wash carries the color
   if(state==='build')for(const q of pairList){if(routeOK(q))continue;const pu=.5;
@@ -4979,7 +4983,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='237';
+const BUILD='238';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
