@@ -463,7 +463,7 @@ const LEVELS=[
  {name:'Grid',mood:'sodium',deco:[['tower',3,1]],twist:'Long greens on the avenue. Long reds for anyone crossing it.',
   towns:[],gates:[['W',7,1],['E',7,1],['N',9.5,2],['S',14.5,2],['N',14.5,3],['S',9.5,3]],frame:[1,1.5,23,12.5],
   city:[[1,1.5,8.1,5.6],[10.9,1.5,13.1,5.6],[15.9,1.5,23,5.6],[1,8.4,8.1,12.5],[10.9,8.4,13.1,12.5],[15.9,8.4,23,12.5]],
-  routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:2,tun:false,budget:210,goal:80,R:2.4,sig:{v:2.4},
+  routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:3,tun:false,budget:210,goal:80,R:2.4,sig:{v:2.4},
   target:{a:170,c:1.88}},
  {name:'No Left Turn',mood:'night',deco:[['tower',3,1]],twist:'Three rights make a left.',
   towns:[],gates:[['W',7,1],['E',7,2],['N',12,3],['S',12,4]],frame:[6,0,18,14],uniq:1,noLeft:true,noRing:true,
@@ -5204,7 +5204,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='246';
+const BUILD='247';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
