@@ -73,7 +73,7 @@ header{display:flex;align-items:center;gap:16px;padding:8px 14px;background:var(
 header .ico{min-width:40px;justify-content:center;padding:0 10px}
 header .ico[aria-pressed]{background:var(--panel);color:var(--dim);--edge:var(--line)}
 header .ico[aria-pressed=true]{color:var(--accent);--edge:#4a4458}
-#budstat.out b{animation:outt .9s steps(2) 2}#budstat.out{animation:bsh .3s steps(3)}@keyframes bsh{33%{transform:translateX(-3px)}66%{transform:translateX(3px)}}@keyframes outt{50%{color:var(--red)}}
+#budstat.out b{animation:outt .9s steps(2) 2}#undo.hold{background-image:linear-gradient(90deg,rgba(255,77,60,.45),rgba(255,77,60,.45));background-repeat:no-repeat;animation:hfill .8s linear forwards}@keyframes hfill{from{background-size:0 100%}to{background-size:100% 100%}}#budstat.out{animation:bsh .3s steps(3)}@keyframes bsh{33%{transform:translateX(-3px)}66%{transform:translateX(3px)}}@keyframes outt{50%{color:var(--red)}}
 #budstat.gain b{animation:gain .8s steps(2)}@keyframes gain{50%{color:var(--accent)}}
 main{flex:1;position:relative;min-height:0;background:var(--ink)}
 #fc{position:absolute;right:8px;top:8px;padding:4px 10px;background:#0d0b12ee;box-shadow:0 0 0 2px #000;font-size:20px;line-height:24px;pointer-events:none;white-space:nowrap}#fc b{font-weight:400;color:var(--bone)}
@@ -212,9 +212,9 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
     <button data-tool="erase" title="Bulldozer (4)"><i data-ico="erase"></i><span class="lab">Bulldozer</span></button>
   </div>
   <div class="grp">
-    <button id="undo" title="Undo (Z)"><i data-ico="undo"></i><span class="lab">Undo</span></button>
-    <button id="clear" title="Clear all"><i data-ico="clear"></i><span class="lab">Clear</span></button>
-    <button id="follow" aria-pressed="false" title="Follow a driver (F)"><i data-ico="follow"></i><span class="lab">Follow</span></button>
+    <button id="undo" title="Undo (Z). Hold to clear everything"><i data-ico="undo"></i><span class="lab">Undo</span></button>
+    <button id="clear" hidden><i data-ico="clear"></i></button>
+    <button id="follow" aria-pressed="false" hidden><i data-ico="follow"></i></button>
   </div>
   <div class="grp">
     <button id="spd" title="Speed"><i data-ico="ff"></i><span id="spdv">1×</span></button>
@@ -697,7 +697,8 @@ function tileSetup(T){
       const site=F.find(b=>b.w>=1.15&&b.h>=1.05);if(site){site.site=stage;if(stage===3)site.sign={word:'OPEN',col:'amber'}}
       const used=new Set((LV.deco||[]).map(d=>d[5]).filter(Boolean)),wl=W_.filter(q=>!used.has(Array.isArray(q)?q[0]:q)).map(w=>[R2(),w]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);let n=0,k=0;
       // a burnt-out letter only ever shows up on a sign written for it, so a random dark letter can't spell anything rude
-      for(const b of F){if(n>=3||b===site||k>=wl.length)continue;const q=wl[k],w=Array.isArray(q)?q[0]:q;if(b.w*20<w.length*4+2)continue;k++;b.sign={word:w,col:cols[(n+T.id)%3]};if(Array.isArray(q))b.sign.dead=q[1];n++}}
+      const nMax=(LV.deco||[]).some(d=>d[0]!=='roof'&&d[0]!=='lot')?1:2;
+      for(const b of F){if(n>=nMax||b===site||k>=wl.length)continue;const q=wl[k],w=Array.isArray(q)?q[0]:q;if(b.w*20<w.length*4+2)continue;k++;b.sign={word:w,col:cols[(n+T.id)%3]};if(Array.isArray(q))b.sign.dead=q[1];n++}}
     for(let i=trees.length-1;i>=0;i--){const tr=trees[i];if(blocks.some(b=>b.fill&&tr.x>b.x-.25&&tr.x<b.x+b.w+.25&&tr.y>b.y-.25&&tr.y<b.y+b.h+.25))trees.splice(i,1)}}
   return{L:LV,rules:LV,blocks,props,gates,towns,budget:LV.budget,par:LV.target.a,goal:LV.goal,R:LV.R,trucks:LV.trucks||0,bus:LV.bus||0,fly:LV.fly,tun:LV.tun,load:LV.load||10,trees};
 }
@@ -2015,7 +2016,7 @@ function lightTap(x,y){let n=null,bd=.8;for(const m of nodes){const d=Math.hypot
 const capF=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function carTap(x,y){if(state!=='run')return false;let best=null,bd=.4;
   for(const e of edges){if(e.stub||e.f===2)continue;for(const[ln]of lanesOf(e))for(const c of ln){if(c.van||c.wx==null)continue;const d=Math.hypot(c.wx-x,c.wy-y);if(d<bd){bd=d;best=c}}}
-  if(!best)return false;follow=best;following=true;tapF=true;$('follow').setAttribute('aria-pressed',true);sfx.snap?.();return true}
+  if(!best){if(following){following=false;follow=null;$('follow').setAttribute('aria-pressed',false)}return false}follow=best;following=true;tapF=true;$('follow').setAttribute('aria-pressed',true);sfx.snap?.();return true}
 function liftAt(x,y){
   const near=(R,st)=>[...edges].find(e=>e.lift&&(!st||e.lift[2]===st)&&(e.lift[3]||[e.lift]).some(c=>Math.hypot(c[0]-x,c[1]-y)<R));
   const fe=near(.8);
@@ -2973,7 +2974,7 @@ function enter(id){failSpot=null;tapped=0;rings=[];stuckT=null;stuckA=0;clearTim
   document.querySelector('[data-tool=tun]').hidden=true;if(!S.tun&&tool==='tun')setTool('road');// every job starts with the plain road tool
   setTool('road');
   intro={t0:performance.now()/1000};
-  $('follow').hidden=!!S.L.teach;
+  $('follow').hidden=true;
   const cv_=$('cv');cv_.style.animation='none';void cv_.offsetWidth;cv_.style.animation='';
   $('lvl').textContent=T.daily?'Daily · '+dayName():T.name;
   $('menu').classList.remove('on');$('end').classList.remove('on');
@@ -4671,13 +4672,14 @@ function genFill(){if(!S||!T)return;S.blocks=S.blocks.filter(b=>!b.out);S.trees=
         if(bw>.45&&bh>.45&&ok(bx,by,bw,bh))S.blocks.push({x:bx,y:by,w:bw,h:bh,s:R(),deco:1,fill:1,out:1})}}
   })}
 // the exit roads run on out to the edge of the screen; a light shade and a dashed line mark where the map ends
-function drawFillRoads(){if(!T?.fr)return;const[a,b,c,d]=T.fr;if(T.x0>=a-.01&&T.x1<=c+.01&&T.y0>=b-.01&&T.y1<=d+.01)return;
+let frA=1;
+function drawFillRoads(){if(!T?.fr)return;frA+=((state==='build'?1:0)-frA)*.08;const[a,b,c,d]=T.fr;if(T.x0>=a-.01&&T.x1<=c+.01&&T.y0>=b-.01&&T.y1<=d+.01)return;
   g.save();g.transform(PPU,0,0,PPU,-T.x0*PPU,-T.y0*PPU);const p=1/PPU,wd=2*(LANEW+RW/2),ac=RAMPS[M_ASPH][1],asC=`rgb(${ac&255},${(ac>>8)&255},${(ac>>16)&255})`;
-  g.fillStyle='rgba(6,4,16,.16)';g.beginPath();g.rect(T.x0,T.y0,T.x1-T.x0,T.y1-T.y0);g.rect(a,b,c-a,d-b);g.fill('evenodd');
+  g.fillStyle=`rgba(6,4,16,${(.16*frA).toFixed(3)})`;g.beginPath();g.rect(T.x0,T.y0,T.x1-T.x0,T.y1-T.y0);g.rect(a,b,c-a,d-b);g.fill('evenodd');
   for(const q of fillGates()){const hz=!!q.ox;
     if(hz){const x0=q.ox<0?T.x0:q.bx,x1=q.ox<0?q.bx:T.x1;g.fillStyle=asC;g.fillRect(x0,q.by-wd/2,x1-x0,wd);g.fillStyle='#c8a040';g.fillRect(x0,q.by-p,x1-x0,p);g.fillRect(x0,q.by+p,x1-x0,p)}
     else{const y0=q.oy<0?T.y0:q.by,y1=q.oy<0?q.by:T.y1;g.fillStyle=asC;g.fillRect(q.bx-wd/2,y0,wd,y1-y0);g.fillStyle='#c8a040';g.fillRect(q.bx-p,y0,p,y1-y0);g.fillRect(q.bx+p,y0,p,y1-y0)}}
-  g.fillStyle='rgba(240,236,255,.22)';for(let x=a;x<c;x+=.5){g.fillRect(x,b,.25,p);g.fillRect(x,d-p,.25,p)}for(let y=b;y<d;y+=.5){g.fillRect(a,y,p,.25);g.fillRect(c-p,y,p,.25)}
+  if(frA>.02){g.fillStyle=`rgba(240,236,255,${(.22*frA).toFixed(3)})`;}else g.fillStyle='rgba(0,0,0,0)';for(let x=a;x<c;x+=.5){g.fillRect(x,b,.25,p);g.fillRect(x,d-p,.25,p)}for(let y=b;y<d;y+=.5){g.fillRect(a,y,p,.25);g.fillRect(c-p,y,p,.25)}
   g.restore()}
 /* ---- long exposure ----
    The win replay plays back like a night photograph with the shutter held open: the city goes dark, every car draws
@@ -4949,7 +4951,7 @@ function hud(){for(const el of document.querySelectorAll('.m .k:not(#effk)'))pxT
   $('play').classList.toggle('ready',state==='build'&&pairList.length>0&&pairList.every(routeOK));
   const pi=$('play').querySelector('[data-ico]');if(pi.dataset.ico!==(pl?'pause':'play')){pi.dataset.ico=pl?'pause':'play';pi.innerHTML=ico(pi.dataset.ico)}
   tape();
-  $('undo').disabled=!hist.length;$('clear').disabled=![...edges].some(e=>!e.stub&&!e.old);
+  $('undo').disabled=!hist.length&&![...edges].some(e=>!e.stub&&!e.old);$('clear').disabled=![...edges].some(e=>!e.stub&&!e.old);
 }
 // what's coming next and how soon: tides, storms, the rush, the crowd, the next new colour
 function forecast(){const L=S.L,ev=[],add=(w,s,c,now)=>ev.push({w,s,c,now});
@@ -4971,9 +4973,9 @@ function forecast(){const L=S.L,ev=[],add=(w,s,c,now)=>ev.push({w,s,c,now});
   if(!e){if(!el.hidden)el.hidden=true;return}
   const h=e.now===1?`${e.w} <b>now</b>`:`${e.w} in <b>${Math.ceil(e.s)}s</b>`;if(el.hidden)el.hidden=false;if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;el.style.color=e.c}}
 function tape(){forecast();
-  const f=Math.floor(t*30),mm=String(Math.floor(f/1800)).padStart(2,'0'),ss=String(Math.floor(f/30)%60).padStart(2,'0'),ff=String(f%30).padStart(2,'0');
+  const sT=Math.floor(t),mm=String(Math.floor(sT/60)),ss=String(sT%60).padStart(2,'0');
   const st=state==='build'?'edit':state==='win'?'clear':state==='fail'?'stop':paused?'pause':slo<.9?'slow':speed>1?'ff':'play';
-  const el=$('tape');if(el.className!=='lcd '+st)el.className='lcd '+st;el.querySelector('b').textContent=st==='edit'?'EDIT':st==='clear'?'CLEAR':st==='stop'?'STOP':st==='pause'?'PAUSE':st==='slow'?'SLOW':st==='ff'?'FF '+speed+'×':'PLAY';el.querySelector('span').textContent=`${mm}:${ss}:${ff}`;
+  const el=$('tape');if(el.className!=='lcd '+st)el.className='lcd '+st;el.querySelector('b').textContent=st==='edit'?'EDIT':st==='clear'?'CLEAR':st==='stop'?'STOP':st==='pause'?'PAUSE':st==='slow'?'SLOW':'PLAY';{const tx=`${mm}:${ss}`,sp=el.querySelector('span');if(sp.textContent!==tx)sp.textContent=tx}
 }
 // one Road button for every road type: tap it again for a tray of types and prices
 const LVN=['Road','Overpass','Level 2','Level 3'];
@@ -5008,7 +5010,9 @@ function pickLevel(nx){
   else setTool('road')}
 function bridgeLabel(){const b=document.querySelector('[data-tool=fly]');b.querySelector('.lab').textContent='Overpass';b.querySelector('.cost').textContent=S?.fly>1?'≤'+S.fly:'';b.title='Overpass (2): the road stays on the ground and lifts only where it crosses another road or water. Stacks up as high as the job allows'}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const x=b.dataset.tool;if(x==='road')roadTap();else{if(x==='fly')bz=Math.max(1,bz);setTool(x)}});
-$('undo').onclick=undo;
+{let hT=0,held=false;const U=$('undo');U.onclick=()=>{if(held){held=false;return}undo()};
+  U.addEventListener('pointerdown',()=>{held=false;clearTimeout(hT);U.classList.add('hold');hT=setTimeout(()=>{held=true;U.classList.remove('hold');clearRoads()},800)});
+  for(const ev of['pointerup','pointerleave','pointercancel'])U.addEventListener(ev,()=>{clearTimeout(hT);U.classList.remove('hold')})}
 $('clear').onclick=clearRoads;
 $('follow').onclick=()=>{following=!following;follow=null;$('follow').setAttribute('aria-pressed',following);if(following&&state==='build')toast('Press Start first')};
 $('spd').onclick=()=>{speed=speed%3+1;$('spdv').textContent=speed+'×';hud()};
@@ -5023,7 +5027,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='240';
+const BUILD='241';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -5384,7 +5388,7 @@ addEventListener('keydown',e=>{
   if(e.key===' '){e.preventDefault();togglePlay()}
   else if(e.key==='z'||e.key==='Z')undo();
   else if('1234'.includes(e.key)){const x=['road','fly','tun','erase'][+e.key-1];if((x!=='fly'||S?.fly)&&(x!=='tun'||S?.tun))document.querySelector(`[data-tool=${x}]`).click()}
-  else if((e.key==='f'||e.key==='F')&&T&&!$('follow').hidden)$('follow').click();
+  else if((e.key==='f'||e.key==='F')&&T)$('follow').click();
   else if(e.key==='s'||e.key==='S')$('sfx').click();
   else if(e.key==='m'||e.key==='M')$('radio').click();
   else if(e.key==='Escape'){if(!$('setp').hidden)$('setp').hidden=true;else if(!$('tray').hidden)trayClose();else menu()}
