@@ -296,6 +296,21 @@ const islD=(x,y,cx,cy,r)=>{const sd=Math.round(cx*31+cy*17);return(blobQ(x,y,cx,
 const inDeck=(x,y,m=0)=>(WORLD.decks||[]).some(d=>d.r.some(([a,b,c,e])=>x>a-m&&x<c+m&&y>b-m&&y<e+m));
 function inWater(x,y){if(inDeck(x,y))return false;for(const[cx,cy,r,k]of WORLD.islands)if(k==='pier'?Math.abs(x-cx)<PIERH(r)&&Math.abs(y-cy)<PIERH(r):islD(x,y,cx,cy,r)<0)return false;return waterDist(x,y)<0}
 const inPark=(x,y,m=0)=>WORLD.parks.some(([a,b,c,d])=>x>a-m&&x<c+m&&y>b-m&&y<d+m);
+const onHill=(x,y)=>!!WORLD.hill&&hillH(x,y)>.02;
+// a hill: a flat top, then slopes that run out unevenly to the street. Height in the same units as a garage floor
+function hillH(x,y){const L=WORLD.hill;if(!L)return 0;const dx=x-L.x,dy=y-L.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx),r1=L.r1*(1+.13*Math.sin(2*a+.7)+.07*Math.sin(3*a+2.1));
+  const u=Math.max(0,Math.min(1,(r1-d)/(r1-L.r0)));return L.H*u*u*(3-2*u)}
+function hillProf(e){const P=e.pts,n=P.length/2,h=[];for(let k=0;k<n;k++)h.push(hillH(P[2*k],P[2*k+1]));const C=e.cum;e.hg=[];
+  for(let k=0;k<n;k++){const i=Math.max(0,k-4),j=Math.min(n-1,k+4);e.hg.push(Math.abs(h[j]-h[i])/((C[j]-C[i])||1))}e.hgM=Math.max(0,...e.hg);
+  e.cut=[];for(let d=.1;d<e.len;d+=.12){const[x,y,ux,uy]=at(e,e.a,d),o=RW/2+.08,hl=hillH(x-uy*o,y+ux*o),hr=hillH(x+uy*o,y-ux*o),dh=hl-hr;if(Math.abs(dh)>.035){const q=dh>0?1:-1;e.cut.push([x-uy*o*q,y+ux*o*q,x+uy*o*q,y-ux*o*q])}}
+  if(e.hgM<.02){e.hg=null;e.hgM=0}}
+function drawCuts(){if(!WORLD.hill)return;const G=g;G.setTransform(...FM);const s_=Math.max(1,Math.round(PPU/14));
+  for(const e of edges){if(e.f||!e.cut?.length)continue;for(const[ux_,uy_,lx,ly]of e.cut){const[a,b]=toF(ux_,uy_),[c,d]=toF(lx,ly);
+    G.fillStyle='#3a3654';G.fillRect(Math.round(a),Math.round(b),s_,s_);G.fillStyle='rgba(2,2,8,.55)';G.fillRect(Math.round(c),Math.round(d),s_,s_)}}}
+// on the hill a gentle grade barely matters, a steep one is a crawl in first gear
+const hillV=g_=>{const q=Math.max(0,g_-.06)/.08;return Math.max(.02,1/(1+q*q*(1+q)))};
+const hillMaxG=()=>Math.max(0,...[...edges].filter(e=>!e.f&&!e.stub&&e.hgM).map(e=>e.hgM));
+const gradeCol=g_=>g_<=.08?'#7dff6a':g_<=.12?'#ffc457':'#ff3040';
 
 const TILES=[];
 // Each stop on the road atlas is a hand-made puzzle: a few streams of traffic and one twist.
@@ -409,6 +424,11 @@ const LEVELS=[
  garage:{x:12,y:7,r:1,floors:3},
  routes:[[1,0],[0,1],[2,3],[3,2]],fly:1,tun:true,bus:.12,budget:280,goal:110,R:3.2,
  target:{a:225,c:1.4}},
+{name:'Hill Town',mood:'cold',deco:[],twist:'The town is up on the hill. Straight up is short and steep, and cars crawl. Wind your way up.',
+ towns:[[14,4,'Hilltop']],gates:[['S',6,1],['E',11,2]],frame:[2,0,22,14],
+ hill:{x:14,y:4.6,r0:1.7,r1:6,H:1.1},
+ routes:[[1,0],[0,1],[2,0],[0,2]],fly:0,tun:false,budget:150,goal:60,R:.8,
+ target:{a:85,c:1.4}},
  {name:'Game Night',fin:1,mood:'neon',deco:[['roof',16.8,1.9,2.8,1.3,'HOSPITAL','pink'],['lot',4.6,10.9,2.6,1.3]],twist:'Crowds come and go at once.',
   towns:[],gates:[['W',5,1],['E',9,1],['N',8.5,2],['S',15.5,2],['N',15.5,3],['S',8.5,3],{door:'in',x:12,y:5.4,face:'N',stad:1},{door:'out',x:12,y:8.6,face:'S',stad:1}],frame:[1,0,23,14],uniq:1,lots:[[10,5.4,14,8.6,'stadium']],
   routes:[[0,6],[1,6],[2,6],[3,6],[7,0],[7,1],[7,2],[7,3],[4,5],[5,4]],emg:{every:9,from:[4,5],first:5},surge:{gates:[7],every:60,n:24,first:34},rush:{home:[0,1,2,3],work:[7],period:60,first:2},fly:1,tun:true,budget:300,goal:110,R:2.6,
@@ -595,7 +615,7 @@ function endlessOver(en,why0){
 function setTerrain(L){
   WORLD.rivers=(L.rivers||[]).map((r0,ri)=>{const r=meander(L,r0,ri),s_=catmull(r.p,12),cum=[0];for(let i=1;i<s_.length;i++)cum.push(cum[i-1]+Math.hypot(s_[i][0]-s_[i-1][0],s_[i][1]-s_[i-1][1]));return{w:r.w,p:r.p,s:s_,cum,len:cum[cum.length-1]}});
   WORLD.rails=(L.rails||[]).map(r=>{const s_=catmull(r.p,12),cum=[0];for(let i=1;i<s_.length;i++)cum.push(cum[i-1]+Math.hypot(s_[i][0]-s_[i-1][0],s_[i][1]-s_[i-1][1]));return{w:r.w||.9,p:r.p,s:s_,cum,len:cum[cum.length-1]}});
-  WORLD.lakes=L.lakes||[];WORLD.islands=L.islands||[];WORLD.decks=L.decks||[];WORLD.parks=L.parks||[];WORLD.rocks=L.rocks||[];WORLD.flats=L.flats||[];WORLD.ice=L.ice||[];WORLD.city=(L.city||[]).concat((L.lots||[]).map(r=>r.slice(0,4)));
+  WORLD.lakes=L.lakes||[];WORLD.islands=L.islands||[];WORLD.decks=L.decks||[];WORLD.parks=L.parks||[];WORLD.hill=L.hill||null;WORLD.rocks=L.rocks||[];WORLD.flats=L.flats||[];WORLD.ice=L.ice||[];WORLD.city=(L.city||[]).concat((L.lots||[]).map(r=>r.slice(0,4)));
 }
 const inIce=(x,y)=>WORLD.ice.some(([cx,cy,rx,ry])=>blobQ(x,y,cx,cy,rx,ry)<1);
 const inFlat=(x,y)=>WORLD.flats.some(([cx,cy,rx,ry])=>blobQ(x,y,cx,cy,rx,ry)<1);
@@ -618,7 +638,7 @@ function tileSetup(T){
   const R3=rng(9100+T.id*23),EP=towns.map(o=>({x:o.x,y:o.y})).concat(gates.map(g=>({x:g.x,y:g.y}))),segs=[];
   for(const[a,b]of LV.routes||[])if(EP[a]&&EP[b])segs.push([EP[a].x,EP[a].y,EP[b].x,EP[b].y]);
   const dSeg=(x,y)=>{let m=9;for(const[a,b,c,d]of segs){const vx=c-a,vy=d-b,l=vx*vx+vy*vy||1,u=Math.max(0,Math.min(1,((x-a)*vx+(y-b)*vy)/l));m=Math.min(m,Math.hypot(a+vx*u-x,b+vy*u-y))}return m};
-  const landBad=(px,py)=>px<T.x0+.1||py<T.y0+.1||px>T.x1-.1||py>T.y1-.1||waterDist(px,py)<.6||inRock(px,py,.4)||inCity(px,py,.4)||inPark(px,py,.3)||inIce(px,py)||inFlat(px,py)||inRail(px,py,.7)||
+  const landBad=(px,py)=>px<T.x0+.1||py<T.y0+.1||px>T.x1-.1||py>T.y1-.1||waterDist(px,py)<.6||inRock(px,py,.4)||inCity(px,py,.4)||inPark(px,py,.3)||onHill(px,py)||inIce(px,py)||inFlat(px,py)||inRail(px,py,.7)||
       towns.some(o=>Math.hypot(o.x-px,o.y-py)<2)||gates.some(o=>Math.hypot(o.x-px,o.y-py)<1.9)||(LV.old||[]).some(o=>o.p.some(([a,b])=>Math.hypot(a-px,b-py)<1.2));
   const rectFree=(x,y,w,h,cl,taken)=>{for(let u=0;u<=1;u+=.25)for(const v of[0,.5,1]){const px=x+w*u,py=y+h*v;if(landBad(px,py)||dSeg(px,py)<cl)return false}
     return!taken.some(([k,a,b,c=.8,d=.8])=>x<a+c+.4&&x+w>a-.4&&y<b+d+.4&&y+h>b-.4)};
@@ -631,8 +651,9 @@ function tileSetup(T){
       for(let q=0;q<n;q++){const x=cx+(R()-.5)*2.2,y=cy+(R()-.5)*1.6;if(waterDist(x,y)<.4||inRock(x,y,.3)||inCity(x,y,.2)||inIce(x,y)||inFlat(x,y)||(LV.old||[]).some(o=>o.p.some(([a,b])=>Math.hypot(a-x,b-y)<1))||onDeco(x,y)||towns.some(o=>Math.hypot(o.x-x,o.y-y)<1.4)||gates.some(o=>Math.hypot(o.x-x,o.y-y)<1.4))continue;trees.push({x,y,r:.16+R()*.14,s:R()})}}
   for(const[cx,cy,r]of WORLD.islands)for(let q=0;q<Math.round(r*4);q++){const an=R()*6.283,dd=Math.sqrt(R())*r*.72,x=cx+Math.cos(an)*dd,y=cy+Math.sin(an)*dd;void({x,y,r:.18+R()*.16,s:R()})}
   for(const[a,b,c,d]of WORLD.parks)for(let x=a+.5;x<c;x+=.9)for(let y=b+.5;y<d;y+=.9){if(R()<.42)trees.push({x:x+(R()-.5)*.4,y:y+(R()-.5)*.4,r:.3+R()*.25,s:R(),park:1})}
+  if(WORLD.hill){const H_=WORLD.hill;for(let x=T.x0+.4;x<T.x1;x+=.8)for(let y=T.y0+.4;y<T.y1;y+=.8){const h=hillH(x,y)/H_.H;if(h>.05&&h<.9&&R()<.3&&!towns.some(o=>Math.hypot(o.x-x,o.y-y)<2))trees.push({x:x+(R()-.5)*.4,y:y+(R()-.5)*.4,r:.22+R()*.2,s:R(),park:1})}}
   // the rest of the city: rows of low rooftops along the map's edges. Scenery only; a road just clears them
-  {const R2=rng(7000+T.id*17),bad=(px,py)=>waterDist(px,py)<.6||inRock(px,py,.4)||inCity(px,py,.4)||inPark(px,py,.3)||inIce(px,py)||inFlat(px,py)||inRail(px,py,.7)||onDeco(px,py)||
+  {const R2=rng(7000+T.id*17),bad=(px,py)=>waterDist(px,py)<.6||inRock(px,py,.4)||inCity(px,py,.4)||inPark(px,py,.3)||onHill(px,py)||inIce(px,py)||inFlat(px,py)||inRail(px,py,.7)||onDeco(px,py)||
       towns.some(o=>Math.hypot(o.x-px,o.y-py)<2)||gates.some(o=>Math.hypot(o.x-px,o.y-py)<1.9)||(LV.old||[]).some(o=>o.p.some(([a,b])=>Math.hypot(a-px,b-py)<1.2));
     const ok=(x,y,w,h)=>{for(let u=0;u<=1;u+=.25)for(const v of[0,.5,1])if(bad(x+w*u,y+h*v))return false;return!blocks.some(b=>x<b.x+b.w+.3&&x+w>b.x-.3&&y<b.y+b.h+.3&&y+h>b.y-.3)};
     const add=(x,y,w,h)=>{for(const k of[1,.6])if(ok(x,y,w*k,h*k)){blocks.push({x,y,w:w*k,h:h*k,s:R2(),deco:1,fill:1});return}};
@@ -767,6 +788,7 @@ function mkEdge(a,b,f,P,ow=0,demo=0,pre=0,z=0){
   e.cost=pre?0:an.cost+demo*DEMO;e.pre=+pre||0;e.z=z;if(gravNow&&!f&&!pre)e.grav=1;if(wideNow&&!f&&!pre){e.wide=1;e.A.wide=e.B.wide=1}if(an.ice){e.icy=1;e.lim=1}if(S?.L?.local&&!f&&!e.stub&&inLocal(P)){e.lim=1;e.loc=1}
   if(pre>=2){e.old=1;if(pre===3)e.lim=1;if(!S?.L?.market&&!S?.L?.mway){e.sf=e.sf.map(v=>v*OLDV);e.tt/=OLDV}}
   e.arrows=[];for(let d=1.1;d<e.len-1.1;d+=2.6)e.arrows.push(d);
+  if(WORLD.hill&&!f)hillProf(e);
   a.adj.push(e);b.adj.push(e);edges.add(e);spent+=e.cost;dirty=1;return e;
 }
 function rmEdge(e,requeue=true){
@@ -2153,10 +2175,11 @@ const STAR3={
   'Snow Day':{lab:'Roads reopen in 10 s',val:()=>sec(QS.snC),ok:()=>QS.snC<10,miss:()=>'Snow kept a road shut over 10 s'},
   'Terminus':W3('Waits under 10 s','any',10,'A car sat # s'),
   'Cloverleaf':B3('No flat crossings',()=>!nodes.some(n=>n.cx),()=>String(nodes.filter(n=>n.cx).length)),
+  'Hill Town':B3('Max grade 8%',()=>hillMaxG()>0&&hillMaxG()<=.085,()=>hillMaxG()?Math.round(hillMaxG()*100)+'%':'–'),
   'Rooftop':B3('Ramp grade 8% or less',()=>hxMaxG()>0&&hxMaxG()<=.08,()=>hxMaxG()?(hxMaxG()*100).toFixed(1)+'%':'–'),
   'The Stack':W3('No car ever stops','any',1.5,'A car stopped for # s'),
 };
-const STAR3SH={'Rooftop':'Grade 8%','Hot Tar':'All tar laid','Pileup':'Max wait 30 s','Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Avenue stops','Wider Road':'Extra cars','Swap Sides':'No overpasses','Under the Tracks':'Max wait 14 s','Night Shift':'Max wait 8.5 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Gate max 6 s','The Piers':'Piers used','Zipper':'Max wait 45 s','The Crossing':'Ferry load','Freight':'No cracks','Shortcut':'Max wait 15 s','Siren':'Siren max 5 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Car Wash':'Max wait 30 s','School Run':'School max 8 s','Rush Downtown':'Bus max 10 s','Flood Zone':'Flood holds','Black Ice':'Spinouts','Demolition':'Buried max 10s','Snow Day':'Snowed max 10s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings','The Stack':'Car stops'};
+const STAR3SH={'Hill Town':'Grade 8%','Rooftop':'Grade 8%','Hot Tar':'All tar laid','Pileup':'Max wait 30 s','Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Avenue stops','Wider Road':'Extra cars','Swap Sides':'No overpasses','Under the Tracks':'Max wait 14 s','Night Shift':'Max wait 8.5 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Gate max 6 s','The Piers':'Piers used','Zipper':'Max wait 45 s','The Crossing':'Ferry load','Freight':'No cracks','Shortcut':'Max wait 15 s','Siren':'Siren max 5 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Car Wash':'Max wait 30 s','School Run':'School max 8 s','Rush Downtown':'Bus max 10 s','Flood Zone':'Flood holds','Black Ice':'Spinouts','Demolition':'Buried max 10s','Snow Day':'Snowed max 10s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings','The Stack':'Car stops'};
 const star3=()=>S?.L&&!S.L.endless?STAR3[S.L.name]||null:null;
 const evNow=()=>Math.max(QS.ev,QS.evT!=null?t-QS.evT:0);
 function qsCar(c,e,dt,from){if(c.sp<.1&&!c.atStop&&!c.poW&&!c.yw&&!c.van&&!c.crash)c.qw=(c.qw||0)+dt;else{c.qw=0;c.hb=0}
@@ -2664,7 +2687,7 @@ function climbAll(){for(const e of edges){e.sv=1;e.steep=null;if(e.pre||e.stub)c
 // freeway flyovers are built for speed: wide, banked and with nothing to stop for
 const FLYV=()=>T.L?.stack?1.35:1.2;
 const rampL=e=>T.L?.stack?CLIMB*(e.z||1):CLIMB_G;
-function grade(e,from,pos){if(e.hx){if(e.hx.roof)return 1;const g_=hxG(e,from,pos);return g_>HX_BUSG?.1:1-g_*2.5}const to=other(e,from),R=e.f===2?DIG:CLIMB_G;
+function grade(e,from,pos){if(e.hg&&!e.hx&&!e.f)return Math.max(.5,1-hxG(e,from,pos)*2);if(e.hx){if(e.hx.roof)return 1;const g_=hxG(e,from,pos);return g_>HX_BUSG?.1:1-g_*2.5}const to=other(e,from),R=e.f===2?DIG:CLIMB_G;
   if(e.f===1)return pos<R&&!onLevel(from,e)?.45+.2*pos/R:1;
   if(e.f===2)return pos>e.len-R&&!onLevel(to,e)?.45:.7;return 1}
 // a left turn at a plain crossing cuts across the oncoming lane, so it waits for a gap
@@ -2788,7 +2811,7 @@ function update(dt){
             if(c.tsp)want=1}
           c.poW=want;c.po=(c.po||0)+(want-(c.po||0))*Math.min(1,dt*5)}
         if(c.vis>0)c.vis=Math.max(0,c.vis-Math.max(c.sp,.5)*dt*.7);
-        let v=c.v*(c.vk||1)*(e.f===1?FLYV()*(e.sv||1):e.f===2?(e.sv||1):1)*(e.crk?.8:1)*snowV(e)*(e.wv||1)*wxK*sfAt(e,from,c.pos)*(c.truck||c.bus?tkAt(e,from,c.pos)*(e.f?grade(e,from,c.pos):1):e.hg?Math.max(.35,Math.min(1,1-(hxG(e,from,c.pos)-.05)*8)):1);
+        let v=c.v*(c.vk||1)*(e.f===1?FLYV()*(e.sv||1):e.f===2?(e.sv||1):1)*(e.crk?.8:1)*snowV(e)*(e.wv||1)*wxK*sfAt(e,from,c.pos)*(c.truck||c.bus?tkAt(e,from,c.pos)*(e.f?grade(e,from,c.pos):1):e.hg?(e.hx?Math.max(.35,Math.min(1,1-(hxG(e,from,c.pos)-.05)*8)):hillV(hxG(e,from,c.pos))):1);
         if(e.ring&&e.rv)v=Math.min(v,c.v*(c.vk||1)*e.rv);
         let lim=Math.min(leadLim(e,ln,i,c,e.icy?ICEGAP:c.gap||GAP),deckStop(e,from,c),ferryStop(e,from,c));
         if(c.poW)lim=Math.min(lim,c.pos+.12*(1-c.po));
@@ -3405,7 +3428,7 @@ function buildLayers(){
   const set=(m,mat,l,f)=>{for(let i=0;i<N;i++)if(m[i]){MAT[i]=mat;LVL[i]=f?f(i):l}};
   const vn=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),fx_=x-xi,fy_=y-yi,sx=fx_*fx_*(3-2*fx_),sy=fy_*fy_*(3-2*fy_),h_=(a,b)=>hsh(a+T.id*77,b);return(h_(xi,yi)*(1-sx)+h_(xi+1,yi)*sx)*(1-sy)+(h_(xi,yi+1)*(1-sx)+h_(xi+1,yi+1)*sx)*sy};
   // the ground under the roads never changes while you build, so it is drawn once per city and screen size and reused
-  let iceM=null;const tKey=[T.id,W,H,PPU,JSON.stringify([WORLD.rivers.length,WORLD.lakes,WORLD.islands,WORLD.decks,WORLD.rocks,WORLD.flats,WORLD.ice,WORLD.parks,S.props,(S.towns||[]).length,WORLD.rivers.map(r=>r.s?.[0])])].join('|');
+  let iceM=null;const tKey=[T.id,W,H,PPU,JSON.stringify([WORLD.hill,WORLD.rivers.length,WORLD.lakes,WORLD.islands,WORLD.decks,WORLD.rocks,WORLD.flats,WORLD.ice,WORLD.parks,S.props,(S.towns||[]).length,WORLD.rivers.map(r=>r.s?.[0])])].join('|');
   LOGL=[];if(terrainC&&terrainC.key===tKey){MAT.set(terrainC.MAT);LVL.set(terrainC.LVL);tideQ=terrainC.tideQ;tideK=-1;iceM=terrainC.iceM;foam=terrainC.foam}
   else{
   // vacant lots: old concrete slabs with seams and cracks, loose gravel between them, a few weeds
@@ -3524,6 +3547,26 @@ function buildLayers(){
     for(let q=0;q<n;q++){const a=h3(k*5+q,17)*6.283,dd=r*(1.14+h3(q,k+40)*.14),[rx,ry]=toF(cx+Math.cos(a)*dd,cy+Math.sin(a)*dd),X=Math.round(rx),Y=Math.round(ry);
       for(let v=-1;v<=rs;v++)for(let u=-1;u<=rs;u++){const x=X+u,y=Y+v;if(x<0||y<0||x>=W||y>=H||MAT[y*W+x]!==M_WATER)continue;
         const inR=u>=0&&v>=0&&u<rs&&v<rs&&!(u===rs-1&&v===0&&h3(q,k)<.5);if(inR){MAT[y*W+x]=M_BANK;LVL[y*W+x]=v===0?3:1}else foam.push([x,y,0,a+u])}}});
+  // the hill: grass that gets lighter as it climbs, with a lit contour line every sixth of the way up
+  if(WORLD.hill){const H_=WORLD.hill.H,band=new Int8Array(W*H).fill(-1),hh=new Float32Array(W*H);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const[wx,wy]=fromF(x+.5,y+.5),h=hillH(wx,wy);hh[y*W+x]=h;if(h<.01)continue;band[y*W+x]=Math.min(5,Math.floor(h/H_*6))}
+    // terraces, not grass: night ground a step lighter per band, each step with a lit lip and a dark face toward the camera
+    const DN=upDN(),dn=DN[1]>.5?W:DN[0]>.5?1:W,fc=Math.max(2,Math.round(PPU*.1));
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const id=y*W+x,b=band[id];if(b<0)continue;const m=MAT[id];if(m===M_WATER||m===M_TREE)continue;
+      MAT[id]=M_GROUND;const sl=x>1&&y>1&&x<W-2&&y<H-2?(hh[id-2*W-2]-hh[id+2*W+2])*PPU/5.66:0;
+      let lv=(b>=3?1:0)+(sl>.1?1:0);
+      const nb=id+dn<W*H?band[id+dn]:b;
+      if(nb<b)lv=Math.min(3,lv+1);                       // the lit lip of a terrace
+      else{let f=0;for(let q=1;q<=fc;q++){const u=id-q*dn;if(u>=0&&band[u]>b){f=q;break}}if(f)lv=0}  // the face below the step above
+      if(h3(x>>1,y>>1)<.06)lv=Math.max(0,lv-1);
+      LVL[id]=Math.max(0,Math.min(3,lv))}
+    // a few houses on the terraces: a dark roof and one or two lit windows
+    const HL=WORLD.hill,R3=rng(4400+T.id),hs=Math.max(3,Math.round(PPU*.22));
+    for(let q=0;q<60;q++){const a=R3()*6.283,d=HL.r0+.5+R3()*(HL.r1-HL.r0),wx=HL.x+Math.cos(a)*d,wy=HL.y+Math.sin(a)*d,h=hillH(wx,wy)/HL.H;
+      if(h<.12||h>.85||ends.some(en=>Math.hypot(en.x-wx,en.y-wy)<2.2))continue;const[fx,fy]=toF(wx,wy),X=Math.round(fx),Y=Math.round(fy),w=hs+(R3()<.5?1:0),hh_=hs-1;
+      if(X<1||Y<1||X+w>=W-1||Y+hh_>=H-1)continue;let clear=true;for(let v=-1;v<=hh_;v++)for(let u=-1;u<=w;u++)if(MAT[(Y+v)*W+X+u]!==M_GROUND)clear=false;if(!clear)continue;
+      for(let v=0;v<hh_;v++)for(let u=0;u<w;u++){const i=(Y+v)*W+X+u;MAT[i]=M_ROOF;LVL[i]=v===0?2:1}
+      const wn=1+(R3()<.4?1:0);for(let k=0;k<wn;k++){const i=(Y+hh_-1)*W+X+1+k*2;if(X+1+k*2<X+w){MAT[i]=M_LAMP;LVL[i]=2}}}}
   terrainC={key:tKey,MAT:MAT.slice(),LVL:LVL.slice(),tideQ,iceM,foam}}
   // rooftops: light top-left edge, dark bottom-right edge, vents and warning lights
   const roofM=M(c=>{for(const b of blockVis)c.fillRect(b.x,b.y,b.w,b.h)});
@@ -4515,7 +4558,7 @@ function draw(){
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
-  drawSpanEdges();drawLife(now);drawSnowOn(ground);drawTar(now);if(expoCard){}else if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);drawLeavers();if(!wreck?.e?.f)drawWreck(now);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
+  drawSpanEdges();drawCuts();drawLife(now);drawSnowOn(ground);drawTar(now);if(expoCard){}else if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);drawLeavers();if(!wreck?.e?.f)drawWreck(now);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
   if(S.L?.rail)drawTrains();
   g.setTransform(...FM);drawTunnelLines(now);
   g.restore();
@@ -4624,6 +4667,8 @@ function draw(){
       const[px,py]=toO(...ptAlong(fl,an.cum,Math.max(0,b.d-.4))),[qx,qy]=toO(...ptAlong(fl,an.cum,Math.min(an.len,b.d+.4)));let nx=(px+qx)/2-x,ny=(py+qy)/2-y;const nl=Math.hypot(nx,ny)||1;
       limSign(d,x-nx/nl*16,y-ny/nl*16,mphAt(b.v),b.v<.5)}}
     /* the price follows your finger: soft red while you can afford it, bright red once you can't */
+    if(WORLD.hill&&!drag.tool.match(/fly|tun/)&&drag.w.length>3){const W_=drag.w,k=W_.length-1;let j=k,L=0;while(j>0&&L<1.2){L+=Math.hypot(W_[j][0]-W_[j-1][0],W_[j][1]-W_[j-1][1]);j--}
+      if(L>.5){const g_=Math.abs(hillH(...W_[k])-hillH(...W_[j]))/L;if(g_>.02){const txt=Math.round(g_*100)+'%',w=textW(txt);text(d,txt,Math.round(Math.max(2,Math.min(Ow-w-2,l[0]-w/2))),Math.round(Math.max(2,l[1]-40)),gradeCol(g_),1,P.ink)}}}
     else if(drag.acc>=.5){const txt=money(drag.acc),w=textW(txt),over=drag.cut!=null;text(d,txt,Math.round(Math.max(2,Math.min(Ow-w-2,l[0]-w/2))),Math.round(Math.max(2,l[1]-26)),over?'#ff3040':'#e07a72',1,P.ink)}
   }
   // cursor: a ring the width of the road; it locks onto towns, exits and junctions
@@ -4796,7 +4841,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='230';
+const BUILD='231';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
