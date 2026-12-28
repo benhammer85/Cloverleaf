@@ -404,11 +404,11 @@ const LEVELS=[
   tar:{x:12,y:7,r:2,secs:75},
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:240,goal:110,R:3.2,
   target:{a:240,c:1.4}},
-{name:'Rooftop',mood:'sodium',deco:[],twist:'The lot is on the roof. Circle the garage to climb.',
+{name:'Rooftop',mood:'sodium',deco:[],twist:'The lot is on the roof. Draw a road that circles the garage 3 times.',
  towns:[[12,7,'Roof']],gates:[['S',8.5,1],['W',3,2],['E',3,2]],frame:[2,0,22,14],
  garage:{x:12,y:7,r:1,floors:3},
- routes:[[1,0],[0,1],[2,3],[3,2]],fly:1,tun:true,bus:.12,budget:320,goal:110,R:3.2,
- target:{a:315,c:1.4}},
+ routes:[[1,0],[0,1],[2,3],[3,2]],fly:1,tun:true,bus:.12,budget:280,goal:110,R:3.2,
+ target:{a:230,c:1.4}},
  {name:'Game Night',fin:1,mood:'neon',deco:[['roof',16.8,1.9,2.8,1.3,'HOSPITAL','pink'],['lot',4.6,10.9,2.6,1.3]],twist:'Crowds come and go at once.',
   towns:[],gates:[['W',5,1],['E',9,1],['N',8.5,2],['S',15.5,2],['N',15.5,3],['S',8.5,3],{door:'in',x:12,y:5.4,face:'N',stad:1},{door:'out',x:12,y:8.6,face:'S',stad:1}],frame:[1,0,23,14],uniq:1,lots:[[10,5.4,14,8.6,'stadium']],
   routes:[[0,6],[1,6],[2,6],[3,6],[7,0],[7,1],[7,2],[7,3],[4,5],[5,4]],emg:{every:9,from:[4,5],first:5},surge:{gates:[7],every:60,n:24,first:34},rush:{home:[0,1,2,3],work:[7],period:60,first:2},fly:1,tun:true,budget:300,goal:110,R:2.6,
@@ -847,6 +847,7 @@ function buildEnds(){
   S.gates.forEach(gt=>ends.push({kind:'gate',x:gt.x,y:gt.y,gt,name:'',w:gt.wt||1.25}));
   if(S.L.garage)ends.forEach(en=>{if(en.kind==='town'&&Math.hypot(en.x-S.L.garage.x,en.y-S.L.garage.y)<.2)en.roof=1});
   ends.forEach((en,i)=>initEnd(en,i,R));
+  if(S.L.garage)for(const en of ends)if(en.roof){const DN=upDN(),H=S.L.garage.floors*GFH;en.x-=DN[0]*H;en.y-=DN[1]*H}
   ferryBuild();washBuild();
   for(const[i,j]of S.L.routes)ends[i].out.push(j);
   // both ends of a route share one colour, so the task reads as "join cyan to cyan"
@@ -3168,13 +3169,20 @@ function tryHelix(raw){const G_=GAR();if(!G_)return false;const D=p=>Math.hypot(
   {const need=(2*Math.PI*Rr*F-.7*Rr)*1.6*1.3+3;if(need>budgetLeft()){toast(`Need ${money(need)}, have ${money(budgetLeft())}`);outFlash();return true}}
   // the ground part: street to the foot of the ramp, or foot to the street
   const gp=down?[E].concat(raw.slice(i+1)):raw.slice(0,i).concat([E]);if(plen(gp)>.8)commitRoadI(gp,0);
+  {const gx=exitAt(...(down?gp[gp.length-1]:gp[0]));if(gx?.ia&&gx?.oa&&plen(gp)>1.5){
+    // walk from the exit to the foot, shifted toward the exit's other lane, meeting the first road at the foot
+    const Q=down?gp.slice().reverse():gp.slice(),cum=[0];for(let k=1;k<Q.length;k++)cum.push(cum[k-1]+Math.hypot(Q[k][0]-Q[k-1][0],Q[k][1]-Q[k-1][1]));const L_=cum[cum.length-1];
+    const tw=down?gx.ia:gx.oa,ot=down?gx.oa:gx.ia,nrm=k=>{const a=Q[Math.max(0,k-1)],b=Q[Math.min(Q.length-1,k+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[-(b[1]-a[1])/l,(b[0]-a[0])/l]};
+    const n0=nrm(0),sd=Math.sign(n0[0]*(tw.x-ot.x)+n0[1]*(tw.y-ot.y))||1,O=[];
+    for(let k=0;k<Q.length;k++){const n=nrm(k),o=.85*sd*Math.min(1,(L_-cum[k])/1.4);O.push([Q[k][0]+n[0]*o,Q[k][1]+n[1]*o])}
+    O[0]=[tw.x,tw.y];O[O.length-1]=E;commitRoadI(down?O:O.slice().reverse(),0)}}
   const foot=nodes.find(n=>Math.hypot(n.x-E[0],n.y-E[1])<.45)||mkNode(...E);
   // the coil, from the foot up: sg turns the way the player circled on the way up
   const sweep=F*2*Math.PI-.7,N=Math.ceil(sweep/.1),P=[];for(let k=0;k<=N;k++){const a=a0+sg*sweep*k/N;P.push(G_.x+Rr*Math.cos(a),G_.y+Rr*Math.sin(a))}
   const top=mkNode(P[P.length-2],P[P.length-1]),LK=[top.x,top.y,(top.x+rn.x)/2,(top.y+rn.y)/2,rn.x,rn.y];
-  if(!down){const h=mkEdge(foot,top,1,P,1,0,0,4);finishHx(h,{R:Rr});finishHx(mkEdge(top,rn,1,LK,1,0,0,4),{roof:1})}
-  else{const Q=[];for(let k=P.length/2-1;k>=0;k--)Q.push(P[2*k],P[2*k+1]);const h=mkEdge(top,foot,1,Q,1,0,0,4);finishHx(h,{R:Rr,down:1});
-    const LQ=[rn.x,rn.y,(top.x+rn.x)/2,(top.y+rn.y)/2,top.x,top.y];finishHx(mkEdge(rn,top,1,LQ,1,0,0,4),{roof:1})}
+  if(!down){const h=mkEdge(foot,top,1,P,0,0,0,4);finishHx(h,{R:Rr});finishHx(mkEdge(top,rn,1,LK,0,0,0,4),{roof:1})}
+  else{const Q=[];for(let k=P.length/2-1;k>=0;k--)Q.push(P[2*k],P[2*k+1]);const h=mkEdge(top,foot,1,Q,0,0,0,4);finishHx(h,{R:Rr,down:1});
+    const LQ=[rn.x,rn.y,(top.x+rn.x)/2,(top.y+rn.y)/2,top.x,top.y];finishHx(mkEdge(rn,top,1,LQ,0,0,0,4),{roof:1})}
   const h=[...edges].find(e=>e.hx&&e.hx.R===Rr);if(h&&h.hx.g>HX_BUSG&&S.L.bus)toast('Too steep for buses. Circle wider','#ffb000');
   return true}
 let hxSide=null;
@@ -3211,6 +3219,12 @@ function drawGarage(now){const G_=GAR();if(!G_)return;const G=g;const DN=upDN(),
   const k=HX.map(e=>e.len.toFixed(2)+e.a.x.toFixed(2)).join('|')+'|'+Fw+'x'+Fh+'|'+PPU+'|'+T.id;if(k!==garK||!garC){garK=k;garBuild()}
   G.setTransform(...FM);G.drawImage(garC,0,0);
   {const roof=ends.find(en=>en.roof);if(roof){const[X,Y]=toF(G_.x-DN[0]*H,G_.y-DN[1]*H),pr=(.28+.04*Math.sin(now*3))*PPU;G.strokeStyle=roof.col;G.lineWidth=Math.max(1,PPU*.07);G.beginPath();G.arc(X,Y,pr,0,7);G.stroke()}}
+  if(state==='build'&&!HX.length){const[X,Y]=toF(G_.x,G_.y),rr=(HX_RMIN+HX_RMAX)/2*PPU;G.save();G.setLineDash([Math.max(2,PPU*.25),Math.max(2,PPU*.25)]);G.lineDashOffset=-now*PPU*.6;
+    G.strokeStyle='rgba(184,178,208,.55)';G.lineWidth=Math.max(1,PPU*.08);G.beginPath();G.arc(X,Y,rr,0,7);G.stroke();G.restore();
+    // the words stay upright even when the city is turned on a phone
+    const[a,b,c,d_,e_,f_]=FM,DNs=upDN(),[tx,ty]=toF(G_.x+DNs[0]*((HX_RMIN+HX_RMAX)/2+.8),G_.y+DNs[1]*((HX_RMIN+HX_RMAX)/2+.8)),k_=Math.hypot(a,b);
+    G.setTransform(1,0,0,1,0,0);G.font=`700 ${Math.round(Math.max(7,PPU*.42)*k_)}px "Cloverleaf Sign"`;G.textAlign='center';G.textBaseline='middle';G.fillStyle='rgba(214,208,234,.85)';
+    G.fillText(`CIRCLE ${G_.floors}x TO THE ROOF`,a*tx+c*ty+e_,b*tx+d_*ty+f_);G.setTransform(...FM)}
   hxSide='z';drawCars(HX);hxSide=null;G.setTransform(...FM)}
 let foam=[],LOGL=null,refl=[],terrainC=null,treesDirty=1,flyL=null,flyS=null,topL=null,waves=[],blockVis=[],dawn=0,rain=[];
 let MAT=null,LVL=null,SL=null,ST=null,SS=null,DL=null,DT=null,DS=null,IMG=null,OUT=null,touched=[];
@@ -4496,7 +4510,7 @@ function draw(){
     for(let k=0;k<12;k++){const a=k/12*Math.PI*2;d.fillRect(Math.round(cx+Math.cos(a)*R0)-1,Math.round(cy+Math.sin(a)*R0)-1,2,2)}}
   // unconnected towns get a quiet dotted ring so you know where roads must go
   if(state==='build'||state==='run')for(const en of ends)for(const pn of en.ia?[]:[en.n]){if(pn.adj.length>(en.ia?1:0)||pn.round)continue;
-    const[cx,cy]=toO(pn.x,pn.y),R0=en.kind==='town'?.85*OPU+4:.42*OPU+3;d.fillStyle=en.col;
+    if(en.roof)continue;const[cx,cy]=toO(pn.x,pn.y),R0=en.kind==='town'?.85*OPU+4:.42*OPU+3;d.fillStyle=en.col;
     for(let k=0;k<12;k++){const a=k/12*Math.PI*2;d.fillRect(Math.round(cx+Math.cos(a)*R0)-1,Math.round(cy+Math.sin(a)*R0)-1,2,2)}
     }
   // piers out on the water: a faint dotted line to the pier of the same colour, until a road links them
@@ -4737,7 +4751,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='228';
+const BUILD='229';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
