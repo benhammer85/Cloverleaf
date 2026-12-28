@@ -5213,7 +5213,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='250';
+const BUILD='251';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -5271,7 +5271,7 @@ function thumb(cv_,L,rec){
   L.towns.forEach(([x,y],i)=>{c.fillStyle='#05040a';c.fillRect(x-.7,y-.7,1.4,1.4);c.fillStyle=PAL[i];c.fillRect(x-.5,y-.5,1,1)});
   const pc=[];if(L.uniq){const PO=[1,0,2,3,4,5,6,9];let k3=0;const lot=G=>G.door?G.lot||(G.wash?'W':G.stad?'S':'P'):null;L.gates.forEach((G,i)=>{const tw=lot(G)?L.gates.findIndex(o=>lot(o)===lot(G)):-1;pc[i]=tw>=0&&tw<i?pc[tw]:PAL[PO[k3++%PO.length]]})}else{const PO=[1,0,2,3,4,5];let k=0;for(const[i,j]of L.routes)if(pc[i]==null&&pc[j]==null){const G=L.groups?.find(g=>g.includes(i)),tw=G&&G.map(x=>pc[x]).find(Boolean);pc[i]=pc[j]=tw||PAL[PO[k++%PO.length]]}}
   for(const[a,b,cc,d,k]of L.lots||[]){c.fillStyle=k==='wash'?'#0e8f86':k==='stadium'?'#2b3550':'#2a5cff';c.fillRect(a+.08,b+.08,cc-a-.16,d-b-.16)}
-  levelGates(L).forEach((g,i)=>{c.strokeStyle=pc[i]||PAL[i];c.lineWidth=.45;for(const sd of g.door?[g.door==='in'?-1:1]:[1,-1]){c.beginPath();c.moveTo(g.bx+g.rx*LANEW*sd,g.by+g.ry*LANEW*sd);c.lineTo(g.bx+g.rx*LANEW*sd+g.ux*1.6,g.by+g.ry*LANEW*sd+g.uy*1.6);c.stroke()}});
+  levelGates(L).forEach((g,i)=>{c.strokeStyle=L.mesh?MESHC:pc[i]||PAL[i];c.lineWidth=.45;for(const sd of g.door?[g.door==='in'?-1:1]:[1,-1]){c.beginPath();c.moveTo(g.bx+g.rx*LANEW*sd,g.by+g.ry*LANEW*sd);c.lineTo(g.bx+g.rx*LANEW*sd+g.ux*1.6,g.by+g.ry*LANEW*sd+g.uy*1.6);c.stroke()}});
   c.restore();
 }
 // chapters: a run of stops that teach one family of ideas, ending in a finale that mixes them
