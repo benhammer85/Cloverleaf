@@ -2934,7 +2934,7 @@ function enter(id){failSpot=null;clearTimeout(nudgeT);
 // the moment a stop is solved: every exit flashes in its colour and each route sparks
 function celebrate(){if(!S.L){sfx.win();return}sfx.win();const now=performance.now()/1000;
   pairList.forEach((q,i)=>{q.flash=now+i*.16;for(const en of[ends[q.a],ends[q.b]])for(const o of[0,1]){const[x,y]=laneEnd(en,o);fx.push({burst:1,x,y,col:en.col,t:-i*.25-o*.1})}})}
-function postcard(){try{msg=null;intro=null;if(runTape.length>=8){expoAll();expoCard=true}draw();expoCard=false;const p0=toF(T.fr[0],T.fr[1]),p1=toF(T.fr[2],T.fr[3]),fw=p1[0]-p0[0],fh=p1[1]-p0[1],[a,b]=fToS(...p0),[c2,d2]=fToS(...p1),x=Math.min(a,c2),y=Math.min(b,d2),ws=Math.abs(c2-a),hs=Math.abs(d2-b),Wp=360,sc=Wp/fw,Hp=Math.round(fh*sc),k=sc/Sc;
+function postcard(){try{msg=null;intro=null;draw();const p0=toF(T.fr[0],T.fr[1]),p1=toF(T.fr[2],T.fr[3]),fw=p1[0]-p0[0],fh=p1[1]-p0[1],[a,b]=fToS(...p0),[c2,d2]=fToS(...p1),x=Math.min(a,c2),y=Math.min(b,d2),ws=Math.abs(c2-a),hs=Math.abs(d2-b),Wp=360,sc=Wp/fw,Hp=Math.round(fh*sc),k=sc/Sc;
   const pc=mkC(Wp,Hp),c=pc.getContext('2d');c.imageSmoothingEnabled=true;c.fillStyle=P.ink;c.fillRect(0,0,Wp,Hp);
   // a turned phone shows the map sideways with upright labels, so build the card from the map layers instead
   if(rot){c.imageSmoothingEnabled=false;const cut=L=>c.drawImage(L,p0[0],p0[1],fw,fh,0,0,Wp,Hp);cut(F);for(let z=1;z<=3;z++){if(flyS?.[z])cut(flyS[z]);if(flyL?.[z])cut(flyL[z])}
@@ -4622,7 +4622,7 @@ function drawFillRoads(){if(!T?.fr)return;const[a,b,c,d]=T.fr;if(T.x0>=a-.01&&T.
 /* ---- long exposure ----
    The win replay plays back like a night photograph with the shutter held open: the city goes dark, every car draws
    itself as a streak of light, white headlights for traffic coming toward you, red taillights for traffic going away,
-   and the neon holds steady. The postcard is one such photograph of the whole run. */
+   and the neon holds steady. The postcard on the map is a plain snapshot of the city at work. */
 let expC=null,expI=-1,expoCard=false;
 function expoFrame(x,f){x.lineCap='round';for(const[px,py,ux,uy,col,k]of f){if(k===undefined)continue;const L=.5,[ax,ay]=toF(px-ux*L,py-uy*L),[bx,by]=toF(px,py),
     [s0x,s0y]=toO(px,py),[s1x,s1y]=toO(px+ux,py+uy),toward=(s1y-s0y)>.01||(Math.abs(s1y-s0y)<=.01&&s1x>s0x),big=k===1||k===2||k===5;
@@ -4960,7 +4960,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='235';
+const BUILD='236';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
