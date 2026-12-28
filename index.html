@@ -3871,13 +3871,22 @@ function buildLayers(){
     tc.fillStyle=P.ink;tc.fillRect(x-1,y-1,B+2,B+2);tc.fillStyle='#2a5cff';tc.fillRect(x,y,B,B);tc.fillStyle='#f0ecff';
     const PM=['1110','1001','1001','1110','1000','1000','1000'];PM.forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='1')tc.fillRect(x+2+(i+1)*k,y+2+j*k,k,k)}));taken.push([x-2,y-2,B+4,B+4])}
   let poleN=0;const POLEW=['MOTEL','VACANCY','OK DINER','DINER','HOTEL','JAZZ','24H','FUEL','DONUTS','BOWLING','KARAOKE','CRAB','COFFEE','PIZZA'];
-  for(const b of blockVis)if(b.sign){const[dx,dy]=toO(b.x+b.w/2,b.y+b.h),w=tinyW(b.sign.word),r=[Math.round(dx-w/2)-2,Math.round(dy)-2,w+4,9];if(w>b.w*OPU+4||r[0]<1||r[1]<1||r[0]+r[2]>Ow-1||r[1]+r[3]>Oh-1||clash(r))continue;taken.push(r);const X=Math.round(dx-w/2),Y=Math.round(dy),col=NEONS[b.sign.col],core=shade(col,.45),dim=shade(col,-.62);
+  // where the roads run, in overlay pixels: a sign never hangs over one
+  const rdM=(()=>{const cv=mkC(Ow,Oh),x=cv.getContext('2d');x.strokeStyle='#fff';x.lineCap='round';x.lineJoin='round';x.lineWidth=(RW+.5)*OPU;
+    for(const e of edges){const P_=e.pts;x.beginPath();for(let i=0;i<P_.length;i+=2){const[a,b2]=toO(P_[i],P_[i+1]);i?x.lineTo(a,b2):x.moveTo(a,b2)}x.stroke()}
+    for(const en of ends)if(en.gt?.lane){const g=en.gt,[a,b2]=toO(g.bx,g.by),[c2,d2]=toO(g.bx+g.ux*STUB,g.by+g.uy*STUB);x.lineWidth=(2*LANEW+RW+.3)*OPU;x.beginPath();x.moveTo(a,b2);x.lineTo(c2,d2);x.stroke()}
+    const D_=x.getImageData(0,0,Ow,Oh).data;return(X0,Y0,W0,H0)=>{for(let y=Math.max(0,Y0);y<Math.min(Oh,Y0+H0);y++)for(let x2=Math.max(0,X0);x2<Math.min(Ow,X0+W0);x2++)if(D_[(y*Ow+x2)*4+3]>40)return true;return false}})();
+  for(const b of blockVis)if(b.sign){const w=tinyW(b.sign.word);if(w>b.w*OPU+4)continue;
+    // below the building first, then above it, then on its roof: the first spot clear of roads and other labels
+    let X,Y,r=null;for(const[fx_,fy_]of[[.5,1],[.5,0],[.5,.5]]){const[dx,dy]=toO(b.x+b.w*fx_,b.y+b.h*fy_),X_=Math.round(dx-w/2),Y_=Math.round(dy-(fy_===0?9:fy_===.5?3:0)),r_=[X_-2,Y_-2,w+4,9];
+      if(r_[0]<1||r_[1]<1||r_[0]+r_[2]>Ow-1||r_[1]+r_[3]>Oh-1||clash(r_)||rdM(...r_))continue;X=X_;Y=Y_;r=r_;break}
+    if(!r)continue;taken.push(r);const col=NEONS[b.sign.col],core=shade(col,.45),dim=shade(col,-.62);
     // a neon sign: two brackets up to the roof, a dark box with a thin frame, and bright tubes with a darker edge beneath
     tc.fillStyle='#3a3450';tc.fillRect(X,Y-4,1,2);tc.fillRect(X+w-1,Y-4,1,2);
     tc.fillStyle=P.ink;tc.fillRect(X-2,Y-2,w+4,9);frost.push([X-2,Y-2,w+4,9]);tc.fillStyle=shade(col,-.72);tc.fillRect(X-2,Y-2,w+4,1);tc.fillRect(X-2,Y+6,w+4,1);tc.fillRect(X-2,Y-2,1,9);tc.fillRect(X+w+1,Y-2,1,9);
     tiny(tc,b.sign.word,X,Y+1,shade(col,-.35));tiny(tc,b.sign.word,X,Y,core);
     // one sign a job stands on a pole out front, with a row of bulbs chasing round its frame
-    let chase=false;if(!poleN&&POLEW.includes(b.sign.word)&&!clash([X-4,Y+7,w+8,6])){poleN=1;chase=true;taken.push([X-4,Y+7,w+8,6]);const px_=X+(w>>1);
+    let chase=false;if(!poleN&&POLEW.includes(b.sign.word)&&!clash([X-4,Y+7,w+8,6])&&!rdM(X-4,Y+7,w+8,6)){poleN=1;chase=true;taken.push([X-4,Y+7,w+8,6]);const px_=X+(w>>1);
       tc.fillStyle='#05040a';tc.fillRect(px_-1,Y+7,3,5);tc.fillStyle='#6e6890';tc.fillRect(px_,Y+7,1,4);tc.fillStyle='#3a3450';tc.fillRect(px_-2,Y+11,5,1)}
     signList.push({x:X,y:Y,w,word:b.sign.word,col,dim,dead:b.sign.dead,chase});if(b.fill){const[fx,fy]=toF(b.x+b.w/2,b.y+b.h);light(fx,fy+2,(b.sign.word.length*2+5)*Math.max(1,PPU/13),1,tintOf(NEONS[b.sign.col]))}}
   // big standing letters up on the hill, each on two thin legs, stepping down the slope
@@ -4719,6 +4728,10 @@ function draw(){
   if(!replay&&!expoCard)signList.forEach((sg,k)=>{sg.off=-1;const per=17+k*6.3,c=Math.floor((now+k*5.1)/per),u=(now+k*5.1)-c*per;
     if(u<1.1&&h3(c,k+3)<.6){const pat=[1,0,1,1,0,1,0,0,1,0,1].map(Boolean)[Math.floor(u*10)];if(!pat)return;
       const oi=sg.word.indexOf('O'),j=oi>=0?oi:Math.floor(h3(c+7,k)*sg.word.length);if(sg.word[j]===' '||j===sg.dead)return;sg.off=j;d.fillStyle=P.ink;d.fillRect(sg.x+j*4-1,sg.y-1,5,7);tiny(d,sg.word[j],sg.x+j*4,sg.y,sg.dim)}});
+  // the club throws two searchlights up into the night, sweeping slowly back and forth
+  if(!replay&&!expoCard)for(const b of blockVis)if(b.lot==='club'){const[cx,cy]=toO(b.x+b.w/2,b.y+b.h/2),L_=OPU*4.2;d.save();d.globalCompositeOperation='lighter';
+    for(const k of[0,1]){const a=-Math.PI/2+(k?.5:-.5)+Math.sin(now*.45+k*2.1)*.55,s_=.13,g_=d.createLinearGradient(cx,cy,cx+Math.cos(a)*L_,cy+Math.sin(a)*L_);g_.addColorStop(0,'rgba(255,150,210,.42)');g_.addColorStop(.7,'rgba(255,150,210,.12)');g_.addColorStop(1,'rgba(255,150,210,0)');
+      d.fillStyle=g_;d.beginPath();d.moveTo(cx,cy);d.lineTo(cx+Math.cos(a-s_)*L_,cy+Math.sin(a-s_)*L_);d.lineTo(cx+Math.cos(a+s_)*L_,cy+Math.sin(a+s_)*L_);d.closePath();d.fill()}d.restore()}
   for(const sg of signList)if(sg.chase){const x=sg.x-3,y=sg.y-3,W2=sg.w+6,H2=11,ph=Math.floor(now*7),P2=[];
     for(let i=0;i<W2;i+=2)P2.push([x+i,y]);for(let j=2;j<H2;j+=2)P2.push([x+W2-1,y+j]);for(let i=W2-3;i>=0;i-=2)P2.push([x+i,y+H2-1]);for(let j=H2-3;j>=2;j-=2)P2.push([x,y+j]);
     P2.forEach(([a,b],i)=>{d.fillStyle=(i+ph)%3===0?'#fff0c0':'#5a4020';d.fillRect(a,b,1,1)})}
@@ -4947,7 +4960,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='234';
+const BUILD='235';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
