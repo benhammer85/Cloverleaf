@@ -518,7 +518,7 @@ const LEVELS=[
   mway:[[0,1],[1,0],[2,3,1],[3,2,1]],
   routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2],[0,3],[1,2],[2,0],[3,1],[0,3],[1,2],[2,0],[3,1]],noJ:true,noRing:true,fly:1,tun:false,budget:125,goal:120,R:3.0,
   target:{a:115,c:1.7}},
- {name:'The Stack',fin:1,mood:'dust',frame:[0,0,32,18],deco:[['roof',26.2,1.4,2.6,1.2,'FUEL','amber'],['lot',26,2.9,2.8,1.3],['roof',2.4,14.6,2.4,1.2,'DINER','pink']],twist:'No room to sprawl. Give each left its own ramp.',city:[[0,0,9.4,7.4],[0,10.6,9.4,18],[22.6,0,32,7.4],[22.6,10.6,32,18],[9.4,0,15,3.4],[17,0,22.6,3.4],[9.4,14.6,15,18],[17,14.6,22.6,18]],
+ {name:'The Stack',fin:1,mood:'dust',frame:[0,0,32,18],deco:[['roof',26.2,1.4,2.6,1.2,'FUEL','amber'],['lot',26,2.9,2.8,1.3],['roof',10.4,15.6,2.4,1.2,'DINER','pink']],twist:'No room to sprawl. Give each left its own ramp.',city:[[0,0,9.4,7.4],[0,10.6,9.4,18],[22.6,0,32,7.4],[22.6,10.6,32,18],[9.4,0,15,3.4],[17,0,22.6,3.4],[9.4,14.6,15,18],[17,14.6,22.6,18]],
   towns:[],gates:[['W',9,1,1.6],['E',9,2,1.6],['N',16,3,1.6],['S',16,4,1.6]],uniq:1,
   mway:[[0,1],[1,0],[2,3,1],[3,2,1]],
   routes:[[0,2],[1,3],[2,1],[3,0],[0,2],[1,3],[2,1],[3,0],[0,2],[1,3],[2,1],[3,0],[0,3],[1,2],[2,0],[3,1],[0,1],[1,0],[2,3],[3,2]],noJ:true,noRing:true,fly:3,tun:false,budget:300,goal:120,R:3.0,desert:1,sunset:1,stack:1,
@@ -1764,6 +1764,7 @@ function commitRoad0(raw,mode){
   if(mode){const an0=analyze(flat,mode,bz);
     if(mode===2&&crossings(flat,an0,e=>e.f===2).length){toast("Tunnels can't cross");return}}
   if(mode===2){if(inPark(...A)||inPark(...B)||inWater(...A)||inWater(...B)){toast('Tunnels need open ground at both ends');return}}
+  if(mode===1&&TAR())for(let i=0;i<flat.length;i+=2)if(inTar(flat[i],flat[i+1],RW/2)){toast('Not over the kettle');return}
   if(mode===1){const r=buildOverpass(flat,sA,sB,A,B);if(r!=='ground')return;mode=0}
   // a drawbridge or a level crossing carries one road straight over: no junctions out on it
   if(!mode&&(S.L.boats||S.L.rail)){const onRiv=(x,y)=>!!S.L.boats&&inRiver(x,y),onRl=(x,y)=>!!S.L.rail&&inRail(x,y,.25),bad=(x,y)=>onRiv(x,y)||onRl(x,y);
@@ -3140,6 +3141,34 @@ let CONTR=[1.6,.75,.7];
 // rooftops by neighborhood. Returns true when the style replaces the plain roof clutter
 function roofStyle(b,fx,fy,fw,fh){const D=LOOK.d;if(!D)return false;fx=Math.round(fx);fy=Math.round(fy);fw=Math.round(fw);fh=Math.round(fh);
   const R_=rng(Math.round(b.x*131+b.y*977)),inside=(x,y)=>x>0&&y>0&&x<fw-1&&y<fh-1,px=(x,y,m,l)=>setPx(fx+x,fy+y,m,l),hz=fw>=fh;
+  // out in the desert the big blocks are industry, not buildings: a solar farm, or a tank farm behind its berms
+  // a truck stop: a lot of rigs parked side by side, trailers white under the lamps
+  if(b.solid&&(S.L?.desert||LOOK.g==='sand')&&b.w<=6){for(let y=0;y<fh;y++)for(let x=0;x<fw;x++)px(x,y,M_ASPH,(x*5+y*3)%11===0?1:2);
+    const tl=Math.max(8,Math.round(PPU*1.15)),tw=Math.max(3,Math.round(PPU*.3)),gap=Math.max(2,Math.round(PPU*.12)),hzT=fw<fh;
+    const L1=hzT?fw:fh,L2=hzT?fh:fw;for(let row=0;row*(tl+4)+tl<L1-2;row++){const a0=2+row*(tl+4);
+      for(let c2=2;c2+tw<L2-2;c2+=tw+gap){if(R_()<.18)continue;const cab=R_()<.5?[M_RED,0]:[M_YEL,2];
+        for(let u=0;u<tl;u++)for(let v=0;v<tw;v++){const[X,Y]=hzT?[a0+u,c2+v]:[c2+v,a0+u],cabP=u>=tl-3;px(X,Y,cabP?cab[0]:M_ROOF,cabP?cab[1]:v===0?5:v===tw-1?3:4)}}
+      for(let c2=1;c2<L2-1;c2++){const[X,Y]=hzT?[a0+tl+1,c2]:[c2,a0+tl+1];if(c2%3)px(X,Y,M_CURB,4)}}
+    return true}
+  if(b.solid&&(S.L?.desert||LOOK.g==='sand')&&b.w>6){const cx_=b.x+b.w/2,cy_=b.y+b.h/2,mx=(T.x0+T.x1)/2,my=(T.y0+T.y1)/2,solar=(cx_<mx)===(cy_<my);
+    for(let y=0;y<fh;y++)for(let x=0;x<fw;x++)px(x,y,M_BANK,(x+y*3)%7===0?1:2);
+    for(let x=0;x<fw;x+=2){px(x,0,M_CURB,3);px(x,fh-1,M_CURB,3)}for(let y=0;y<fh;y+=2){px(0,y,M_CURB,3);px(fw-1,y,M_CURB,3)}
+    if(solar){const ph=Math.max(3,Math.round(PPU*.3)),seam=Math.max(4,Math.round(PPU*.45)),aisle=Math.round(fw/2);
+      for(let y=3;y+ph<fh-2;y+=ph+2)for(let x=3;x<fw-3;x++){if(Math.abs(x-aisle)<=1)continue;
+        for(let yy=0;yy<ph;yy++)px(x,y+yy,M_WATER,yy===0?4:(x-3)%seam===0?1:yy===ph-1?1:2)}
+      // inverter sheds along the aisle
+      for(let y=4;y<fh-6;y+=Math.max(10,Math.round(PPU*2.2))){px(aisle-1,y,M_ROOF,4);px(aisle,y,M_ROOF,4);px(aisle-1,y+1,M_ROOF,2);px(aisle,y+1,M_ROOF,2)}
+      return true}
+    const r=Math.max(4,Math.round(PPU*.85)),sp=r*2+Math.max(4,Math.round(PPU*.5)),nx=Math.max(1,Math.floor((fw-4)/sp)),ny=Math.max(1,Math.floor((fh-4)/sp)),ox=Math.round((fw-nx*sp)/2+sp/2),oy=Math.round((fh-ny*sp)/2+sp/2);
+    // pipe runs between the tanks, then a berm round each one, then the tanks: lit rim up top, shade below, a hatch in the middle
+    for(let j=0;j<ny;j++){const y=oy+j*sp;for(let x=ox;x<=ox+(nx-1)*sp;x++)px(x,y+r+2,M_RAIL,3)}
+    for(let i=0;i<nx;i++){const x=ox+i*sp;for(let y=oy;y<=oy+(ny-1)*sp+r+2;y++)px(x+r+2,y,M_RAIL,3)}
+    let k=0;for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const cx=ox+i*sp,cy=oy+j*sp,rr=r*(R_()<.3?.75:1);
+      for(let y=-r-2;y<=r+2;y++)for(let x=-r-2;x<=r+2;x++){if(Math.max(Math.abs(x),Math.abs(y))===r+2&&(x+y)%2===0)px(cx+x,cy+y,M_CURB,2)}
+      for(let y=-rr-1;y<=rr+3;y++)for(let x=-rr-1;x<=rr+3;x++){const d=Math.hypot(x-1.5,y-1.5);if(d<=rr+.3&&Math.hypot(x,y)>rr+.3)px(cx+x,cy+y,M_BANK,0)}
+      for(let y=-rr;y<=rr;y++)for(let x=-rr;x<=rr;x++){const d=Math.hypot(x,y);if(d>rr+.3)continue;const rim=d>rr-1.2,lit=x+y<0;px(cx+x,cy+y,M_ROOF,rim?(lit?5:1):d<1.3?0:(x+y)<-rr*.4?4:3)}
+      if(k++===0)setPx(fx+cx,fy+cy-Math.round(rr)+1,M_RED,0)}
+    return true}
   if(D==='old'){// pitched roofs: a lit slope, a shaded slope, a ridge down the long side, and brick chimneys
     const mid=hz?fh/2:fw/2;for(let y=1;y<fh-1;y++)for(let x=1;x<fw-1;x++){const q=hz?y:x;px(x,y,M_ROOF,Math.abs(q-mid)<.6?5:q<mid?3:1)}
     const nc=1+(R_()*2|0);for(let k=0;k<nc;k++){const at_=stampRoof(fx,fy,fw,fh,['chim'],R_,1);if(at_&&R_()<.5)puffs.push({x:b.x+(at_[0]+2)/PPU,y:b.y+(at_[1]+2)/PPU,k:'chim'})}
@@ -4379,10 +4408,12 @@ function drawCars(list){
         const lo=(c.lat||0)*(.4+(c.stop||0));
     let hd=null;if(e.hx&&hxSide==='z'&&garZ){const DN0=upDN(),G_=GAR(),h=hxH(e,from===e.a?c.pos:e.len-c.pos);hd=(px-G_.x)*DN0[0]+(py-G_.y)*DN0[1]+h}const[fx,fy]=toF(...(e.hx?hxLift(e,c,from,px-uy*lo,py+ux*lo):liftXY(e,px-uy*lo,py+ux*lo)));
     if(window.__rec)__rec(c,px-uy*lo,py+ux*lo,ux,uy,e);
+    // on a deck the car rides the arch it's drawn on: point it along the lifted path, not the flat road under it
+    if(e.f===1&&!e.hx){const a_=liftXY(e,px-ux*.12,py-uy*.12),b_=liftXY(e,px+ux*.12,py+uy*.12),vx=b_[0]-a_[0],vy=b_[1]-a_[1],m_=Math.hypot(vx,vy);if(m_>1e-6){ux=vx/m_;uy=vy/m_}}
     if(c.spin>0){const k=Math.min(1,(SPINT-c.spin)/.5),ag=c.spd*(1.35*k+.06*Math.sin(k*9)),ca=Math.cos(ag),sa=Math.sin(ag);[ux,uy]=[ux*ca-uy*sa,ux*sa+uy*ca]}
     else if(c.crash){const ag=c.id%2?.3:-.3,ca=Math.cos(ag),sa=Math.sin(ag);[ux,uy]=[ux*ca-uy*sa,ux*sa+uy*ca]}
     else if(c.yaw){const ag=c.yaw*(.25+(c.stop||0)),ca=Math.cos(ag),sa=Math.sin(ag);[ux,uy]=[ux*ca-uy*sa,ux*sa+uy*ca]}
-    {const col=ends[c.dest]?.col||'#888',dk=e.hx?dir32(ux,uy):dir16(ux,uy),sp=c.emg?vehSpr('amb',col,false,dk,(performance.now()/140|0)%2):c.van?vehSpr('truck','#e8e4f0',false,dk):c.sch?vehSpr('bus','#8a3cc8',c.stop>.5||c.dw>0&&!c.bsd,dk):c.ice?vehSpr('truck','#ffb0dc',c.stop>.5,dk):c.moto?vehSpr('moto',col,c.stop>.5,dk):c.bus?vehSpr('bus',col,c.stop>.5||c.dw>0&&!c.bsd,dk):c.truck?vehSpr(c.tall?'tall':'truck',col,c.stop>.5,dk):carSpr(carType(c),col,c.stop>.5,dk),X=Math.round(fx),Y=Math.round(fy);c.spr=sp;
+    {const col=ends[c.dest]?.col||'#888',dk=e.hx||e.f===1?dir32(ux,uy):dir16(ux,uy),sp=c.emg?vehSpr('amb',col,false,dk,(performance.now()/140|0)%2):c.van?vehSpr('truck','#e8e4f0',false,dk):c.sch?vehSpr('bus','#8a3cc8',c.stop>.5||c.dw>0&&!c.bsd,dk):c.ice?vehSpr('truck','#ffb0dc',c.stop>.5,dk):c.moto?vehSpr('moto',col,c.stop>.5,dk):c.bus?vehSpr('bus',col,c.stop>.5||c.dw>0&&!c.bsd,dk):c.truck?vehSpr(c.tall?'tall':'truck',col,c.stop>.5,dk):carSpr(carType(c),col,c.stop>.5,dk),X=Math.round(fx),Y=Math.round(fy);c.spr=sp;
       if(following&&!follow&&c.pos<1&&!c.truck&&!c.bus)follow=c;if(c===follow)followXY=[px,py,c];
       G.setTransform(...FM);if(hd!=null)drawOcc(G,sp,X-sp.R,Y-sp.R,hd);else G.drawImage(sp,X-sp.R,Y-sp.R);
       if(c.tsE!==e&&!(c.vis>0)){c.tsE=null;c.turn=0}
@@ -4511,6 +4542,14 @@ function guides(d,now){
   if(state==='run'&&!store.wideUsed&&!T.endless&&wideOK()){let w=null;for(const e of edges)if(!e.f&&!e.wide&&!e.stub&&e.jam>.6&&(!w||e.jam>w.jam))w=e;
     if(w&&Math.sin(now*3)>-.2){const[x,y]=toO(...at(w,w.a,w.len/2)),u=Math.max(1,Math.round(OPU*.09)),k=u*3,X=Math.round(x),Y=Math.round(y);d.fillStyle='#05040a';d.fillRect(X-k-u,Y-u*2,k*2+u*3,u*5);d.fillRect(X-u*2,Y-k-u,u*5,k*2+u*3);
       d.fillStyle='#c8b8e8';d.fillRect(X-k,Y-u/2|0,k*2+u,u);d.fillRect(X-u/2|0,Y-k,u,k*2+u)}}
+  if(TAR()&&!replay&&!expoCard){const T_=TAR(),[kx,ky0]=toO(T_.x,T_.y),ky=ky0+OPU*(rot?.9:.5)+3,w=tinyW('TAR'),X=Math.round(kx-w/2),Y=Math.round(ky);d.fillStyle='#05040a';d.fillRect(X-2,Y-2,w+4,9);d.fillStyle='#ffb000';d.fillRect(X-2,Y-2,w+4,1);tiny(d,'TAR',X,Y,'#ffb000')}
+  if(state==='build'&&TAR()&&!drag){const T_=TAR(),P=paveCalc(),[kx,ky]=toO(T_.x,T_.y),ph=(now*.6)%1;
+    d.globalAlpha=.7*(1-ph);d.strokeStyle='#ffb000';d.lineWidth=Math.max(1,Math.round(OPU*.07));d.beginPath();d.arc(kx,ky,OPU*(.9+ph*.7),0,7);d.stroke();d.globalAlpha=1;
+    if(P&&P.far>0){const F=(now*T_.v*2.5)%(P.far+6),sz=Math.max(2,Math.round(OPU*.16));d.fillStyle='#ffb000';
+      for(const e of edges){if(e.f===2)continue;const da=P.d.get(e.a),db=P.d.get(e.b);if(da==null||db==null)continue;
+        for(const[base,from]of[[da,e.a],[db,e.b]]){const q=F-base;if(q<0||q>e.len)continue;if(base+q>(from===e.a?db:da)+(e.len-q)+.01)continue;
+          for(let k=0;k<4;k++){const dd=q-k*.12;if(dd<0)break;const p_=atL(e,from,dd),[x,y]=toO(p_[0],p_[1]);d.globalAlpha=.85-k*.2;d.fillRect(Math.round(x)-(sz>>1),Math.round(y)-(sz>>1),sz,sz)}}}
+      d.globalAlpha=1}}
   rings=rings.filter(r=>now-r.t0<.9);for(const r of rings){const ph=(now-r.t0)/.9,[X,Y]=toO(r.x,r.y);d.globalAlpha=.9*(1-ph);d.strokeStyle='#ffc457';d.lineWidth=Math.max(1,Math.round(OPU*.08));d.beginPath();d.arc(X,Y,OPU*(.4+ph*.8),0,7);d.stroke()}d.globalAlpha=1;
   drawProbe(d,now);
   // desire lines: who wants to reach whom; they fade once the route works
@@ -4956,6 +4995,7 @@ function hud(){for(const el of document.querySelectorAll('.m .k:not(#effk)'))pxT
 // what's coming next and how soon: tides, storms, the rush, the crowd, the next new colour
 function forecast(){const L=S.L,ev=[],add=(w,s,c,now)=>ev.push({w,s,c,now});
   if(L.tar&&state==='run'&&t<paveSecs())add('Paving',paveSecs()-t,'#ffb000',1);
+  if(L.tar&&state==='build'&&spent>0){const v=paveSecs();ev.push({w:'Paved',s:0,now:1,c:v<15?'#7dff9a':'#ffb000',txt:`Paved in <b>${Math.ceil(v)}s</b>`})}
   if(state==='run'){
     if(L.tide){const u=t-L.tide.first,RS=3.5,per=L.tide.every;if(u<0)add('Flood',-u,'#45e8ff');else{const k=u%per;if(k<RS*2+L.tide.high)add('Flooded',RS*2+L.tide.high-k,'#45e8ff',1);else add('Flood',per-k,'#45e8ff')}}
     if(L.wreck){const u=t-L.wreck.at;if(u<0)add('Wreck',-u,'#ff7a3c');else if(wreck&&!wreck.done)add('Wreck',L.wreck.len-u,'#ff7a3c',1)}
@@ -4971,7 +5011,7 @@ function forecast(){const L=S.L,ev=[],add=(w,s,c,now)=>ev.push({w,s,c,now});
     if(L.endless&&nextPair>t&&!pending)add('New color',nextPair-t,'#ff4fd8');/* once the new exits show on the map, their own countdown takes over */}
   const el=$('fc');ev.sort((a,b)=>(b.now===1)-(a.now===1)||a.s-b.s);const e=ev.find(x=>x.now===1||x.s<=25);
   if(!e){if(!el.hidden)el.hidden=true;return}
-  const h=e.now===1?`${e.w} <b>now</b>`:`${e.w} in <b>${Math.ceil(e.s)}s</b>`;if(el.hidden)el.hidden=false;if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;el.style.color=e.c}}
+  const h=e.txt?e.txt:e.now===1?`${e.w} <b>now</b>`:`${e.w} in <b>${Math.ceil(e.s)}s</b>`;if(el.hidden)el.hidden=false;if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;el.style.color=e.c}}
 function tape(){forecast();
   const sT=Math.floor(t),mm=String(Math.floor(sT/60)),ss=String(sT%60).padStart(2,'0');
   const st=state==='build'?'edit':state==='win'?'clear':state==='fail'?'stop':paused?'pause':slo<.9?'slow':speed>1?'ff':'play';
@@ -5027,7 +5067,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='241';
+const BUILD='242';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -5056,7 +5096,7 @@ function signs(now){
   const d=sgc;d.clearRect(0,0,w,h);if(!intro&&!msg)return;
   // the map's rectangle in sign pixels
   const mx=ox/2,my=oy/2,mw=Ow*K/2,mh=Oh*K/2,cx=mx+mw/2,maxW=Math.min(mw-24,mh<140&&mw>mh*1.8?560:300);/* a short, wide map (a turned phone) gets one long line instead of a tall card */
-  if(intro&&T){if(!intro.out&&now-intro.t0>7)intro.out=now;const age=now-intro.t0,out=intro.out?now-intro.out:0/* up for 7 s, or until you tap the map or press Start */,a=Math.max(0,1-out/.4);
+  if(intro&&T){if(!intro.out&&now-intro.t0>7&&!(S?.L?.tar&&!spent))intro.out=now;if(!intro.out&&S?.L?.tar&&spent>0)intro.out=now;const age=now-intro.t0,out=intro.out?now-intro.out:0/* up for 7 s, or until you tap the map or press Start */,a=Math.max(0,1-out/.4);
     if(a<=0)intro=null;else vms(d,[T.name,...(T.L.twist?wrapText(T.L.twist,maxW):[])],cx,my+8,'#ffb000',a,true)}
   if(msg){const age=now-msg.t0,dur=2+msg.m.length*.045,a=Math.max(0,Math.min(1,(dur-age)/.35));
     if(a<=0)msg=null;else{const L=wrapText(msg.m,maxW),top=probe&&(probe.marks||probe.wrong||probe.gap);vms(d,L,cx,top?Math.max(my,0)+10:my+mh-L.length*11-16,msg.col,a)}}
