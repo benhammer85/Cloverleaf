@@ -2681,14 +2681,20 @@ function digOf(P,an,h0,h1,mine){
   for(const c of X){const a=Math.min(h0+c.s/DIG,h1+(an.len-c.s)/DIG);if(a<1-1e-6){sv=Math.min(sv,Math.max(.25,a**2));bad.push({...c,n:1,a})}}
   return{sv,bad}}
 const pitH=(n,e)=>{const o=n.adj.filter(f=>f!==e&&!f.stub);return o.length&&o.every(f=>f.f===2)?1:0};
-function climbAll(){for(const e of edges){e.sv=1;e.steep=null;if(e.pre||e.stub)continue;
+// a ramp climbs over all the road it has before the first road it must pass over: draw it longer, or round in a loop,
+// and the climb is gentler and cars barely slow; the shortest legal ramp is steep enough to cost some speed
+function climbRun(e){const CL=rampL(e),z=e.z||1,X=crossings(e.pts,e,f=>f!==e&&!f.stub&&!f.ferry&&(!f.f||f.f===1&&(f.z||1)<z));
+  let fa=e.len/2,fb=e.len/2;if(X.length){fa=Math.min(...X.map(c=>c.s));fb=e.len-Math.max(...X.map(c=>c.s))}
+  const cl=v=>Math.max(CL,Math.min(CL*3.5,v));e.ca=deckH(e.a,e)?0:cl(fa);e.cb=deckH(e.b,e)?0:cl(fb)}
+const rampV=(e,from,pos)=>{if(e.ca==null)return 1;const R_=from===e.a?e.ca:e.cb;if(!R_||pos>R_)return 1;const s_=rampL(e)/R_;return 1-.24*s_*s_};
+function climbAll(){for(const e of edges){e.sv=1;e.steep=null;if(e.pre||e.stub)continue;if(e.f===1&&!e.hx)climbRun(e);
   const c=e.f===1?climbOf(e.pts,e,e.z||1,deckH(e.a,e),deckH(e.b,e)):e.f===2?digOf(e.pts,e,pitH(e.a,e),pitH(e.b,e)):null;
   if(c){e.sv=c.sv;e.steep=c.bad.length?c.bad:null}}}
 // freeway flyovers are built for speed: wide, banked and with nothing to stop for
 const FLYV=()=>T.L?.stack?1.35:1.2;
 const rampL=e=>T.L?.stack?CLIMB*(e.z||1):CLIMB_G;
 function grade(e,from,pos){if(e.hg&&!e.hx&&!e.f)return Math.max(.5,1-hxG(e,from,pos)*2);if(e.hx){if(e.hx.roof)return 1;const g_=hxG(e,from,pos);return g_>HX_BUSG?.1:1-g_*2.5}const to=other(e,from),R=e.f===2?DIG:CLIMB_G;
-  if(e.f===1)return pos<R&&!onLevel(from,e)?.45+.2*pos/R:1;
+  if(e.f===1){const R2=(from===e.a?e.ca:e.cb)||R,s_=Math.min(1,rampL(e)/R2);return pos<R2&&!onLevel(from,e)?Math.min(1,.45+.5*(1-s_)+.2*pos/R2):1}
   if(e.f===2)return pos>e.len-R&&!onLevel(to,e)?.45:.7;return 1}
 // a left turn at a plain crossing cuts across the oncoming lane, so it waits for a gap
 function leftTurn(e,from,ne,to){const u=at(e,from,e.len),v=at(ne,to,Math.min(.6,ne.len));return u[2]*v[2]+u[3]*v[3]<.8&&u[2]*v[3]-u[3]*v[2]<-.3}
@@ -2811,7 +2817,7 @@ function update(dt){
             if(c.tsp)want=1}
           c.poW=want;c.po=(c.po||0)+(want-(c.po||0))*Math.min(1,dt*5)}
         if(c.vis>0)c.vis=Math.max(0,c.vis-Math.max(c.sp,.5)*dt*.7);
-        let v=c.v*(c.vk||1)*(e.f===1?FLYV()*(e.sv||1):e.f===2?(e.sv||1):1)*(e.crk?.8:1)*snowV(e)*(e.wv||1)*wxK*sfAt(e,from,c.pos)*(c.truck||c.bus?tkAt(e,from,c.pos)*(e.f?grade(e,from,c.pos):1):e.hg?(e.hx?Math.max(.35,Math.min(1,1-(hxG(e,from,c.pos)-.05)*8)):hillV(hxG(e,from,c.pos))):1);
+        let v=c.v*(c.vk||1)*(e.f===1?FLYV()*(e.sv||1)*rampV(e,from,c.pos):e.f===2?(e.sv||1):1)*(e.crk?.8:1)*snowV(e)*(e.wv||1)*wxK*sfAt(e,from,c.pos)*(c.truck||c.bus?tkAt(e,from,c.pos)*(e.f?grade(e,from,c.pos):1):e.hg?(e.hx?Math.max(.35,Math.min(1,1-(hxG(e,from,c.pos)-.05)*8)):hillV(hxG(e,from,c.pos))):1);
         if(e.ring&&e.rv)v=Math.min(v,c.v*(c.vk||1)*e.rv);
         let lim=Math.min(leadLim(e,ln,i,c,e.icy?ICEGAP:c.gap||GAP),deckStop(e,from,c),ferryStop(e,from,c));
         if(c.poW)lim=Math.min(lim,c.pos+.12*(1-c.po));
@@ -3172,7 +3178,7 @@ const h3=(a,b)=>{let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263);h=Math.
 const hsh=(a,b)=>{let h=a*374761393+b*668265263;h=(h^(h>>13))*1274126177;return((h^(h>>16))>>>0)/4294967296};
 // decks stand up off the map: a point at height lifts straight up the screen, its shadow stays where it is
 const LIFTW=z=>.3*(z+.4),upDN=()=>rot?[1,0]:[0,1];
-const rampKg=(e,d)=>{const lift=nd=>nd.adj.some(f=>f!==e&&f.f===1)?1:0,ka=lift(e.a),kb=lift(e.b),R_=rampL(e);return Math.min(1,Math.max(ka,d/R_),Math.max(kb,(e.len-d)/R_))};
+const rampKg=(e,d)=>{const lift=nd=>nd.adj.some(f=>f!==e&&f.f===1)?1:0,ka=lift(e.a),kb=lift(e.b),Ra=e.ca||rampL(e),Rb=e.cb||rampL(e);return Math.min(1,Math.max(ka,d/Ra),Math.max(kb,(e.len-d)/Rb))};
 const dAlong=(e,x,y)=>{const P_=e.pts;let best=1e9,bd=0,acc=0;for(let i=0;i<P_.length/2-1;i++){const ax=P_[2*i],ay=P_[2*i+1],bx=P_[2*i+2],by=P_[2*i+3],l=Math.hypot(bx-ax,by-ay)||1e-6;const u=Math.max(0,Math.min(1,((x-ax)*(bx-ax)+(y-ay)*(by-ay))/(l*l)));const d=Math.hypot(ax+(bx-ax)*u-x,ay+(by-ay)*u-y);if(d<best){best=d;bd=acc+u*l}acc+=l}return bd};
 const liftPts=e=>{if(e.hx)return e.pts;const P_=e.pts,o=[],DN=upDN(),z=e.z||1;let acc=0;for(let i=0;i<P_.length/2;i++){if(i)acc+=Math.hypot(P_[2*i]-P_[2*i-2],P_[2*i+1]-P_[2*i-1]);const k=rampKg(e,Math.min(acc,e.len))*LIFTW(z);o.push(P_[2*i]-DN[0]*k,P_[2*i+1]-DN[1]*k)}return o};
 const deckUp=(e,d)=>e.f===1?rampKg(e,d)*LIFTW(e.z||1):0;
@@ -3759,7 +3765,7 @@ function buildLayers(){
     const fly=[...edges].filter(e=>e.f===1&&(e.z||1)===z);if(!fly.length)continue;
     const fi=new ImageData(W,H),fb=new Uint32Array(fi.data.buffer),pt=(m,c)=>{for(let i=0;i<N;i++)if(m[i])fb[i]=c},so=.3*z;for(const e of fly)e.lp=liftPts(e);
     // the shadow grows as the ramp climbs away from the ground
-    const rampK=(e,d)=>{const lift=nd=>nd.adj.some(f=>f!==e&&f.f===1)?1:0,ka=lift(e.a),kb=lift(e.b),R_=rampL(e);return Math.min(1,Math.max(ka,d/R_),Math.max(kb,(e.len-d)/R_))};
+    const rampK=(e,d)=>{const lift=nd=>nd.adj.some(f=>f!==e&&f.f===1)?1:0,ka=lift(e.a),kb=lift(e.b),Ra=e.ca||rampL(e),Rb=e.cb||rampL(e);return Math.min(1,Math.max(ka,d/Ra),Math.max(kb,(e.len-d)/Rb))};
     pt(M(c=>{c.lineWidth=rw+2*px;for(const e of fly){const P_=e.pts;let acc=0;for(let i=0;i<P_.length/2-1;i++){const l=Math.hypot(P_[2*i+2]-P_[2*i],P_[2*i+3]-P_[2*i+1]),k0=rampK(e,acc)*so,k1=rampK(e,acc+l)*so;acc+=l;c.beginPath();c.moveTo(P_[2*i]+k0,P_[2*i+1]+k0);c.lineTo(P_[2*i+2]+k1,P_[2*i+3]+k1);c.stroke()}}}),((120+z*15)<<24|0x0a0405)>>>0);
     // single round columns, seen a little from the south: each hangs straight down the screen from the deck's middle,
     // longer for each level up, lit on its left. Screen directions in the city frame, which may be turned on a phone
@@ -4667,9 +4673,13 @@ function draw(){
       const[px,py]=toO(...ptAlong(fl,an.cum,Math.max(0,b.d-.4))),[qx,qy]=toO(...ptAlong(fl,an.cum,Math.min(an.len,b.d+.4)));let nx=(px+qx)/2-x,ny=(py+qy)/2-y;const nl=Math.hypot(nx,ny)||1;
       limSign(d,x-nx/nl*16,y-ny/nl*16,mphAt(b.v),b.v<.5)}}
     /* the price follows your finger: soft red while you can afford it, bright red once you can't */
+    else if(drag.acc>=.5){const txt=money(drag.acc),w=textW(txt),over=drag.cut!=null;text(d,txt,Math.round(Math.max(2,Math.min(Ow-w-2,l[0]-w/2))),Math.round(Math.max(2,l[1]-26)),over?'#ff3040':'#e07a72',1,P.ink)}
     if(WORLD.hill&&!drag.tool.match(/fly|tun/)&&drag.w.length>3){const W_=drag.w,k=W_.length-1;let j=k,L=0;while(j>0&&L<1.2){L+=Math.hypot(W_[j][0]-W_[j-1][0],W_[j][1]-W_[j-1][1]);j--}
       if(L>.5){const g_=Math.abs(hillH(...W_[k])-hillH(...W_[j]))/L;if(g_>.02){const txt=Math.round(g_*100)+'%',w=textW(txt);text(d,txt,Math.round(Math.max(2,Math.min(Ow-w-2,l[0]-w/2))),Math.round(Math.max(2,l[1]-40)),gradeCol(g_),1,P.ink)}}}
-    else if(drag.acc>=.5){const txt=money(drag.acc),w=textW(txt),over=drag.cut!=null;text(d,txt,Math.round(Math.max(2,Math.min(Ow-w-2,l[0]-w/2))),Math.round(Math.max(2,l[1]-26)),over?'#ff3040':'#e07a72',1,P.ink)}
+    // overpasses: how long the ramp has to climb before the first road it must clear, said in a word
+    if(drag.tool==='fly'&&drag.w.length>4&&!WORLD.hill){const fl=smooth(resample(drag.w,SP)).flat(),an=analyze(fl,1),X=crossings(fl,an,f=>!f.stub&&!f.ferry&&!f.f);
+      if(X.length){const a0=findSnap(...drag.w[0])?.n,up=a0&&deckH(a0,{})>0;if(!up){const s0=Math.min(...X.map(c=>c.s)),CL=climbL(),txt=s0<CL?'STEEP':s0<CL*2?'RAMP OK':'GENTLE',w=textW(txt);
+        text(d,txt,Math.round(Math.max(2,Math.min(Ow-w-2,l[0]-w/2))),Math.round(Math.max(2,l[1]-40)),s0<CL?'#ff3040':s0<CL*2?'#ffc457':'#7dff6a',1,P.ink)}}}
   }
   // cursor: a ring the width of the road; it locks onto towns, exits and junctions
   const cur=drag?drag.w[drag.w.length-1]:hover;
@@ -4841,7 +4851,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='231';
+const BUILD='232';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
