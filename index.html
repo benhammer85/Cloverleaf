@@ -533,11 +533,40 @@ const LEVELS=[
   towns:[],gates:[['W',9,1,1.6],['E',9,2,1.6],['N',16,3,1.6],['S',16,4,1.6]],uniq:1,
   mway:[[0,1],[1,0],[2,3,1],[3,2,1]],
   routes:[[0,2],[1,3],[2,1],[3,0],[0,2],[1,3],[2,1],[3,0],[0,2],[1,3],[2,1],[3,0],[0,3],[1,2],[2,0],[3,1],[0,1],[1,0],[2,3],[3,2]],noJ:true,noRing:true,mesh:1,fly:3,tun:false,budget:300,goal:120,R:3.0,desert:1,sunset:1,stack:1,
-  target:{a:270,c:1.5}}
+  target:{a:270,c:1.5}},
+ {name:'Wildfire',mood:'dust',deco:[],twist:'Fire is coming through the brush. Pavement stops it.',
+  towns:[],gates:[['W',4,1],['S',15,1],['N',7,2],['E',10,2]],frame:[1,1.5,23,12.5],city:[[19.6,5.8,23,8.2]],
+  fire:{brush:[[11,7,10.5,3.6]],start:[2.6,7],at:5,step:.55,burn:9,town:[[19.6,5.8,23,8.2]]},
+  routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:true,budget:200,goal:80,R:2.2,target:{a:135,c:1.5}},
+ {name:'Blackout',mood:'night',deco:[],twist:'The power goes out mid-shift. The lights go with it.',
+  towns:[],gates:[['W',7,1],['S',16,1],['N',8,2],['E',7,2],['N',16,3],['S',8,3]],frame:[1,1.5,23,12.5],
+  city:[[1,1.5,7.1,4.7],[1,4.7,5.7,5.6],[8.9,1.5,15.1,4.7],[10.3,4.7,13.7,5.6],[16.9,1.5,23,4.7],[18.3,4.7,23,5.6],[1,9.3,7.1,12.5],[1,8.4,5.7,9.3],[8.9,9.3,15.1,12.5],[10.3,8.4,13.7,9.3],[16.9,9.3,23,12.5],[18.3,8.4,23,9.3]],
+  sig:{v:2.4},blackout:{at:12,len:60},
+  routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:220,goal:90,R:2.2,target:{a:200,c:1.5}},
+ {name:'Marathon',mood:'dusk',deco:[],twist:'The race runs through town tonight. Nobody crosses the runners.',
+  towns:[],gates:[['N',6,1],['E',7,1],['W',8.5,2],['S',12,2],['N',19,3],['S',6,3]],frame:[1,1.5,23,12.5],
+  race:{p:[[.2,4.6],[16,4.6],[16,9.6],[23.8,9.6]],at:6,speed:1.8,tail:9,w:.45},
+  routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:220,goal:90,R:2.4,target:{a:195,c:1.5}},
+ {name:'Fault Line',mood:'dust',deco:[],twist:'A quake is due. Roads across the fault will break. Bridges ride it out.',
+  towns:[],gates:[['W',4,1],['E',10,1],['N',6,2],['E',5.5,2],['S',18,3],['W',10,3]],frame:[1,1.5,23,12.5],
+  quake:{p:[[12.6,0],[11.7,3],[12.7,5.5],[11.5,8.5],[12.4,11],[11.8,14]],at:22},
+  routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:240,goal:100,R:2.6,target:{a:192,c:1.5}},
+ {name:'Ice Road',mood:'cold',deco:[],twist:'The lake is frozen tonight. Not for long.',
+  towns:[],gates:[['W',4.5,1],['E',6,1],['W',10,2],['E',8.8,2]],frame:[1,1.5,23,12.5],
+  ice:[[12,7.4,6.2,2.9]],melt:{at:24},
+  routes:[[0,1],[1,0],[2,3],[3,2]],fly:0,tun:false,budget:160,goal:80,R:2.2,target:{a:130,c:1.5}},
+ {name:'Airport',mood:'night',deco:[],twist:'Planes have the right of way on the taxiway.',
+  towns:[],gates:[['N',5,1],['S',10,1],['W',4,2],['E',10,2],['N',19,3],['S',15,3]],frame:[1,1.5,23,12.5],
+  plane:{p:[[-.5,7],[24.5,7]],first:4,every:8,speed:1.6,len:2.6,w:1.3},
+  routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:0,tun:true,budget:220,goal:90,R:2.4,target:{a:190,c:1.5}},
+ {name:'Rockfall',fin:1,mood:'dusk',deco:[],twist:'The cliff sheds rock. Tunnels work as sheds.',
+  towns:[],gates:[['W',4,1],['E',6,1],['N',9.8,2],['S',18,2],['W',10.8,3],['N',15.8,3]],frame:[1,1.5,23,12.5],
+  slides:[{r:[5,2.4,8.5,7.6],first:6,every:18,len:10},{r:[11,2.4,14.5,7.6],first:12,every:18,len:10},{r:[17,2.4,20.5,7.6],first:18,every:18,len:10}],
+  routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:250,goal:90,R:2.4,target:{a:240,c:1.5}}
 ];
 
 // gold: our own best plan, cost and speed together in one run. Shown once a stop has all three stars
-const GOLD={'Hot Tar':[236,30],'Pileup':[238,30],'Drawbridge':[132,25],'First Road':[42,37],'Crossroads':[79,38],'Ring Road':[49,27],'Four Corners':[82,28],'Main Drag':[123,31],'Swap Sides':[200,41],'Under the Tracks':[178,38],'Night Shift':[125,37],'Through Traffic':[62,33],'Railroad Crossing':[142,27],'The Piers':[311,24],'The Crossing':[149,23],'Freight':[140,39],'Siren':[213,40],'Game Night':[205,23],'Grid':[166,30],'No Left Turn':[101,21],'Parking Garage':[92,16],'Car Wash':[257,24],'Rush Downtown':[169,27],'Flood Zone':[179,32],'Black Ice':[235,39],'Demolition':[202,36],'Implosion':[176,30],'Snow Day':[171,39],'Terminus':[343,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'Last Call':[95,22],'Wider Road':[115,30],'Shortcut':[253,34]};
+const GOLD={'Hot Tar':[236,30],'Pileup':[238,30],'Drawbridge':[132,25],'First Road':[42,37],'Crossroads':[79,38],'Ring Road':[49,27],'Four Corners':[82,28],'Main Drag':[123,31],'Swap Sides':[200,41],'Under the Tracks':[178,38],'Night Shift':[125,37],'Through Traffic':[62,33],'Railroad Crossing':[142,27],'The Piers':[311,24],'The Crossing':[149,23],'Freight':[140,39],'Siren':[213,40],'Game Night':[205,23],'Grid':[166,30],'No Left Turn':[101,21],'Parking Garage':[92,16],'Car Wash':[257,24],'Rush Downtown':[169,27],'Flood Zone':[179,32],'Black Ice':[235,39],'Demolition':[202,36],'Implosion':[176,30],'Snow Day':[171,39],'Terminus':[343,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'Last Call':[95,22],'Wider Road':[115,30],'Shortcut':[253,34],'Wildfire':[130,30],'Blackout':[196,30],'Marathon':[192,30],'Fault Line':[189,30],'Ice Road':[126,30],'Airport':[185,30],'Rockfall':[238,30]};
 // hand-drawn roads wobble: speed by a mile an hour, cost by a thousand. Matching our best allows both
 LEVELS.forEach(L=>{const g=GOLD[L.name];if(g)L.gold={a:g[0],s:g[1]-1}});
 // every level is played upright on a phone, so a frame that is too thin or too square for the screen grows until
@@ -651,7 +680,9 @@ function setTerrain(L){
   WORLD.lakes=L.lakes||[];WORLD.islands=L.islands||[];WORLD.decks=L.decks||[];WORLD.parks=L.parks||[];WORLD.hill=L.hill||null;WORLD.rocks=L.rocks||[];WORLD.flats=L.flats||[];WORLD.ice=L.ice||[];WORLD.city=(L.city||[]).concat((L.lots||[]).map(r=>r.slice(0,4)));
 }
 const inIce=(x,y)=>WORLD.ice.some(([cx,cy,rx,ry])=>blobQ(x,y,cx,cy,rx,ry)<1);
-const inFlat=(x,y)=>WORLD.flats.some(([cx,cy,rx,ry])=>blobQ(x,y,cx,cy,rx,ry)<1);
+const dPoly=(x,y,P)=>{let m=9;for(let k=1;k<P.length;k++){const[a,b]=P[k-1],[c,d]=P[k],vx=c-a,vy=d-b,l=vx*vx+vy*vy||1,u=Math.max(0,Math.min(1,((x-a)*vx+(y-b)*vy)/l));m=Math.min(m,Math.hypot(a+vx*u-x,b+vy*u-y))}return m};
+// open ground that scenery keeps off: flats, the taxiway, the race course, the fault
+const inFlat=(x,y)=>WORLD.flats.some(([cx,cy,rx,ry])=>blobQ(x,y,cx,cy,rx,ry)<1)||(()=>{const L=T?.L||S?.L;if(!L)return false;return L.plane&&dPoly(x,y,L.plane.p)<L.plane.w/2+.4||L.race&&dPoly(x,y,L.race.p)<.55||L.quake&&dPoly(x,y,L.quake.p)<.35})();
 const inCity=(x,y,m=0)=>(WORLD.city||[]).some(([a,b,c,d])=>x>a-m&&x<c+m&&y>b-m&&y<d+m);
 const inRock=(x,y,m=0)=>(WORLD.rocks||[]).some(r=>rockIn(x,y,r,m));
 const LANEW=.58,STUB=1.9;
@@ -1018,7 +1049,7 @@ function snowStep(dt){const SN=S.L?.snow;if(!SN){snowing=0;return}const u=t-SN.f
     e.snow=snowing?Math.min(1,w+dt*SN.rate*(e.f===1||wetAny(e)?1.6:1)):Math.max(0,w-dt*SN.rate*.06);
     const b=e.snC?e.snow>.6:e.snow>=1;if(!!e.snC!==b){e.snC=b;dirty=1}}}
 let mktK=0;const mktOn=e=>!S.L.market?.alt||oiOf(e)===mktK;
-const shut=e=>e.unp||e.blk||(e.tidal&&tideShut)||e.bur||e.snC||e.wrk||(e.old&&!e.lim&&mktShut&&mktOn(e));
+const shut=e=>e.unp||e.blk||e.cls||(e.tidal&&tideShut)||e.bur||e.snC||e.wrk||(e.old&&!e.lim&&mktShut&&mktOn(e));
 // roadwork: a night crew closes the worn street on a schedule, and nobody drives it till they clear out
 let mktShut=false,mktWarned=false;
 // a jam near the end is forgiven only while cars are still getting home
@@ -1429,7 +1460,7 @@ function rushStep(){const L=S.L;if(state!=='run')return;
     else if(ph<-.6&&rushS!==-1){rushS=-1;0}}
   else if(L.endless&&t>150){const w=Math.sin(2*Math.PI*(t-150)/170);if(w>.55&&rushS!==1){rushS=1}else if(w<0)rushS=0}}
 const swell=()=>S.L.endless&&t>150?1+.45*Math.max(0,Math.sin(2*Math.PI*(t-150)/170)):1;
-function clearTraffic(){leavers=[];LOT=null;if(wreck?.e)wreck.e.wrk=0;wreck=null;blastT=[];for(const e of edges)e.blk=0;for(const e of edges){e.sx=null;e.crk=0;e.down=0}lastDel=0;runTape=[];desire={};desireWarned=0;desireC=null;tapeT=0;tapeI=.25;replay=null;slowFail=null;rushS=0;stormY=null;stormWarned=false;sweepers=[];banks=[];lifeReset();snowing=0;snowG=SNOWG0;snowWarned=false;spinWarned=false;spinN=0;qsReset();spinR=seedR('spin|'+(S?.L?.name||''));for(const e of edges){e.burT=0;e.bur=0;e.sw=null;e.snow=0;e.snC=false}tideL=0;tideShut=false;tideWarned=false;mktShut=false;mktWarned=false;emgT=(S?.L?.emg?.first)??14;surgeT=(S?.L?.surge?.first)??14;convT=(S?.L?.convoy?.first)??20;for(const en of ends){en.burst=0;en.bt=0;en.bTruck=0;/* the same cars every attempt, so a retry tests the roads, not the luck */en.rr=S?.L?.endless?null:seedR('cars'+(S?.L?.seed||'')+'|'+(S?.L?.name||'')+'|'+en.i);if(en.rr)en.tm=.3+en.rr()*2}if(FERRY)Object.assign(FERRY,{side:0,x:FERRY.s0+FD/2,v:0,st:'load',tl:0,bt:0,ride:[],go:0});boats=[];boatT=4;boatR=seedR('boats|'+(S?.L?.name||''));trains=[];trainT=3;for(const e of edges)if(e.db)for(const b of e.db){b.st=0;b.k=0;b.hold=0}
+function clearTraffic(){leavers=[];LOT=null;if(wreck?.e)wreck.e.wrk=0;wreck=null;blastT=[];for(const e of edges)e.blk=0;closeReset();for(const e of edges){e.sx=null;e.crk=0;e.down=0}lastDel=0;runTape=[];desire={};desireWarned=0;desireC=null;tapeT=0;tapeI=.25;replay=null;slowFail=null;rushS=0;stormY=null;stormWarned=false;sweepers=[];banks=[];lifeReset();snowing=0;snowG=SNOWG0;snowWarned=false;spinWarned=false;spinN=0;qsReset();spinR=seedR('spin|'+(S?.L?.name||''));for(const e of edges){e.burT=0;e.bur=0;e.sw=null;e.snow=0;e.snC=false}tideL=0;tideShut=false;tideWarned=false;mktShut=false;mktWarned=false;emgT=(S?.L?.emg?.first)??14;surgeT=(S?.L?.surge?.first)??14;convT=(S?.L?.convoy?.first)??20;for(const en of ends){en.burst=0;en.bt=0;en.bTruck=0;/* the same cars every attempt, so a retry tests the roads, not the luck */en.rr=S?.L?.endless?null:seedR('cars'+(S?.L?.seed||'')+'|'+(S?.L?.name||'')+'|'+en.i);if(en.rr)en.tm=.3+en.rr()*2}if(FERRY)Object.assign(FERRY,{side:0,x:FERRY.s0+FD/2,v:0,st:'load',tl:0,bt:0,ride:[],go:0});boats=[];boatT=4;boatR=seedR('boats|'+(S?.L?.name||''));trains=[];trainT=3;for(const e of edges)if(e.db)for(const b of e.db){b.st=0;b.k=0;b.hold=0}
 for(const e of edges){e.A.length=0;e.B.length=0}ends.forEach(en=>{en.q=[];en.pat=1});nodes.forEach(n=>n.busy=0)}
 function saveTile(){if(T?.endless)return;const r=tileRec(T.id);r.net=ser();store.cur=T.id;persist()}
 
@@ -1828,6 +1859,7 @@ function buildOverpass(flat,sA,sB,A,B){
   if(WORLD.rails?.length)for(let i=0;i<C.length-1;i++){const mx=(flat[2*i]+flat[2*i+2])/2,my=(flat[2*i+1]+flat[2*i+3])/2;if(inRail(mx,my,.2))sp.push([C[i]-.7,C[i+1]+.7])}
   if(WORLD.flats.length)for(let i=0;i<C.length-1;i++){const mx=(flat[2*i]+flat[2*i+2])/2,my=(flat[2*i+1]+flat[2*i+3])/2;if(inFlat(mx,my))sp.push([C[i]-.5,C[i+1]+.5])}
   // on a freeway job a flyover is one long sweep: it climbs from where it leaves the road and stays up to where it lands
+  for(const Lp of[T.L?.race?.p,T.L?.quake?.p])if(Lp)for(let i=0;i<C.length-1;i++)if(lineHit(Lp,flat[2*i],flat[2*i+1],flat[2*i+2],flat[2*i+3]))sp.push([C[i]-.7,C[i+1]+.7]);
   if(T.L?.stack||T.L?.sweep)sp=[[0,len]];
   if(!sp.length){toast('Nothing to cross. Built as road');return'ground'}
   sp.sort((a,b)=>a[0]-b[0]);const M=[];for(const q of sp){const l=M[M.length-1];if(l&&q[0]<=l[1]+DIP)l[1]=Math.max(l[1],q[1]);else M.push(q.slice())}
@@ -2183,7 +2215,7 @@ const flowOf=n=>{let i=0,o=0;for(const e of n.adj){if(inE(e,n))i++;if(outE(e,n))
 // lights only where streams actually cross: merges and splits flow freely
 const isCross=n=>!n.gate&&!n.slip&&!n.round&&!n.rj&&!n.mg&&n.end<0&&n.adj.length>=3&&(([i,o])=>i>=2&&o>=2)(flowOf(n));
 function sigOf(n){
-  if(!S?.L?.sig&&!n.usig)return null;
+  if(!S?.L?.sig&&!n.usig)return null;if(darkNow())return null;
   if(n.gate||n.round||n.rj||n.mg||n.end>=0||n.adj.length<3)return null;
   const[fi,fo]=flowOf(n);if(fi<2||fo<2)return null;
   const g=new Map();let c0=0,c1=0;
@@ -2237,6 +2269,13 @@ const STAR3={
   'Flood Zone':W3('No car held by floods','shut',3,'A car was held up by the flood'),
   'Black Ice':{lab:'No spinouts',val:()=>String(spinN),ok:()=>!spinN,miss:()=>'A car spun out'},
   'Demolition':W3('Waits under 10 s','any',10,'A car sat # s'),
+  'Wildfire':{lab:'No homes burn',val:()=>String(QS.homes||0),ok:()=>!(QS.homes>0),miss:()=>'The fire reached the houses'},
+  'Blackout':W3('Waits under 10 s','any',10,'A car sat # s'),
+  'Marathon':W3('Waits under 8 s','any',8,'A car sat # s'),
+  'Fault Line':W3('Waits under 10 s','any',10,'A car sat # s'),
+  'Ice Road':W3('Waits under 10 s','any',10,'A car sat # s'),
+  'Airport':W3('Waits under 8 s','any',8,'A car sat # s'),
+  'Rockfall':W3('Waits under 10 s','any',10,'A car sat # s'),
   'Implosion':W3('Waits under 12 s','any',12,'A car sat # s'),
   'Snow Day':W3('Waits under 10 s','any',10,'A car sat # s'),
   'Terminus':W3('Waits under 10 s','any',10,'A car sat # s'),
@@ -2246,7 +2285,7 @@ const STAR3={
   'Rooftop':B3('Ramp grade 8% or less',()=>hxMaxG()>0&&hxMaxG()<=.08,()=>hxMaxG()?(hxMaxG()*100).toFixed(1)+'%':'–'),
   'The Stack':W3('No car ever stops','any',1.5,'A car stopped for # s'),
 };
-const STAR3SH={'Corkscrew':'Gentle ramps','Water Works':'Grade 8%','Rooftop':'Grade 8%','Hot Tar':'Paved 15 s','Pileup':'Max wait 30 s','Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Avenue stops','Wider Road':'Extra cars','Swap Sides':'No overpasses','Under the Tracks':'Max wait 14 s','Night Shift':'Max wait 8.5 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Gate max 6 s','The Piers':'Piers used','Zipper':'Max wait 45 s','The Crossing':'Ferry load','Freight':'No cracks','Shortcut':'Max wait 15 s','Siren':'Siren max 5 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Car Wash':'Max wait 30 s','Last Call':'Club Row 8 s','Rush Downtown':'Bus max 10 s','Flood Zone':'Flood holds','Black Ice':'Spinouts','Demolition':'Max wait 10 s','Implosion':'Max wait 12 s','Snow Day':'Max wait 10 s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings','The Stack':'Car stops'};
+const STAR3SH={'Corkscrew':'Gentle ramps','Water Works':'Grade 8%','Rooftop':'Grade 8%','Hot Tar':'Paved 15 s','Pileup':'Max wait 30 s','Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Avenue stops','Wider Road':'Extra cars','Swap Sides':'No overpasses','Under the Tracks':'Max wait 14 s','Night Shift':'Max wait 8.5 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Gate max 6 s','The Piers':'Piers used','Zipper':'Max wait 45 s','The Crossing':'Ferry load','Freight':'No cracks','Shortcut':'Max wait 15 s','Siren':'Siren max 5 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Car Wash':'Max wait 30 s','Last Call':'Club Row 8 s','Rush Downtown':'Bus max 10 s','Flood Zone':'Flood holds','Black Ice':'Spinouts','Demolition':'Max wait 10 s','Implosion':'Max wait 12 s','Wildfire':'No homes burn','Blackout':'Max wait 10 s','Marathon':'Max wait 8 s','Fault Line':'Max wait 10 s','Ice Road':'Max wait 10 s','Airport':'Max wait 8 s','Rockfall':'Max wait 10 s','Snow Day':'Max wait 10 s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings','The Stack':'Car stops'};
 const star3=()=>S?.L&&!S.L.endless?STAR3[S.L.name]||null:null;
 const evNow=()=>Math.max(QS.ev,QS.evT!=null?t-QS.evT:0);
 function qsCar(c,e,dt,from){if(c.sp<.1&&!c.atStop&&!c.poW&&!c.yw&&!c.van&&!c.crash)c.qw=(c.qw||0)+dt;else{c.qw=0;c.hb=0}
@@ -2610,7 +2649,7 @@ function stressStep(dt){if(!S.L?.stress)return;groanT-=dt;
         if(!r.crack){r.crack=1;e.crk=1;QS.cracks=(QS.cracks||0)+1;sfx.crack?.();fx.push({burst:1,x,y,col:'#d8d2c0',t:0})}
         else{r.down=1;e.down=1;sfx.crack?.();for(let k=0;k<3;k++)fx.push({burst:1,x,y,col:'#8a8478',t:-k*.15});failSpot={x,y};
           fail(null,r.deck?'The overpass gave out under the load.':'The bridge gave out under the load.',true);return}}}}}
-function eventsStep(dt){const L=S.L;stressStep(dt);leaveStep(dt);wreckStep();blastStep();if(QS.evT!=null&&QS.evG.every(i=>!(ends[i].burst>0)&&!ends[i].q.length)){QS.ev=Math.max(QS.ev,t-QS.evT);QS.evT=null}
+function eventsStep(dt){const L=S.L;stressStep(dt);leaveStep(dt);wreckStep();blastStep();closeStep();if(QS.evT!=null&&QS.evG.every(i=>!(ends[i].burst>0)&&!ends[i].q.length)){QS.ev=Math.max(QS.ev,t-QS.evT);QS.evT=null}
   const E_=L.emg||(L.endless&&pairList.length>=3?{every:38}:null);
   if(E_){emgT-=dt;if(emgT<=0){emgT=E_.every*(.8+Math.random()*.4);const from=(E_.from||ends.map((e,i)=>i)).filter(i=>ends[i]?.out.length&&!(L.endless&&holding(ends[i])));
     if(from.length){const en=ends[from[Math.random()*from.length|0]];en.q.unshift(mkCar(en,{emg:1}));sfx.siren?.()}}}
@@ -2877,6 +2916,91 @@ function drawBlast(now){const BL=S.L?.blasts;if(!BL)return;g.save();
   g.lineCap='butt';g.lineJoin='round';for(const e of edges)if(e.blk&&!e.f){const P=[];for(let d=0;d<=e.len+1e-6;d+=.15){const[x,y]=at(e,e.a,Math.min(d,e.len));P.push(...toF(x,y))}if(P.length<4)continue;
     g.setLineDash([]);g.strokeStyle='rgba(70,60,52,.85)';g.lineWidth=RW*PPU*.92;polyPath(g,P);g.stroke();g.setLineDash([Math.max(1,PPU*.08),Math.max(2,PPU*.14)]);g.strokeStyle='rgba(150,132,112,.9)';g.lineWidth=RW*PPU*.6;polyPath(g,P);g.stroke()}
   g.restore()}
+/* ---- out of town: a wildfire, a blackout, a marathon, a fault, thin ice, taxiing planes and falling rock.
+   Each shuts roads on its own clock. Tunnels always keep running; overpasses clear the runners and the fault */
+const segX=(ax,ay,bx,by,cx,cy,dx,dy)=>{const d=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx);if(Math.abs(d)<1e-9)return false;const u=((cx-ax)*(dy-cy)-(cy-ay)*(dx-cx))/d,v=((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))/d;return u>=0&&u<=1&&v>=0&&v<=1};
+const lineHit=(P,ax,ay,bx,by)=>{for(let k=0;k+1<P.length;k++)if(segX(ax,ay,bx,by,P[k][0],P[k][1],P[k+1][0],P[k+1][1]))return true;return false};
+const polyC=P=>{const C=[0];for(let k=1;k<P.length;k++)C.push(C[k-1]+Math.hypot(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1]));return C};
+const polyAt=(P,C,s)=>{s=Math.max(0,Math.min(C.at(-1),s));let k=1;while(k<C.length-1&&C[k]<s)k++;const l=(C[k]-C[k-1])||1,u=(s-C[k-1])/l;return[P[k-1][0]+(P[k][0]-P[k-1][0])*u,P[k-1][1]+(P[k][1]-P[k-1][1])*u,(P[k][0]-P[k-1][0])/l,(P[k][1]-P[k-1][1])/l]};
+let FIRE=null,darkWas=false,quakeHit=false;
+const darkNow=()=>!!(S?.L?.blackout&&state==='run'&&t>=S.L.blackout.at&&t<S.L.blackout.at+S.L.blackout.len);
+// the runners: the stretch of the course the pack covers right now
+function raceSpan(){const R_=S.L.race;if(!R_||state!=='run')return null;const C=R_.C||(R_.C=polyC(R_.p)),s=(t-R_.at)*R_.speed;if(s<=0||s-R_.tail>=C.at(-1))return null;return[Math.max(0,s-R_.tail),Math.min(C.at(-1),s)]}
+// a plane on the taxiway: from first, one every so often, nose to tail
+function planeSpan(){const A=S.L.plane;if(!A||state!=='run')return null;const C=A.C||(A.C=polyC(A.p)),u=t-A.first;if(u<0)return null;const s=(u%A.every)*A.speed;if(s-A.len>=C.at(-1))return null;return[Math.max(0,s-A.len),Math.min(C.at(-1),s)]}
+const slideOn=z=>{const u=t-z.first;return state==='run'&&u>=0&&u%z.every<z.len};
+const meltNow=()=>!!(S?.L?.melt&&state==='run'&&t>=S.L.melt.at);
+function fireMake(){const F=S.L.fire,c=.5,nx=Math.ceil(TW/c),ny=Math.ceil(TH/c),st=new Uint8Array(nx*ny),tb=new Float32Array(nx*ny),rd=new Uint8Array(nx*ny);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=(i+.5)*c,y=(j+.5)*c;if(F.brush.some(([cx,cy,rx,ry])=>blobQ(x,y,cx,cy,rx,ry)<1)&&!(F.town||[]).some(r=>x>r[0]&&x<r[2]&&y>r[1]&&y<r[3]))st[j*nx+i]=1}
+  return{c,nx,ny,st,tb,rd,step:0,next:F.at,rdT:-9,homes:new Set(),lit:false}}
+function fireRoads(Fr){Fr.rd.fill(0);const c=Fr.c;for(const e of edges){if(e.f===2)continue;const P=e.pts;for(let k=0;k+3<P.length;k+=2){const n=Math.ceil(Math.hypot(P[k+2]-P[k],P[k+3]-P[k+1])/.1);for(let q=0;q<=n;q++){const x=P[k]+(P[k+2]-P[k])*q/n,y=P[k+1]+(P[k+3]-P[k+1])*q/n;
+  // the road and its verges: the cell it runs through, and the one either side of a lane that hugs a cell's edge
+  for(const[ox,oy]of[[0,0],[.2,0],[-.2,0],[0,.2],[0,-.2]]){const i=Math.floor((x+ox)/c),j=Math.floor((y+oy)/c);if(i>=0&&j>=0&&i<Fr.nx&&j<Fr.ny)Fr.rd[j*Fr.nx+i]=1}}}}}
+function fireStep(){const F=S.L.fire;if(!F)return;if(!FIRE)FIRE=fireMake();const Fr=FIRE;if(state!=='run')return;
+  if(t-Fr.rdT>1){Fr.rdT=t;fireRoads(Fr)}
+  if(!Fr.lit&&t>=F.at){Fr.lit=true;const i=Math.floor(F.start[0]/Fr.c),j=Math.floor(F.start[1]/Fr.c);Fr.st[j*Fr.nx+i]=2;Fr.tb[j*Fr.nx+i]=t;toast('Fire in the brush','#ff8a3d')}
+  while(Fr.lit&&t>=Fr.next){Fr.next+=F.step;Fr.step++;const{nx,ny,st,tb,rd}=Fr,on=[];
+    for(let k=0;k<st.length;k++)if(st[k]===2){if(t-tb[k]>F.burn){st[k]=3;continue}on.push(k)}
+    for(const k of on){const i=k%nx,j=k/nx|0;for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a<0||b<0||a>=nx||b>=ny)continue;const q=b*nx+a;if(st[q]===1&&!rd[q]&&hsh(q,Fr.step)<.8){st[q]=2;tb[q]=t}}}
+    for(const k of on){const x=(k%nx+.5)*Fr.c,y=((k/nx|0)+.5)*Fr.c;(F.town||[]).forEach((r,ri)=>{if(x>r[0]-.6&&x<r[2]+.6&&y>r[1]-.6&&y<r[3]+.6&&!Fr.homes.has(ri)){Fr.homes.add(ri);QS.homes=Fr.homes.size;toast('The fire reached the houses','#ff5030')}})}}}
+function closeStep(){const L=S.L;fireStep();
+  const dk=darkNow();if(dk!==darkWas){darkWas=dk;computeMerges();dirty=1;if(dk)toast('Blackout. The lights are out','#ffc457')}
+  if(L.quake&&state==='run'&&t>=L.quake.at&&!quakeHit){quakeHit=true;sfx.crack?.();toast('Earthquake','#ffb060')}
+  const rs=raceSpan(),ps=planeSpan(),sl=(L.slides||[]).filter(slideOn),ml=meltNow(),Fr=FIRE&&FIRE.lit?FIRE:null;
+  const pts=(A,C,sp,w)=>{const o=[];for(let s=sp[0];s<=sp[1]+1e-6;s+=.25){const q=polyAt(A,C,s);o.push([q[0],q[1],w])}return o};
+  const zs=[];if(rs)zs.push(...pts(L.race.p,L.race.C,rs,L.race.w).map(q=>[...q,1]));if(ps)zs.push(...pts(L.plane.p,L.plane.C,ps,L.plane.w).map(q=>[...q,0]));
+  const h=RW/2;
+  for(const e of edges){if(e.stub||(e.f===2&&!quakeHit)){if(e.cls){e.cls=0;dirty=1}continue}let k=0;const P=e.pts,bb=e.bb,tn=e.f===2;
+    if(!tn)for(const[x,y,w,br]of zs){if(br&&e.f===1)continue;if(x<bb[0]-w-h||x>bb[2]+w+h||y<bb[1]-w-h||y>bb[3]+w+h)continue;for(let j=0;j<P.length;j+=2)if(Math.hypot(P[j]-x,P[j+1]-y)<w+h){k=1;break}if(k)break}
+    if(!k&&quakeHit&&e.f!==1)for(let j=0;j+3<P.length&&!k;j+=2)if(lineHit(L.quake.p,P[j],P[j+1],P[j+2],P[j+3]))k=1;
+    if(!k&&!tn&&sl.length)for(const z of sl){for(let j=0;j<P.length;j+=2)if(P[j]>z.r[0]-h&&P[j]<z.r[2]+h&&P[j+1]>z.r[1]-h&&P[j+1]<z.r[3]+h){k=2;break}if(k)break}
+    if(!k&&ml&&!e.f)for(let j=0;j<P.length;j+=2)if(inIce(P[j],P[j+1])){k=1;break}
+    if(!k&&!tn&&Fr){const c=Fr.c;for(let j=0;j<P.length&&!k;j+=2){const i=Math.floor(P[j]/c),jj=Math.floor(P[j+1]/c);for(let a=-1;a<=1&&!k;a++)for(let b=-1;b<=1;b++){const q=(jj+b)*Fr.nx+i+a;if(Fr.st[q]===2&&Math.hypot((i+a+.5)*c-P[j],(jj+b+.5)*c-P[j+1])<.6){k=1;break}}}}
+    if((e.cls||0)!==k){e.cls=k;dirty=1}}}
+function closeReset(){FIRE=null;quakeHit=false;if(darkWas){darkWas=false;computeMerges()}for(const e of edges)e.cls=0}
+let iceWater=null;
+function drawClose(now){const L=S.L;if(!L)return;const px=v=>Math.round(v);
+  // brush and fire: dry grass in dots, flames that flicker, black ash behind them
+  if(L.fire){if(!FIRE)FIRE=fireMake();const Fr=FIRE,c=Fr.c,cp=c*PPU;
+    for(let k=0;k<Fr.st.length;k++){const s_=Fr.st[k];if(!s_)continue;const i=k%Fr.nx,j=k/Fr.nx|0,[fx,fy]=toF(i*c,j*c),[gx,gy]=toF((i+1)*c,(j+1)*c),X=px(Math.min(fx,gx)),Y=px(Math.min(fy,gy)),W=Math.max(1,px(Math.abs(gx-fx))),H=Math.max(1,px(Math.abs(gy-fy)));
+      if(s_===1){if(Fr.rd[k]&&Fr.lit)continue;g.fillStyle=hsh(i,j)<.5?'#5c5a30':'#7a6a3a';for(let q=0;q<3;q++)g.fillRect(X+px(hsh(i*3+q,j)*(W-1)),Y+px(hsh(i,j*5+q)*(H-1)),1,1)}
+      else if(s_===2){const f=(now*9+i*3+j*7|0)%3;g.fillStyle=['#ff5a1e','#ffb030','#ff3a20'][f];g.fillRect(X,Y,W,H);g.fillStyle='#fff0a0';g.fillRect(X+px(hsh(i+(now*6|0),j)*(W-2)),Y+px(hsh(i,j+(now*6|0))*(H-2)),2,2);
+        g.save();g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,110,40,.16)';g.fillRect(X-W,Y-H,W*3,H*3);g.restore()}
+      else{g.fillStyle='#1e1a18';g.fillRect(X,Y,W,H);if(t-Fr.tb[k]<L.fire.burn+6&&hsh(i,j+(now*2|0))<.2){g.fillStyle='#c8401c';g.fillRect(X+px(W/2),Y+px(H/2),1,1)}}}
+    for(const ri of Fr.homes){const r=L.fire.town[ri],[ax,ay]=toF(r[0],r[1]),[bx,by]=toF(r[2],r[3]),X=px(Math.min(ax,bx)),Y=px(Math.min(ay,by)),W=px(Math.abs(bx-ax)),H=px(Math.abs(by-ay));
+      for(let q=0;q<14;q++){const f=(now*8+q|0)%3;g.fillStyle=['#ff5a1e','#ffb030','#ff3a20'][f];g.fillRect(X+px(hsh(q,ri)*W),Y+px(hsh(ri,q+(now*3|0))*H),2,3)}}
+    if(!Fr.lit&&(now*3|0)%2){const[sx,sy]=toF(...L.fire.start);g.fillStyle='#ff8a3d';g.fillRect(px(sx)-1,px(sy)-2,3,4);g.fillStyle='#ffe080';g.fillRect(px(sx),px(sy)-1,1,2)}}
+  // the marathon: the painted blue line down the course, and the pack running it
+  if(L.race){const R_=L.race,C=R_.C||(R_.C=polyC(R_.p));g.fillStyle='rgba(90,160,255,.85)';for(let s=0;s<C.at(-1);s+=.3){const[x,y]=polyAt(R_.p,C,s),[fx,fy]=toF(x,y);g.fillRect(px(fx),px(fy),2,2)}
+    // cones down both sides of the course
+    for(let s=.4;s<C.at(-1);s+=1.6){const[x,y]=polyAt(R_.p,C,s),[x2,y2]=polyAt(R_.p,C,s+.1),dx=x2-x,dy=y2-y,l=Math.hypot(dx,dy)||1;for(const k of[-1,1]){const[fx,fy]=toF(x-dy/l*k*(R_.w+.1),y+dx/l*k*(R_.w+.1));g.fillStyle='#ff7a1a';g.fillRect(px(fx),px(fy),2,2);g.fillStyle='#fff0d0';g.fillRect(px(fx),px(fy),1,1)}}
+    const sp=raceSpan();if(sp){const cols=['#ffffff','#ff6a8a','#ffd34a','#6ad0ff','#9cff7a'];for(let s=sp[0];s<=sp[1];s+=.11){const[x,y,ux,uy]=polyAt(R_.p,C,s),o=(hsh(s*91|0,3)-.5)*R_.w*1.6,[fx,fy]=toF(x-uy*o,y+ux*o),b=(now*8+s*20|0)%2;g.fillStyle=cols[(s*91|0)%5];g.fillRect(px(fx),px(fy)-b,1,2)}}}
+  // the airport: a taxiway with its yellow centre line, and a jet rolling along it, lights blinking
+  if(L.plane){const A=L.plane,C=A.C||(A.C=polyC(A.p));g.fillStyle='#e8c040';for(let s=0;s<C.at(-1);s+=.5){const[x,y]=polyAt(A.p,C,s),[fx,fy]=toF(x,y);g.fillRect(px(fx),px(fy),2,1)}
+    // blue edge lights either side of the taxiway
+    for(let s=.3;s<C.at(-1);s+=.8){const[x,y]=polyAt(A.p,C,s),[x2,y2]=polyAt(A.p,C,s+.1),dx=x2-x,dy=y2-y,l=Math.hypot(dx,dy)||1;for(const k of[-1,1]){const[fx,fy]=toF(x-dy/l*k*A.w/2,y+dx/l*k*A.w/2);g.fillStyle='#1c3a8a';g.fillRect(px(fx)-1,px(fy)-1,3,3);g.fillStyle=((now*2+s)|0)%3?'#5a9cff':'#c8e0ff';g.fillRect(px(fx),px(fy),1,1)}}
+    const sp=planeSpan();if(sp){const[x,y,ux,uy]=polyAt(A.p,C,sp[1]-A.len/2),[fx,fy]=toF(x,y),[tx,ty]=toF(x+ux,y+uy),a=Math.atan2(ty-fy,tx-fx),P_=PPU;
+      g.save();g.translate(px(fx),px(fy));g.rotate(a);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(-A.len*P_/2+2,-P_*.12+3,A.len*P_,P_*.26);
+      g.fillStyle='#dfe4ee';g.fillRect(-A.len*P_/2,-P_*.13,A.len*P_,P_*.26);g.fillRect(-P_*.1,-A.w*P_,P_*.36,A.w*P_*2);g.fillRect(-A.len*P_/2,-P_*.42,P_*.22,P_*.84);
+      g.fillStyle='#8a93a8';g.fillRect(A.len*P_/2-P_*.2,-P_*.08,P_*.16,P_*.16);const bl=(now*2|0)%2;g.fillStyle=bl?'#ff3040':'#401016';g.fillRect(-P_*.06,-A.w*P_,2,2);g.fillStyle=bl?'#40ff80':'#104020';g.fillRect(-P_*.06,A.w*P_-2,2,2);g.restore()}}
+  // the fault: a hairline crack across the map; after the quake it gapes, and every road on it is cut
+  if(L.quake){const P=L.quake.p;g.save();g.lineCap='round';g.lineJoin='round';const F_=P.map(q=>toF(...q));
+    g.strokeStyle=quakeHit?'#0a0806':'rgba(20,14,10,.8)';g.lineWidth=quakeHit?Math.max(3,PPU*.35):1.5;g.beginPath();F_.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+    g.strokeStyle=quakeHit?'rgba(200,150,90,.6)':'rgba(200,150,90,.35)';g.lineWidth=1;g.setLineDash([2,3]);g.stroke();g.restore()}
+  // thin ice: once it goes, a dark lake with floes drifting on it
+  if(L.melt&&meltNow()){if(!iceWater||iceWater.k!==PPU){const o=[];for(const[cx,cy,rx,ry]of WORLD.ice){const[ax,ay]=toF(cx-rx*1.3,cy-ry*1.3),[bx,by]=toF(cx+rx*1.3,cy+ry*1.3);for(let Y=px(Math.min(ay,by));Y<Math.max(ay,by);Y++)for(let X=px(Math.min(ax,bx));X<Math.max(ax,bx);X++){const w0=T.x0+(X+.5)/PPU,w1=T.y0+(Y+.5)/PPU;if(inIce(w0,w1))o.push(X,Y)}}iceWater={k:PPU,o}}
+    const u=Math.min(1,(t-L.melt.at)/3),o=iceWater.o;g.globalAlpha=u;for(let i=0;i<o.length;i+=2){const h_=hsh(o[i]>>2,o[i+1]>>2);g.fillStyle=h_<.12?'#9ab8d0':((o[i]+o[i+1]+(now*4|0))%23===0)?'#2e4a6a':'#0f1d30';g.fillRect(o[i],o[i+1],1,1)}g.globalAlpha=1}
+  else if(L.melt&&state==='run'&&L.melt.at-t<6){// it creaks first: cracks spread across the ice
+    const k=Math.max(0,1-(L.melt.at-t)/6);g.fillStyle='rgba(20,30,50,.85)';for(const[cx,cy,rx,ry]of WORLD.ice)for(let q=0;q<40*k;q++){const a=hsh(q,7)*6.28,r=hsh(q,9),[fx,fy]=toF(cx+Math.cos(a)*rx*r,cy+Math.sin(a)*ry*r);g.fillRect(px(fx),px(fy),2,1)}}
+  // rockfall: the slide zones in amber dots; when one lets go, boulders across the road
+  for(const z of L.slides||[]){const[ax,ay]=toF(z.r[0],z.r[1]),[bx,by]=toF(z.r[2],z.r[3]),X0=px(Math.min(ax,bx)),Y0=px(Math.min(ay,by)),X1=px(Math.max(ax,bx)),Y1=px(Math.max(ay,by)),on=slideOn(z),soon=state==='run'&&!on&&(()=>{const u=t-z.first;return u<0?-u<3:z.every-u%z.every<3})();
+    // the slope itself: a rock face up top, scree spilling down it
+    {const[,cy]=toF(0,T.y0),CY=Math.max(0,px(cy));for(let y=CY;y<Y0;y+=2)for(let x=X0;x<=X1;x+=2){const h=hsh(x>>1,y>>1);g.fillStyle=h<.5?'#2a323c':h<.8?'#3a4450':(x>>1)%5===0?'#1a2028':'#4e5a68';g.fillRect(x,y,2,2)}
+     for(let y=Y0;y<=Y1;y+=3)for(let x=X0;x<=X1;x+=3){const h=hsh(x*3+7,y*5),f=(y-Y0)/(Y1-Y0+1);if(h<.16*(1-f*.8)){g.fillStyle=h<.06?'#7c8894':'#5a6470';g.fillRect(x,y,2,2)}}}
+    g.fillStyle=on?'rgba(255,170,80,.9)':soon&&(now*6|0)%2?'rgba(255,120,60,.95)':'rgba(255,190,110,.5)';for(let x=X0;x<=X1;x+=4){g.fillRect(x,Y0,2,1);g.fillRect(x,Y1,2,1)}for(let y=Y0;y<=Y1;y+=4){g.fillRect(X0,y,1,2);g.fillRect(X1,y,1,2)}
+    if(on)for(let q=0;q<9;q++){const X=X0+px(hsh(q,z.first*7)*(X1-X0-4)),Y=Y0+px(hsh(z.first,q*3)*(Y1-Y0-4)),s_=2+px(hsh(q,5)*3);g.fillStyle='#4a4038';g.fillRect(X,Y,s_+1,s_+1);g.fillStyle='#8a7a66';g.fillRect(X,Y,s_,s_)}}
+  // a blackout: the whole map goes dark but for headlights and the odd generator
+  if(darkNow()){const u=t-L.blackout.at,fl=u<.8&&(now*14|0)%2;g.fillStyle=`rgba(2,2,8,${fl?.2:.5})`;g.fillRect(0,0,Fw,Fh)}}
 function drawWreck(now){if(!wreck||wreck.done)return;const G=g;G.setTransform(...FM);const[fx,fy]=toF(...(wreck.e?liftXY(wreck.e,wreck.x,wreck.y):[wreck.x,wreck.y])),X=Math.round(fx),Y=Math.round(fy);
   // the truck on its side across the lanes, flares either side, an amber light turning
   const sp=vehSpr('truck','#cfc8b8',false,dir16(-wreck.uy,wreck.ux));G.drawImage(sp,X-sp.R,Y-sp.R);
@@ -2923,7 +3047,7 @@ function update(dt){
       if(el&&room(el,c)){en.q.splice(i,1);c.pos=0;c.stuck=0;put(el,c);n.busy=holdT(n,c)*.7;if(c.lotQ){const q=c.lotQ;q.c=null;q.dep=null;c.lotQ=null;c.t0=t}break}
     }
     // dust or snow: a car held at the edge because the road ahead is shut is waiting too
-    if(state==='run'&&(S.L.storm||S.L.snow)&&en.q.length&&en.q.length>=qL0){en.hw=(en.hw||0)+dt;if(en.hw>(QS.w.any||0))QS.w.any=en.hw}else en.hw=0;
+    if(state==='run'&&(S.L.storm||S.L.snow||S.L.fire||S.L.blackout||S.L.race||S.L.quake||S.L.melt||S.L.plane||S.L.slides)&&en.q.length&&en.q.length>=qL0){en.hw=(en.hw||0)+dt;if(en.hw>(QS.w.any||0))QS.w.any=en.hw}else en.hw=0;
     if(TAR()&&t<paveSecs())en.pat=Math.min(1,en.pat+dt);else if(en.q.length>3)en.pat-=dt/(S.L.surge?.gates.includes(en.i)?16:5);else en.pat=Math.min(1,en.pat+dt/30);
     if(en.q.length>3&&en.pat<.8&&state==='run'&&Math.random()<dt*1.5)sfx.honk();
     if(en.pat<=0&&state==='run'){if(!S.L.endless&&S.goal-delivered<=Math.max(3,S.goal*.1)&&delivered+onRoad()>=S.goal&&t-lastDel<5){en.pat=.05}else{fail(en);return}}
@@ -3078,6 +3202,8 @@ function jamWhy(sp){const n=sp?.n;
   if(S.L.cutThru&&cutLive())return 'Shortcut traffic swamped the roads.';
   if(wreck&&!wreck.done)return 'The wreck backed everyone up. Build a way around it.';
   if([...edges].some(e=>e.blk))return 'Rubble shut the street. Build a way around it, or dig under.';
+  if([...edges].some(e=>e.cls)){const L=S.L;return L.fire?'The fire shut the road. Stop it sooner with a road across its path.':L.race?'The runners held up traffic. Go over or under the course.':L.quake?'The quake cut your road. Bridges ride it out.':L.melt?'The ice gave way. Leave a road around the lake.':L.plane?'A plane held up traffic. Dig under the taxiway.':L.slides?'Rocks shut the road. Go around the slide, or put a shed over it.':'A road was shut.'}
+  if(darkNow())return 'With the lights out, every crossing is a four-way stop. Lift or loop the busy ones.';
   if(n&&n.adj.some(e=>e.bur))return 'Dust buried the road.';
   if(n&&n.adj.some(e=>e.snC))return 'Snow closed the road.';
   if(S.L.tide&&tideShut)return 'The flood cut the road.';
@@ -3147,7 +3273,7 @@ const RAMPS=[
  ['#05040a','#100c1e','#2a2440','#3e3560','#5a4c80'],
  ['#fff0c0'],['#45e8ff'],['#ff3040'],['#4a4460','#7a7494','#b8b2d0','#f0ecff']].map(r=>r.map(hexI));
 const RAMPS0=RAMPS.map(r=>r.slice());
-const MOODS={smog:['#1a1e08',.24],small:['#040a26',.32],predawn:['#3a1a34',.3],night:null,dusk:['#2a1030',.22],sodium:['#2a1a06',.24],neon:['#24082c',.2],cold:['#04182c',.28],harbor:['#03222a',.3],dust:['#2a160c',.28],sunset:['#3a0e3a',.3]};
+const MOODS={smog:['#1a1e08',.24],small:['#040a26',.32],predawn:['#3a1a34',.3],night:null,dusk:['#2a1030',.22],sodium:['#2a1a06',.24],neon:['#24082c',.2],cold:['#04182c',.28],harbor:['#03222a',.3],dust:['#2a160c',.28],sunset:['#3a0e3a',.3],ember:['#4a1404',.3],outage:['#060810',.36],morning:['#40301a',.16],clay:['#3e1406',.28],apron:['#0c1030',.16],pine:['#06240e',.26]};
 /* ---- each chapter is its own part of town, and the night wears on as you go ---- */
 // d: the neighborhood (roof colours and rooftop clutter), mood: the colour cast, hour: how light it is, wx: the weather
 const LOOKS=[
@@ -3157,8 +3283,16 @@ const LOOKS=[
   {d:'mill',mood:'smog',hour:0,wx:'smoke'},       // Heavy Traffic: the mill district
   {d:'down',mood:'neon',hour:0,wx:'rain'},        // Downtown: towers, rain and steam
   {d:null,mood:null,hour:0,wx:null},              // Weather: each job brings its own
-  {d:'down',mood:'small',hour:0,wx:'clear'}];     // Last Job: the small hours
-const JOBLOOK={'Snow Day':{d:'old',mood:'cold',hour:.2,wx:'snow'},'Flood Zone':{d:'port',wx:'downpour'},'Black Ice':{d:'old',mood:'cold',hour:.15,wx:'snow',g:'snow'},'Demolition':{d:'yard',mood:'dust',wx:'clear',g:'sand'},'Cloverleaf':{d:'yard',mood:'predawn',hour:.7,wx:'clear'},'Shortcut':{d:'old'},'The Stack':{d:'yard',mood:'sunset',hour:0,wx:'clear'},'Game Night':{wx:'clear'},'Siren':{wx:'rain'}};
+  {d:'down',mood:'small',hour:0,wx:'clear'},     // Last Job: the small hours
+  {d:null,mood:null,hour:0,wx:null}];             // Out of Town: each job brings its own
+// the out-of-town jobs each carry their own ground and roofs (gp, rp), so no two look alike
+const JOBLOOK={'Wildfire':{d:'old',mood:'ember',hour:.3,wx:'smoke',gp:['#180a06','#26100a','#38180c','#4e2410','#6c3414','#8e4a1c'],rp:['#0e0a08','#1a120e','#2a1a12','#3c2416','#52321c','#6c4424','#8a5a30']},
+  'Blackout':{d:'down',mood:'outage',hour:0,wx:'clear',gp:['#07080b','#0d0f13','#14171d','#1d2129','#293039','#39414e']},
+  'Marathon':{d:'old',mood:'morning',hour:.75,wx:'clear',gp:['#0c140c','#142010','#1c2e16','#28401e','#36562a','#4a7038']},
+  'Fault Line':{d:'yard',mood:'clay',g:'sand',hour:.5,wx:'clear',gp:['#1a0a08','#2a100c','#3c1810','#542216','#72301c','#964428']},
+  'Ice Road':{d:'mill',mood:'cold',wx:'snow',g:'snow'},
+  'Airport':{d:'mill',mood:'apron',hour:.3,wx:'clear',gp:['#1a1c20','#24272c','#30343a','#3e434a','#50565e','#687078'],rp:['#0a0c10','#12161c','#1c2228','#283038','#38424c','#4c5864','#64727e']},
+  'Rockfall':{d:'mill',mood:'pine',hour:.4,wx:'fog',gp:['#0e1a10','#16261a','#1f3424','#2a4630','#385c3e','#4c7650'],rp:['#0c0e12','#14181e','#1e242c','#2a323c','#3a4450','#4e5a68','#66748a']},'Snow Day':{d:'old',mood:'cold',hour:.2,wx:'snow'},'Flood Zone':{d:'port',wx:'downpour'},'Black Ice':{d:'old',mood:'cold',hour:.15,wx:'snow',g:'snow'},'Demolition':{d:'yard',mood:'dust',wx:'clear',g:'sand'},'Cloverleaf':{d:'yard',mood:'predawn',hour:.7,wx:'clear'},'Shortcut':{d:'old'},'The Stack':{d:'yard',mood:'sunset',hour:0,wx:'clear'},'Game Night':{wx:'clear'},'Siren':{wx:'rain'}};
 const DROOF={old:['#140a0c','#22100f','#341816','#4a2420','#663228','#8a4634','#a85e44'],yard:['#0e0c10','#18151a','#26201f','#383028','#4e4232','#6a5a40','#86744e'],
   port:['#071014','#0c1a20','#13282e','#1d3a40','#2a5056','#3e6a6e','#58888a'],mill:['#0c0d0c','#151714','#20231e','#2e322a','#42473a','#5c624e','#787e66'],
   down:['#080a18','#0e1228','#161c3a','#222a52','#323e70','#4a5a94','#6a7ab8']};
@@ -3166,7 +3300,7 @@ let LOOK={d:null,mood:null,hour:0,wx:'rain'},puffs=[];
 function chapOf(T){const i=T.id,CH=CHAPTERS.map(([n])=>LEVELS.findIndex(L=>L.name===n));let c=0;for(let k=0;k<CH.length;k++)if(CH[k]>=0&&i>=CH[k])c=k;return c}
 function lookFor(T){if(T.endless){const R_=rng((T.L?.seed||7)*31+5),ks=['old','yard','port','mill','down'];return{d:ks[R_()*5|0],mood:T.L?.mood,hour:0,wx:['rain','clear','fog'][R_()*3|0]}}
   const i=T.id,CH=CHAPTERS.map(([n])=>LEVELS.findIndex(L=>L.name===n));let c=0;for(let k=0;k<CH.length;k++)if(CH[k]>=0&&i>=CH[k])c=k;
-  const b=LOOKS[c],j=JOBLOOK[T.L?.name]||{};return{d:j.d!==undefined?j.d:b.d,mood:j.mood||b.mood||T.L?.mood,hour:j.hour??b.hour,wx:j.wx||b.wx||'rain',g:j.g}}
+  const b=LOOKS[c],j=JOBLOOK[T.L?.name]||{};return{d:j.d!==undefined?j.d:b.d,mood:j.mood||b.mood||T.L?.mood,hour:j.hour??b.hour,wx:j.wx||b.wx||'rain',g:j.g,gp:j.gp,rp:j.rp}}
 const SAND=['#100a1c','#1a0f2a','#261434','#341a3c','#7a3442','#c45e40'],UMBER=['#140c0a','#1d120e','#2a1a12','#382218','#7a3c26','#b8623a'];
 // a snowed-in town: moonlit drifts on the ground, snow on the roofs over dark walls
 const SNOWR=['#262c40','#6a7898','#a4b2cc','#c2cee2','#dae2f0','#eef2fa'];
@@ -3179,6 +3313,7 @@ const GROUND={old:['#140c14','#21131c','#301c27','#452834','#603a44','#805256'],
 function setLook(T){LOOK=lookFor(T);setMood(LOOK.mood);const sand=T.L?.desert||LOOK.g==='sand',snow=T.L?.winter||LOOK.g==='snow';
   RAMPS[M_GROUND]=(T.L?.stack?UMBER:sand?SAND:snow?SNOWG:GROUND[LOOK.d]||RAMPS0[M_GROUND]).map(c=>typeof c==='string'?hexI(c):c);
   RAMPS[M_ROOF]=(DROOF[LOOK.d]||[]).length?DROOF[LOOK.d].map(hexI):RAMPS0[M_ROOF].slice();if(snow)RAMPS[M_ROOF]=SNOWR.map(hexI);
+  if(LOOK.gp)RAMPS[M_GROUND]=LOOK.gp.map(hexI);if(LOOK.rp)RAMPS[M_ROOF]=LOOK.rp.map(hexI);
   // night ground and road sit close in brightness: lift the road and sink the ground so they part on a dim phone screen
   if(!snow&&!sand){const sc=(c,k)=>{const f=v=>Math.min(255,Math.round(v*k));return(255<<24)|(f((c>>16)&255)<<16)|(f((c>>8)&255)<<8)|f(c&255)};
     RAMPS[M_ASPH]=RAMPS[M_ASPH].map(c=>sc(c,CONTR[0]));RAMPS[M_GROUND]=RAMPS[M_GROUND].map(c=>sc(c,CONTR[1]));RAMPS[M_PARK]=RAMPS[M_PARK].map(c=>sc(c,CONTR[1]));for(const m of[M_ROOF,M_BANK])RAMPS[m]=RAMPS[m].map((c,j)=>j<3?sc(c,CONTR[2]):c)}}
@@ -4940,7 +5075,7 @@ function draw(){
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
-  drawSpanEdges();drawCuts();drawTank(now);drawLife(now);drawSnowOn(ground);drawTar(now);drawPave(now,0);if(expoCard){}else if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);drawLeavers();drawTideOver();if(!wreck?.e?.f)drawWreck(now);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);drawBlast(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
+  drawSpanEdges();drawCuts();drawTank(now);drawLife(now);drawSnowOn(ground);drawTar(now);drawPave(now,0);if(expoCard){}else if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);drawLeavers();drawTideOver();if(!wreck?.e?.f)drawWreck(now);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);drawBlast(now);drawClose(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
   if(S.L?.rail)drawTrains();
   g.setTransform(...FM);drawTunnelLines(now);
   g.restore();
@@ -5175,6 +5310,13 @@ function forecast(){const L=S.L,ev=[],add=(w,s,c,now)=>ev.push({w,s,c,now});
   if(L.tar&&state==='build'&&spent>0){const v=paveSecs();ev.push({w:'Paved',s:0,now:1,c:v<15?'#7dff9a':'#ffb000',txt:`Paved in <b>${Math.ceil(v)}s</b>`})}
   if(state==='run'){
     if(L.tide){const u=t-L.tide.first,RS=3.5,per=L.tide.every;if(u<0)add('Flood',-u,'#45e8ff');else{const k=u%per;if(k<RS*2+L.tide.high)add('Flooded',RS*2+L.tide.high-k,'#45e8ff',1);else add('Flood',per-k,'#45e8ff')}}
+    if(L.fire&&t<L.fire.at)add('Fire',L.fire.at-t,'#ff8a3d');
+    if(L.blackout){const u=t-L.blackout.at;if(u<0)add('Blackout',-u,'#ffc457');else if(u<L.blackout.len)add('Dark',L.blackout.len-u,'#ffc457',1)}
+    if(L.race){const u=t-L.race.at;if(u<0)add('Race',-u,'#6ab0ff');else if(raceSpan())add('Runners',0,'#6ab0ff',1)}
+    if(L.quake&&t<L.quake.at)add('Quake',L.quake.at-t,'#ffb060');
+    if(L.melt&&t<L.melt.at)add('Thaw',L.melt.at-t,'#9ad8ff');
+    if(L.plane){const u=t-L.plane.first;if(planeSpan())add('Plane',0,'#e8c040',1);else add('Plane',u<0?-u:L.plane.every-u%L.plane.every,'#e8c040')}
+    if(L.slides){let nx=1e9;for(const z of L.slides){const u=t-z.first;nx=Math.min(nx,u<0?-u:slideOn(z)?0:z.every-u%z.every)}if(nx<1e9)add('Rockfall',nx,'#ffb060',nx===0?1:0)}
     if(L.blasts)L.blasts.forEach((b,i)=>{const u=t-b.at;if(u<0)add('Blast',-u,'#ff6048');else if(u<b.len)add('Rubble',b.len-u,'#ffb060',1)});
     if(L.wreck){const u=t-L.wreck.at;if(u<0)add('Wreck',-u,'#ff7a3c');else if(wreck&&!wreck.done)add('Wreck',L.wreck.len-u,'#ff7a3c',1)}
     if(L.market){const M=L.market,u=t-M.first;if(u<0)add('Roadwork',-u,'#ffc457');else{const k=u%M.every;if(k<M.len)add('Roadwork',M.len-k,'#ffc457',1);else add('Roadwork',M.every-k,'#ffc457')}}
@@ -5245,7 +5387,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='252';
+const BUILD='253';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -5307,7 +5449,7 @@ function thumb(cv_,L,rec){
   c.restore();
 }
 // chapters: a run of stops that teach one family of ideas, ending in a finale that mixes them
-const CHAPTERS=[['First Road','Streets'],['Under the Tracks','The Ground'],['Drawbridge','Water and Rails'],['Freight','Heavy Traffic'],['Grid','Downtown'],['Flood Zone','Weather'],['Terminus','Last Job']];
+const CHAPTERS=[['First Road','Streets'],['Under the Tracks','The Ground'],['Drawbridge','Water and Rails'],['Freight','Heavy Traffic'],['Grid','Downtown'],['Flood Zone','Weather'],['Terminus','Last Job'],['Wildfire','Out of Town']];
 function renderAtlas(){
   const A=$('atlas');A.innerHTML='';
   const CH=CHAPTERS.map(([n,t])=>[LEVELS.findIndex(L=>L.name===n),t]).filter(c=>c[0]>=0);
