@@ -155,8 +155,8 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 .score .nb{color:var(--accent)}
 .score small{font-size:inherit;color:var(--dim)}.scores.win .score{grid-template-columns:1fr auto 18px;gap:10px}.scores.win .score b{text-align:right}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-@media(max-width:1440px){.stop{display:none}}@media(max-width:1280px){.logo:not(.big){display:none}.meters{gap:14px}}
-@media(max-width:700px),(max-height:500px){
+@media(max-width:1440px),(min-aspect-ratio:2/3) and (pointer:fine){.stop{display:none}}@media(max-width:1280px),(min-aspect-ratio:2/3) and (pointer:fine){.logo:not(.big){display:none}.meters{gap:14px}}
+@media(max-width:700px),(max-height:500px),(min-aspect-ratio:2/3) and (pointer:fine){
   /* phones, upright or sideways: one slim row on top, one row of tools below, the rest is map */
   header{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:6px;padding:calc(4px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 6px calc(8px + env(safe-area-inset-left))}
   .logo,#tape,#lvl,.spacer{display:none}
@@ -5456,7 +5456,7 @@ function trayOpen(){const L=levels(),T_=$('tray'),cur=tool==='light'?-4:tool==='
     return`<button role="menuitemradio" aria-pressed="${v===cur}" data-v="${v}"${v===-1&&demoSteps()?.some(s=>s.tool)?' class="cue"':''}><i data-ico="${ic}">${ico(ic)}</i><span>${nm}</span><span class="px">${LVPRICE[v]} cost</span></button>`}).join('')+(WORLD.rivers.length||WORLD.lakes.length?'<small style="color:var(--dim);font-size:16px;line-height:20px;padding:2px 4px">Roads across water cost 3×</small>':'');
   T_.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();pickLevel(+b.dataset.v);trayClose()});
   T_.hidden=false;const r=document.querySelector('[data-tool=road]').getBoundingClientRect(),w=T_.offsetWidth;
-  T_.style.left=Math.max(6,Math.min(innerWidth-w-6,r.left))+'px';T_.style.bottom=(innerHeight-r.top+6)+'px'}
+  const bx=document.body.getBoundingClientRect();T_.style.left=Math.max(6,Math.min(bx.width-w-6,r.left-bx.left))+'px';T_.style.bottom=(bx.bottom-r.top+6)+'px'}
 addEventListener('pointerdown',e=>{if(!$('tray').hidden&&!e.target.closest('#tray')&&!e.target.closest('[data-tool=road]'))trayClose()},true);
 function roadTap(){const L=levels(),cur=tool==='light'?-4:tool==='fly'?bz:tool==='tun'?-1:tool==='grav'?-2:tool==='wide'?-3:tool==='road'?0:null;
   if(cur===null||L.length<2){setTool('road');return}
@@ -5489,7 +5489,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='255';
+const BUILD='256';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -5843,7 +5843,7 @@ const calmOn=()=>store.calm??!!window.matchMedia?.('(prefers-reduced-motion: red
 const calmLabel=()=>{const b=$('calm');b.textContent='Calm city: '+(calmOn()?'on':'off');b.setAttribute('aria-pressed',calmOn()?'true':'false')};
 $('calm').onclick=()=>{store.calm=!calmOn();persist();calmLabel()};calmLabel();
 // one settings list: sound, radio, symbols, calm city and reset, opened from the gear in the header or on the jobs screen
-{const P=$('setp'),open=b=>{if(!P.hidden){P.hidden=true;return}const r=b.getBoundingClientRect();P.hidden=false;P.style.top=Math.round(r.bottom+6)+'px';P.style.right=Math.max(8,Math.round(innerWidth-r.right))+'px'};
+{const P=$('setp'),open=b=>{if(!P.hidden){P.hidden=true;return}const r=b.getBoundingClientRect();P.hidden=false;const bx=document.body.getBoundingClientRect();P.style.top=Math.round(r.bottom-bx.top+6)+'px';P.style.right=Math.max(8,Math.round(bx.right-r.right))+'px'};
  for(const id of['setb','setb2'])$(id).onclick=e=>{e.stopPropagation();$('clearjob').hidden=!(T&&!T.endless&&id==='setb');open($(id))};
  document.addEventListener('pointerdown',e=>{if(!P.hidden&&!P.contains(e.target)&&!e.target.closest('#setb,#setb2'))P.hidden=true},true);
  $('newcity').addEventListener('click',()=>{P.hidden=true});$('clearjob').addEventListener('click',()=>{P.hidden=true})}
@@ -6000,6 +6000,8 @@ window.__game={levels:()=>LEVELS,dbg2:()=>({mem:{puffs:puffs.length,fx:fx.length
 <style>#turnup{display:none;position:fixed;inset:0;z-index:999;background:#07060c;color:#ffb000;font-size:16px;line-height:1.4;align-items:center;justify-content:center;text-align:center}
 #turnup p{margin:14px 0 0;letter-spacing:.04em}
 /* Cloverleaf is played upright: a phone turned on its side gets asked to turn back */
-@media (orientation:landscape) and (pointer:coarse) and (max-height:560px){#turnup{display:flex}}</style>
+@media (orientation:landscape) and (pointer:coarse) and (max-height:560px){#turnup{display:flex}}
+/* on a wide screen the game is the same tall column as on a phone, centred; the transform keeps every overlay inside it */
+@media (min-aspect-ratio:2/3) and (pointer:fine){html{background:#030208}body{left:50%;right:auto;width:min(100vw,calc(100vh*.5));transform:translateX(-50%);box-shadow:0 0 0 1px #1c1830,0 0 60px #000}}</style>
 </body>
 </html>
