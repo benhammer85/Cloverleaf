@@ -404,11 +404,11 @@ const LEVELS=[
   tar:{x:12,y:7,r:2,secs:75},
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:240,goal:110,R:3.2,
   target:{a:240,c:1.4}},
-{name:'Rooftop',mood:'sodium',deco:[],twist:'The lot is on the roof. Draw a road that circles the garage 3 times.',
+{name:'Rooftop',mood:'sodium',deco:[],twist:'Ten stalls on the roof. Draw a road that circles the garage 3 times. Wide and even climbs easiest.',
  towns:[[12,7,'Roof']],gates:[['S',8.5,1],['W',3,2],['E',3,2]],frame:[2,0,22,14],
  garage:{x:12,y:7,r:1,floors:3},
  routes:[[1,0],[0,1],[2,3],[3,2]],fly:1,tun:true,bus:.12,budget:280,goal:110,R:3.2,
- target:{a:230,c:1.4}},
+ target:{a:225,c:1.4}},
  {name:'Game Night',fin:1,mood:'neon',deco:[['roof',16.8,1.9,2.8,1.3,'HOSPITAL','pink'],['lot',4.6,10.9,2.6,1.3]],twist:'Crowds come and go at once.',
   towns:[],gates:[['W',5,1],['E',9,1],['N',8.5,2],['S',15.5,2],['N',15.5,3],['S',8.5,3],{door:'in',x:12,y:5.4,face:'N',stad:1},{door:'out',x:12,y:8.6,face:'S',stad:1}],frame:[1,0,23,14],uniq:1,lots:[[10,5.4,14,8.6,'stadium']],
   routes:[[0,6],[1,6],[2,6],[3,6],[7,0],[7,1],[7,2],[7,3],[4,5],[5,4]],emg:{every:9,from:[4,5],first:5},surge:{gates:[7],every:60,n:24,first:34},rush:{home:[0,1,2,3],work:[7],period:60,first:2},fly:1,tun:true,budget:300,goal:110,R:2.6,
@@ -1343,7 +1343,7 @@ function rushStep(){const L=S.L;if(state!=='run')return;
     else if(ph<-.6&&rushS!==-1){rushS=-1;0}}
   else if(L.endless&&t>150){const w=Math.sin(2*Math.PI*(t-150)/170);if(w>.55&&rushS!==1){rushS=1}else if(w<0)rushS=0}}
 const swell=()=>S.L.endless&&t>150?1+.45*Math.max(0,Math.sin(2*Math.PI*(t-150)/170)):1;
-function clearTraffic(){leavers=[];if(wreck?.e)wreck.e.wrk=0;wreck=null;for(const e of edges){e.sx=null;e.crk=0;e.down=0}lastDel=0;runTape=[];desire={};desireWarned=0;desireC=null;tapeT=0;tapeI=.25;replay=null;slowFail=null;rushS=0;stormY=null;stormWarned=false;sweepers=[];banks=[];lifeReset();snowing=0;snowG=SNOWG0;snowWarned=false;spinWarned=false;spinN=0;qsReset();spinR=seedR('spin|'+(S?.L?.name||''));for(const e of edges){e.burT=0;e.bur=0;e.sw=null;e.snow=0;e.snC=false}tideL=0;tideShut=false;tideWarned=false;mktShut=false;mktWarned=false;emgT=(S?.L?.emg?.first)??14;surgeT=(S?.L?.surge?.first)??14;convT=(S?.L?.convoy?.first)??20;for(const en of ends){en.burst=0;en.bt=0;en.bTruck=0;/* the same cars every attempt, so a retry tests the roads, not the luck */en.rr=S?.L?.endless?null:seedR('cars'+(S?.L?.seed||'')+'|'+(S?.L?.name||'')+'|'+en.i);if(en.rr)en.tm=.3+en.rr()*2}if(FERRY)Object.assign(FERRY,{side:0,x:FERRY.s0+FD/2,v:0,st:'load',tl:0,bt:0,ride:[],go:0});boats=[];boatT=4;boatR=seedR('boats|'+(S?.L?.name||''));trains=[];trainT=3;for(const e of edges)if(e.db)for(const b of e.db){b.st=0;b.k=0;b.hold=0}
+function clearTraffic(){leavers=[];LOT=null;if(wreck?.e)wreck.e.wrk=0;wreck=null;for(const e of edges){e.sx=null;e.crk=0;e.down=0}lastDel=0;runTape=[];desire={};desireWarned=0;desireC=null;tapeT=0;tapeI=.25;replay=null;slowFail=null;rushS=0;stormY=null;stormWarned=false;sweepers=[];banks=[];lifeReset();snowing=0;snowG=SNOWG0;snowWarned=false;spinWarned=false;spinN=0;qsReset();spinR=seedR('spin|'+(S?.L?.name||''));for(const e of edges){e.burT=0;e.bur=0;e.sw=null;e.snow=0;e.snC=false}tideL=0;tideShut=false;tideWarned=false;mktShut=false;mktWarned=false;emgT=(S?.L?.emg?.first)??14;surgeT=(S?.L?.surge?.first)??14;convT=(S?.L?.convoy?.first)??20;for(const en of ends){en.burst=0;en.bt=0;en.bTruck=0;/* the same cars every attempt, so a retry tests the roads, not the luck */en.rr=S?.L?.endless?null:seedR('cars'+(S?.L?.seed||'')+'|'+(S?.L?.name||'')+'|'+en.i);if(en.rr)en.tm=.3+en.rr()*2}if(FERRY)Object.assign(FERRY,{side:0,x:FERRY.s0+FD/2,v:0,st:'load',tl:0,bt:0,ride:[],go:0});boats=[];boatT=4;boatR=seedR('boats|'+(S?.L?.name||''));trains=[];trainT=3;for(const e of edges)if(e.db)for(const b of e.db){b.st=0;b.k=0;b.hold=0}
 for(const e of edges){e.A.length=0;e.B.length=0}ends.forEach(en=>{en.q=[];en.pat=1});nodes.forEach(n=>n.busy=0)}
 function saveTile(){if(T?.endless)return;const r=tileRec(T.id);r.net=ser();store.cur=T.id;persist()}
 
@@ -2107,8 +2107,8 @@ function sigOf(n){
 const SIGP=3.2;
 /* ---- the third star: each job has its own goal in place of the speed star ---- */
 // waits are the longest a single car sat still; events time how long a convoy or a crowd took to clear
-let QS={w:{}};
-function qsReset(){QS={w:{},ind:0,boat:0,fs:0,fl:0,ev:0,evT:null,evG:null,gq:0,wq:0,wqN:0,bur:0,snC:0,told:0}}
+let QS={w:{},lw:0};
+function qsReset(){QS={lw:0,w:{},ind:0,boat:0,fs:0,fl:0,ev:0,evT:null,evG:null,gq:0,wq:0,wqN:0,bur:0,snC:0,told:0}}
 const ringComps=()=>{const R=[...edges].filter(e=>e.ring),seen=new Set();let k=0;for(const e of R){if(seen.has(e))continue;k++;const st=[e];seen.add(e);while(st.length){const x=st.pop();for(const nd of[x.a,x.b])for(const y of nd.adj)if(y.ring&&!seen.has(y)){seen.add(y);st.push(y)}}}return k+nodes.filter(n=>n.round).length};
 const juncN=()=>nodes.filter(n=>!n.gate&&!n.slip&&n.end<0&&!n.rj&&!n.round&&n.adj.filter(e=>!e.stub).length>=3).length+ringComps();
 const fComps=f=>{const R=[...edges].filter(e=>e.f===f&&!e.stub),seen=new Set();let k=0;for(const e of R){if(seen.has(e))continue;k++;const st=[e];seen.add(e);while(st.length){const x=st.pop();for(const nd of[x.a,x.b])for(const y of nd.adj)if(y.f===f&&!y.stub&&!seen.has(y)){seen.add(y);st.push(y)}}}return k};
@@ -2153,9 +2153,10 @@ const STAR3={
   'Snow Day':{lab:'Roads reopen in 10 s',val:()=>sec(QS.snC),ok:()=>QS.snC<10,miss:()=>'Snow kept a road shut over 10 s'},
   'Terminus':W3('Waits under 10 s','any',10,'A car sat # s'),
   'Cloverleaf':B3('No flat crossings',()=>!nodes.some(n=>n.cx),()=>String(nodes.filter(n=>n.cx).length)),
+  'Rooftop':B3('Ramp grade 8% or less',()=>hxMaxG()>0&&hxMaxG()<=.08,()=>hxMaxG()?(hxMaxG()*100).toFixed(1)+'%':'–'),
   'The Stack':W3('No car ever stops','any',1.5,'A car stopped for # s'),
 };
-const STAR3SH={'Hot Tar':'All tar laid','Pileup':'Max wait 30 s','Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Avenue stops','Wider Road':'Extra cars','Swap Sides':'No overpasses','Under the Tracks':'Max wait 14 s','Night Shift':'Max wait 8.5 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Gate max 6 s','The Piers':'Piers used','Zipper':'Max wait 45 s','The Crossing':'Ferry load','Freight':'No cracks','Shortcut':'Max wait 15 s','Siren':'Siren max 5 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Car Wash':'Max wait 30 s','School Run':'School max 8 s','Rush Downtown':'Bus max 10 s','Flood Zone':'Flood holds','Black Ice':'Spinouts','Demolition':'Buried max 10s','Snow Day':'Snowed max 10s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings','The Stack':'Car stops'};
+const STAR3SH={'Rooftop':'Grade 8%','Hot Tar':'All tar laid','Pileup':'Max wait 30 s','Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Avenue stops','Wider Road':'Extra cars','Swap Sides':'No overpasses','Under the Tracks':'Max wait 14 s','Night Shift':'Max wait 8.5 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Gate max 6 s','The Piers':'Piers used','Zipper':'Max wait 45 s','The Crossing':'Ferry load','Freight':'No cracks','Shortcut':'Max wait 15 s','Siren':'Siren max 5 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Car Wash':'Max wait 30 s','School Run':'School max 8 s','Rush Downtown':'Bus max 10 s','Flood Zone':'Flood holds','Black Ice':'Spinouts','Demolition':'Buried max 10s','Snow Day':'Snowed max 10s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings','The Stack':'Car stops'};
 const star3=()=>S?.L&&!S.L.endless?STAR3[S.L.name]||null:null;
 const evNow=()=>Math.max(QS.ev,QS.evT!=null?t-QS.evT:0);
 function qsCar(c,e,dt,from){if(c.sp<.1&&!c.atStop&&!c.poW&&!c.yw&&!c.van&&!c.crash)c.qw=(c.qw||0)+dt;else{c.qw=0;c.hb=0}
@@ -2491,7 +2492,7 @@ const EMGW=12;// how long an ambulance will sit in traffic before the stop is lo
 let tarT=null,tarSet=null,tarPct=0,wreck=null,emgT=0,surgeT=0,carSeq=0,convT=0,METER=0,GONE=0;
 function mkCar(en,o={}){const rr=en.rr||Math.random;
   let dest=o.dest??en.out[rr()*en.out.length|0];{const G=grp(dest);if(G.length>1){const c=j=>(dists[j]?.[en.n.i]??Infinity)+rr()*1.2;dest=G.reduce((b,j)=>c(j)<c(b)?j:b,dest)}}
-  tp=S.L.freight?.includes(en.i)?(S.L.convoy?.1:.65):S.trucks,truck=!o.emg&&(!!o.truck||rr()<tp),tall=truck&&rr()<(S.L.tall??(S.L.endless?.3:0))&&!(hasTun&&!(distsH[dest]?.[en.n.i]<Infinity)&&dists[dest]?.[en.n.i]<Infinity),bus=!truck&&!o.emg&&!o.dest&&!(WASH&&dest===WASH.i)&&!ends[dest]?.gt?.door&&rr()<(S.bus||0),moto=!truck&&!bus&&!o.emg&&rr()<(S.L.moto??(T?.id>0?.1:0));
+  tp=S.L.freight?.includes(en.i)?(S.L.convoy?.1:.65):S.trucks,truck=!o.emg&&(!!o.truck||rr()<tp),tall=truck&&rr()<(S.L.tall??(S.L.endless?.3:0))&&!(hasTun&&!(distsH[dest]?.[en.n.i]<Infinity)&&dists[dest]?.[en.n.i]<Infinity),bus=!truck&&!o.emg&&!o.dest&&!(WASH&&dest===WASH.i)&&!ends[dest]?.gt?.door&&!ends[dest]?.roof&&!en.roof&&rr()<(S.bus||0),moto=!truck&&!bus&&!o.emg&&rr()<(S.L.moto??(T?.id>0?.1:0));
   let fin;if(WASH&&dest===WASH.i){const O=ends[WASH.o].out;fin=O[rr()*O.length|0]}
   const D_=ends[dest]?.m,ideal=D_?Math.hypot(D_.x-en.n.x,D_.y-en.n.y)/((truck?1.5:bus?1.9:o.emg?3:moto?3:2.4)*.98)+(bus?DWELL:0):1;
   const thru=!!S.L.local&&!S.L.local.ends.includes(en.i)&&!S.L.local.ends.includes(dest);
@@ -2663,7 +2664,7 @@ function climbAll(){for(const e of edges){e.sv=1;e.steep=null;if(e.pre||e.stub)c
 // freeway flyovers are built for speed: wide, banked and with nothing to stop for
 const FLYV=()=>T.L?.stack?1.35:1.2;
 const rampL=e=>T.L?.stack?CLIMB*(e.z||1):CLIMB_G;
-function grade(e,from,pos){if(e.hx)return e.hx.roof?1:e.hx.g>HX_BUSG?.1:1-e.hx.g*2.5;const to=other(e,from),R=e.f===2?DIG:CLIMB_G;
+function grade(e,from,pos){if(e.hx){if(e.hx.roof)return 1;const g_=hxG(e,from,pos);return g_>HX_BUSG?.1:1-g_*2.5}const to=other(e,from),R=e.f===2?DIG:CLIMB_G;
   if(e.f===1)return pos<R&&!onLevel(from,e)?.45+.2*pos/R:1;
   if(e.f===2)return pos>e.len-R&&!onLevel(to,e)?.45:.7;return 1}
 // a left turn at a plain crossing cuts across the oncoming lane, so it waits for a gap
@@ -2747,11 +2748,11 @@ function update(dt){
   const W=ends.reduce((s,e)=>s+(e.out.length&&!e.gt?.wash?e.w:0),0)||1;
   const EL=S.L.endless;if(EL&&state==='run'){if(!pending&&t>=nextPair-15){pending=pickPair(S.L,S.L.rand||Math.random);if(pending)sfx.unjoin()}if(t>=nextPair)addPair()}
   if(state==='run')eventsStep(dt);
-  tideStep();mktStep();rushStep();stormStep();snowStep(dt);sweepStep(dt);roadStep(dt);ctlStep(dt);xwStep(dt);crowdStep(dt);xtStep(dt);tipStep();owStep();
+  lotStep(dt);tideStep();mktStep();rushStep();stormStep();snowStep(dt);sweepStep(dt);roadStep(dt);ctlStep(dt);xwStep(dt);crowdStep(dt);xtStep(dt);tipStep();owStep();
   const indu=(S.L.induce?1+S.L.induce*Math.max(0,laneLen()/S.L.induceBase-1):1)*(S.L.cutThru&&cutLive()?S.L.cutThru:1);
   const per=indu*(EL?S.R*pairList.length*(1+Math.max(0,t-ease)/140)*swell()/W:S.R*(keepGoing?1+t/90:1)*(1+t/60)/W);
   for(const en of ends){
-    if(en.out.length&&!en.gt?.wash&&!(EL&&holding(en)))en.tm-=dt*per*en.w*rushMul(en);
+    if(en.out.length&&!en.gt?.wash&&!(EL&&holding(en))&&!(en.roof&&LOT))en.tm-=dt*per*en.w*rushMul(en);
     if(en.tm<=0){
       en.tm+=.6+(en.rr||Math.random)()*.8;
       en.q.push(mkCar(en));if(state==='run')QS.ind+=1-1/indu;
@@ -2762,7 +2763,9 @@ function update(dt){
     if(n.busy<=0)for(let i=0;i<Math.min(3,en.q.length);i++){
       const c=en.q[i],e=pick(n,c.dest,null,c.tall?2:c.truck||c.bus||c.thru);
       const el=e&&!shut(e)&&entry(e,n);
-      if(el&&room(el,c)){en.q.splice(i,1);c.pos=0;c.stuck=0;put(el,c);n.busy=holdT(n,c)*.7;break}
+      if(c.lotQ&&el&&room(el,c)&&(c.pu||0)<1){c.pu=(c.pu||0)+dt/.7;break}
+      if(c.lotQ&&!(c.pu>=1))break;
+      if(el&&room(el,c)){en.q.splice(i,1);c.pos=0;c.stuck=0;put(el,c);n.busy=holdT(n,c)*.7;if(c.lotQ){const q=c.lotQ;q.c=null;q.dep=null;c.lotQ=null;c.t0=t}break}
     }
     if(en.q.length>3)en.pat-=dt/(S.L.surge?.gates.includes(en.i)?16:5);else en.pat=Math.min(1,en.pat+dt/30);
     if(en.q.length>3&&en.pat<.8&&state==='run'&&Math.random()<dt*1.5)sfx.honk();
@@ -2785,7 +2788,7 @@ function update(dt){
             if(c.tsp)want=1}
           c.poW=want;c.po=(c.po||0)+(want-(c.po||0))*Math.min(1,dt*5)}
         if(c.vis>0)c.vis=Math.max(0,c.vis-Math.max(c.sp,.5)*dt*.7);
-        let v=c.v*(c.vk||1)*(e.f===1?FLYV()*(e.sv||1):e.f===2?(e.sv||1):1)*(e.crk?.8:1)*snowV(e)*(e.wv||1)*wxK*sfAt(e,from,c.pos)*(c.truck||c.bus?tkAt(e,from,c.pos)*(e.f?grade(e,from,c.pos):1):1);
+        let v=c.v*(c.vk||1)*(e.f===1?FLYV()*(e.sv||1):e.f===2?(e.sv||1):1)*(e.crk?.8:1)*snowV(e)*(e.wv||1)*wxK*sfAt(e,from,c.pos)*(c.truck||c.bus?tkAt(e,from,c.pos)*(e.f?grade(e,from,c.pos):1):e.hg?Math.max(.35,Math.min(1,1-(hxG(e,from,c.pos)-.05)*8)):1);
         if(e.ring&&e.rv)v=Math.min(v,c.v*(c.vk||1)*e.rv);
         let lim=Math.min(leadLim(e,ln,i,c,e.icy?ICEGAP:c.gap||GAP),deckStop(e,from,c),ferryStop(e,from,c));
         if(c.poW)lim=Math.min(lim,c.pos+.12*(1-c.po));
@@ -2818,11 +2821,13 @@ function update(dt){
         const toN=other(e,from),stopAt=toN.cx?(toN.sig?.24:0)+Math.min(RW/2+c.ln/2+.06,e.len*.45):toN.rj&&!e.ring?Math.min(clearAt(e,toN)+c.ln/2+.06,e.len*.75):Math.min(.35,e.len*.3);
         if((i===0||(ln.wide&&i===1&&ln[0].sub!==c.sub))&&c.pos>=e.len-stopAt&&WASH?.cur&&c.dest===WASH.i&&toN===ends[WASH.i].m){c.pos=Math.min(c.pos,e.len-stopAt);c.sp=Math.min(c.sp,.3)}
         // a ramp light lets one car onto the freeway at a time
+        else if(LOT&&(i===0||(ln.wide&&i===1&&ln[0].sub!==c.sub))&&c.pos>=e.len-stopAt&&ends[c.dest]?.roof&&toN===ends[c.dest].m&&lotFree()<0){c.pos=Math.min(c.pos,e.len-stopAt);c.sp=Math.min(c.sp,.3);c.lw=(c.lw||0)+dt;if(state==='run'&&c.lw>QS.lw)QS.lw=c.lw;
+}
         else if(METER&&toN.mg&&e===toN.mg.br&&toN.mg.main?.mway&&i===0&&c.pos>=e.len-stopAt&&t<(toN.mgo||0)){c.pos=Math.min(c.pos,e.len-stopAt);c.sp=Math.min(c.sp,.3)}
         else if(!(c.spin>0)&&!c.crash&&!c.van&&(i===0||(ln.wide&&i===1&&ln[0].sub!==c.sub))&&c.pos>=e.len-stopAt){
           const to=other(e,from);if(METER&&to.mg&&e===to.mg.br&&to.mg.main?.mway&&t>=(to.mgo||0))to.mgo=t+METER;
           if(WASH&&c.dest===WASH.i&&to===ends[c.dest].m){ln.splice(i,1);i--;WASH.cur=c;WASH.tm=WASH.svc*(c.truck?1.6:1);continue}
-          if(to===ends[c.dest].m){ln.splice(i,1);i--;if(ends[c.dest].kind==='gate'&&c.spr&&c.wx!=null){const g_=ends[c.dest].gt;leavers.push({c,x:c.wx,y:c.wy,ux:-g_.ux,uy:-g_.uy,v:Math.max(1.4,c.sp||2),d:0})}delivered+=c.truck||c.bus?2:1;lastDel=t;trips.push((t-c.t0)/Math.max(.6,c.ideal||1));wear(c,(t-c.t0)/Math.max(.6,c.ideal||1));if(c===follow){if(state==='run')toast(`${capF(exitName(ends[c.dest]))}: ${Math.round(t-c.t0)} min, ${mphOf((t-c.t0)/Math.max(.6,c.ideal||1))} mph`);follow=null;if(tapF){tapF=false;following=false;$('follow').setAttribute('aria-pressed',false)}}
+          if(to===ends[c.dest].m){ln.splice(i,1);i--;if(LOT&&ends[c.dest].roof)lotPark(c);if(ends[c.dest].kind==='gate'&&c.spr&&c.wx!=null){const g_=ends[c.dest].gt;leavers.push({c,x:c.wx,y:c.wy,ux:-g_.ux,uy:-g_.uy,v:Math.max(1.4,c.sp||2),d:0})}delivered+=c.truck||c.bus?2:1;lastDel=t;trips.push((t-c.t0)/Math.max(.6,c.ideal||1));wear(c,(t-c.t0)/Math.max(.6,c.ideal||1));if(c===follow){if(state==='run')toast(`${capF(exitName(ends[c.dest]))}: ${Math.round(t-c.t0)} min, ${mphOf((t-c.t0)/Math.max(.6,c.ideal||1))} mph`);follow=null;if(tapF){tapF=false;following=false;$('follow').setAttribute('aria-pressed',false)}}
             if(S.L.endless&&Math.floor(delivered/25)>bonusN){bonusN=Math.floor(delivered/25);bonus+=S.load;pushTxt({txt:money(S.load),x:to.x,y:to.y-.6,t:-.2,col:'#a6e36a',plain:1});const bs=$('budstat');bs.classList.remove('gain');void bs.offsetWidth;bs.classList.add('gain')}fx.push({ring:1,x:to.x,y:to.y,col:ends[c.dest].col,t:0});blip(c.dest);if(delivered>=S.goal&&state==='run'&&!keepGoing)win();continue}
           const ne=pick(to,c.dest,e,c.tall?2:c.truck||c.bus||c.thru);c.hb=ne?(shut(ne)?1:deckShut(ne,to)?2:(to.sig&&sigState(to,e)>0)?3:0):0;
           if(!ne){c.stuck+=dt;c.pos=Math.min(c.pos,e.len-stopAt);if(c.stuck>8){ln.splice(i,1);i--;lost++;/* a driver who gives up counts as a very slow trip */trips.push(3);wear(c,9);if(state==='run'&&t-lostToast>12){lostToast=t;toast(`No way to ${CNAME[ends[c.dest].col]?.toLowerCase()||'an exit'}`,'#ff3b30')}}}
@@ -3153,7 +3158,14 @@ const atL=(e,n,d)=>{const r=at(e,n,d);if(e.f!==1)return r;const k=deckUp(e,n===e
 // a garage: a road drawn circling it climbs one floor a lap, up to the lot on the roof
 const GAR=()=>S?.L?.garage,GFH=1.2,HX_RMIN=1.85,HX_RMAX=3.1,HX_BUSG=.1;
 const inGarage=(x,y,m=0)=>{const G_=GAR();return!!G_&&Math.abs(x-G_.x)<G_.r+m&&Math.abs(y-G_.y)<G_.r+m};
-function finishHx(e,hx){e.hx=hx;spent-=e.cost;e.cost=hx.roof?3:e.len*1.6*1.3;spent+=e.cost;if(!hx.roof)e.hx.g=(GAR()?.floors||3)*GFH/e.len;e.arrows=[];dirty=1}
+function finishHx(e,hx){e.hx=hx;spent-=e.cost;e.cost=hx.roof?3:e.len*1.6*1.3;spent+=e.cost;e.arrows=[];dirty=1;if(hx.roof)return;
+  // the ramp rises one floor for every lap, so it is steeper where it was drawn tight and gentler where it swings wide
+  const G_=GAR(),P=e.pts,n=P.length/2,A=[0];let a=0;for(let k=1;k<n;k++){let d=Math.atan2(P[2*k+1]-G_.y,P[2*k]-G_.x)-Math.atan2(P[2*k-1]-G_.y,P[2*k-2]-G_.x);d=(d+3*Math.PI)%(2*Math.PI)-Math.PI;a+=d;A.push(a)}
+  const tot=Math.abs(a)||1;e.hu=A.map(v=>Math.abs(v)/tot);if(hx.down)e.hu=e.hu.map(v=>1-v);
+  const H=(G_?.floors||3)*GFH,C=e.cum;e.hg=[];for(let k=0;k<n;k++){const i=Math.max(0,k-8),j=Math.min(n-1,k+8);e.hg.push(Math.abs(e.hu[j]-e.hu[i])*H/((C[j]-C[i])||1))}
+  e.hx.g=Math.max(...e.hg)}
+const hxIx=(e,d)=>{const C=e.cum;let lo=0,hi=C.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(C[m]<=d)lo=m;else hi=m}return[lo,hi,(d-C[lo])/((C[hi]-C[lo])||1)]};
+const hxG=(e,from,pos)=>{if(!e.hg)return 0;const[i]=hxIx(e,from===e.a?pos:e.len-pos);return e.hg[i]};
 function tryHelix(raw){const G_=GAR();if(!G_)return false;const D=p=>Math.hypot(p[0]-G_.x,p[1]-G_.y),Z=HX_RMAX;
   const st=D(raw[0])<Z,en=D(raw[raw.length-1])<Z;if(st===en)return false;
   // up: the road comes in from the street and circles to the roof. Down: it starts at the garage, circles, and heads out
@@ -3164,7 +3176,15 @@ function tryHelix(raw){const G_=GAR();if(!G_)return false;const D=p=>Math.hypot(
   const F=G_.floors,L=Math.round(laps);if(L<F){const m=F-L;toast(`Keep circling: ${m} more floor${m>1?'s':''} to the roof`);return true}
   const Rr=Math.max(HX_RMIN,Math.min(Z-.1,sd/ring.length));
   if([...edges].some(e=>e.hx&&!e.hx.roof&&Math.abs(e.hx.R-Rr)<RW+.1)){toast('Too close to the other ramp. Circle wider or tighter');return true}
-  const pe=down?raw[i]:raw[i],a0=Math.atan2(pe[1]-G_.y,pe[0]-G_.x),E=[G_.x+Rr*Math.cos(a0),G_.y+Rr*Math.sin(a0)],sg=Math.sign(sw)*(down?-1:1);
+  const pe=down?raw[i]:raw[i],a0=Math.atan2(pe[1]-G_.y,pe[0]-G_.x),sg=Math.sign(sw)*(down?-1:1);
+  // the radius the player drew at each angle from the foot, lightly smoothed: the wobbles stay, the scribbles go
+  const sweep=F*2*Math.PI-.7,N=Math.ceil(sweep/.1),RA=[];{const Q=down?ring.slice().reverse():ring;let pa=0,j=0,prv=Q[0],rp=D(Q[0]);
+    for(let k=1;k<Q.length&&j<=N;k++){let d=Math.atan2(Q[k][1]-G_.y,Q[k][0]-G_.x)-Math.atan2(prv[1]-G_.y,prv[0]-G_.x);d=(d+3*Math.PI)%(2*Math.PI)-Math.PI;const na=pa+d*sg,rk=D(Q[k]);
+      while(j<=N&&na>=j*sweep/N){const f=na>pa?(j*sweep/N-pa)/(na-pa):1;RA.push(rp+(rk-rp)*Math.max(0,Math.min(1,f)));j++}
+      if(na>pa){pa=na;rp=rk}prv=Q[k]}
+    while(RA.length<=N)RA.push(RA.length?RA[RA.length-1]:Rr)}
+  const RS=RA.map((_,k)=>{let s_=0,w=0;for(let q=-3;q<=3;q++){const v=RA[Math.max(0,Math.min(N,k+q))],ww=4-Math.abs(q);s_+=v*ww;w+=ww}return Math.max(HX_RMIN,Math.min(Z-.1,s_/w))});
+  const E=[G_.x+RS[0]*Math.cos(a0),G_.y+RS[0]*Math.sin(a0)];
   const roofI=ends.findIndex(x=>x.roof),rn=ends[roofI]?.n;if(!rn)return true;
   {const need=(2*Math.PI*Rr*F-.7*Rr)*1.6*1.3+3;if(need>budgetLeft()){toast(`Need ${money(need)}, have ${money(budgetLeft())}`);outFlash();return true}}
   // the ground part: street to the foot of the ramp, or foot to the street
@@ -3178,16 +3198,30 @@ function tryHelix(raw){const G_=GAR();if(!G_)return false;const D=p=>Math.hypot(
     O[0]=[tw.x,tw.y];O[O.length-1]=E;commitRoadI(down?O:O.slice().reverse(),0)}}
   const foot=nodes.find(n=>Math.hypot(n.x-E[0],n.y-E[1])<.45)||mkNode(...E);
   // the coil, from the foot up: sg turns the way the player circled on the way up
-  const sweep=F*2*Math.PI-.7,N=Math.ceil(sweep/.1),P=[];for(let k=0;k<=N;k++){const a=a0+sg*sweep*k/N;P.push(G_.x+Rr*Math.cos(a),G_.y+Rr*Math.sin(a))}
+  const P=[];for(let k=0;k<=N;k++){const a=a0+sg*sweep*k/N;P.push(G_.x+RS[k]*Math.cos(a),G_.y+RS[k]*Math.sin(a))}
   const top=mkNode(P[P.length-2],P[P.length-1]),LK=[top.x,top.y,(top.x+rn.x)/2,(top.y+rn.y)/2,rn.x,rn.y];
   if(!down){const h=mkEdge(foot,top,1,P,0,0,0,4);finishHx(h,{R:Rr});finishHx(mkEdge(top,rn,1,LK,0,0,0,4),{roof:1})}
   else{const Q=[];for(let k=P.length/2-1;k>=0;k--)Q.push(P[2*k],P[2*k+1]);const h=mkEdge(top,foot,1,Q,0,0,0,4);finishHx(h,{R:Rr,down:1});
     const LQ=[rn.x,rn.y,(top.x+rn.x)/2,(top.y+rn.y)/2,top.x,top.y];finishHx(mkEdge(rn,top,1,LQ,0,0,0,4),{roof:1})}
-  const h=[...edges].find(e=>e.hx&&e.hx.R===Rr);if(h&&h.hx.g>HX_BUSG&&S.L.bus)toast('Too steep for buses. Circle wider','#ffb000');
+  const h=[...edges].find(e=>e.hx&&e.hx.R===Rr);if(h&&h.hx.g>.085)toast('Steep where it runs tight. Cars will crawl there','#ffb000');
   return true}
+// the roof lot: ten stalls. A car that climbs the ramp takes a stall, stays a while, then backs out and drives down.
+// When every stall is taken, the next car waits at the top of the ramp
+let LOT=null;const LOTN=10;
+const hxMaxG=()=>Math.max(0,...[...edges].filter(e=>e.hx&&!e.hx.roof).map(e=>e.hx.g));
+const lotXY=k=>{const G_=GAR(),DN=upDN(),RT=[DN[1],-DN[0]],H=G_.floors*GFH,r=G_.r,a=-.76+.38*(k%5),b=k<5?-(r-.27):r-.27;
+  return{x:G_.x+RT[0]*a+DN[0]*b,y:G_.y+RT[1]*a+DN[1]*b,H,nx:DN[0]*Math.sign(b),ny:DN[1]*Math.sign(b)}};
+const lotFree=()=>LOT?LOT.st.findIndex(q=>!q.c):-1,lotUsed=()=>LOT?LOT.st.filter(q=>q.c).length:0;
+function lotInit(){LOT={st:[]};for(let k=0;k<LOTN;k++)LOT.st.push({c:null,u:0,m:1,dep:null});
+  // the night shift is already parked: a few cars leave soon after the start
+  [1,3,6,8,4].forEach((k,j)=>{LOT.st[k].c={ty:CARMIX[(k*5)%CARMIX.length],col:PARKC[k%PARKC.length]};LOT.st[k].u=t+3+j*3.2})}
+const lotDwell=()=>8+Math.random()*5;
+function lotPark(c){const k=lotFree();if(k<0)return;LOT.n=(LOT.n||0)+1;const q=LOT.st[k];q.c={ty:carType(c),col:PARKC[c.id%PARKC.length]};q.u=t+lotDwell();q.m=0;q.dep=null}
+function lotStep(dt){if(!GAR())return;if(!LOT&&state==='run')lotInit();if(!LOT)return;const roof=ends.find(en=>en.roof);if(!roof)return;
+  for(const q of LOT.st){if(q.m<1)q.m=Math.min(1,q.m+dt/.8);if(q.c&&!q.dep&&q.m>=1&&t>=q.u){const c=mkCar(roof);c.lotQ=q;q.dep=c;roof.q.push(c)}}}
 let hxSide=null;
 const hxSideOf=(e,x,y)=>{if(e.hx.roof)return'front';const G_=GAR(),DN=upDN(),dx=x-G_.x,dy=y-G_.y;return dx*DN[0]+dy*DN[1]<0&&Math.abs(dx*DN[1]-dy*DN[0])<G_.r+RW*.7?'back':'front'};
-const hxH=(e,d)=>{const H=(GAR()?.floors||3)*GFH;const u=Math.max(0,Math.min(1,d/e.len));return e.hx.roof?H:H*(e.hx.down?1-u:u)};
+const hxH=(e,d)=>{const H=(GAR()?.floors||3)*GFH;if(e.hx.roof)return H;if(e.hu){const[i,j,f]=hxIx(e,Math.max(0,Math.min(e.len,d)));return H*(e.hu[i]+(e.hu[j]-e.hu[i])*f)}const u=Math.max(0,Math.min(1,d/e.len));return H*(e.hx.down?1-u:u)};
 const hxLift=(e,c,from,x,y)=>{const h=hxH(e,from===e.a?c.pos:e.len-c.pos),DN=upDN();return[x-DN[0]*h,y-DN[1]*h]};
 // the garage stands up the screen. It and its ramps are drawn a pixel at a time with a depth for each, so whatever is
 // nearer the camera (further toward the bottom of the screen, or higher up) wins: laps, wall and roof overlap as they should
@@ -3205,7 +3239,7 @@ function garBuild(){const G_=GAR(),DN=upDN(),RT=[DN[1],-DN[0]],H=G_.floors*GFH,r
   for(let a=-r;a<=r;a+=st)for(let h=0;h<=H;h+=st){const[x,y]=C(a,r),f=h%GFH,hi=GFH-f;
     const c=f<.14?K.slab:Math.abs(((a+r)%(r/2)))<.05?K.col:hi<.17&&hi>.12&&((a+r)%.42)<.18?K.lamp:K.wall;put(x,y,h,D(x,y)+h,c)}
   // the roof lot
-  for(let a=-r;a<=r;a+=st)for(let b=-r;b<=r;b+=st){const[x,y]=C(a,b),edge=Math.abs(a)>r-.06||Math.abs(b)>r-.06,ln=((a+r+.1)%.38)<.04&&(b<-r+.45||b>r-.45);put(x,y,H,D(x,y)+H,edge?K.par:ln?K.stall:K.roof)}
+  for(let a=-r;a<=r;a+=st)for(let b=-r;b<=r;b+=st){const[x,y]=C(a,b),edge=Math.abs(a)>r-.06||Math.abs(b)>r-.06,ln=(Math.abs(((a+.19)%.38+.38)%.38)<.035)&&(b<-r+.5||b>r-.5);put(x,y,H,D(x,y)+H,edge?K.par:ln?K.stall:K.roof)}
   // the coils and the roof links: a slab with a lit edge, a dark edge and a face below
   for(const e of edges){if(!e.hx)continue;const ro=e.hx.roof;
     for(let d=0;d<=e.len;d+=st){const[x,y,ux,uy]=at(e,e.a,d),h=hxH(e,d)+(ro?.02:0),dash=(d%1)<.5;
@@ -3219,10 +3253,21 @@ function drawGarage(now){const G_=GAR();if(!G_)return;const G=g;const DN=upDN(),
   const k=HX.map(e=>e.len.toFixed(2)+e.a.x.toFixed(2)).join('|')+'|'+Fw+'x'+Fh+'|'+PPU+'|'+T.id;if(k!==garK||!garC){garK=k;garBuild()}
   G.setTransform(...FM);G.drawImage(garC,0,0);
   {const roof=ends.find(en=>en.roof);if(roof){const[X,Y]=toF(G_.x-DN[0]*H,G_.y-DN[1]*H),pr=(.28+.04*Math.sin(now*3))*PPU;G.strokeStyle=roof.col;G.lineWidth=Math.max(1,PPU*.07);G.beginPath();G.arc(X,Y,pr,0,7);G.stroke()}}
-  if(state==='build'&&!HX.length){const[X,Y]=toF(G_.x,G_.y),rr=(HX_RMIN+HX_RMAX)/2*PPU;G.save();G.setLineDash([Math.max(2,PPU*.25),Math.max(2,PPU*.25)]);G.lineDashOffset=-now*PPU*.6;
+  // the parked cars, the ones pulling in and the ones backing out
+  if(LOT){const lift=(x,y)=>toF(x-DN[0]*H,y-DN[1]*H);
+    for(let k=0;k<LOTN;k++){const q=LOT.st[k];if(!q.c)continue;const p=lotXY(k),dp=q.dep,u=dp?Math.min(1,dp.pu||0):0,m=q.m;
+      let x=p.x,y=p.y,dx=p.nx,dy=p.ny;
+      if(m<1){const v=1-m;x=p.x+(G_.x-p.x)*v*v;y=p.y+(G_.y-p.y)*v*v;dx=p.x-G_.x;dy=p.y-G_.y}
+      else if(u>0){x=p.x+(G_.x-p.x)*u*u;y=p.y+(G_.y-p.y)*u*u;dx=p.nx;dy=p.ny}
+      const[fx,fy]=lift(x,y),sp=carSpr(q.c.ty,dp&&u>0?(ends[dp.dest]?.col||q.c.col):q.c.col,u>0&&u<.5,dir16(dx,dy));G.drawImage(sp,Math.round(fx-sp.R),Math.round(fy-sp.R))}
+    const n=lotUsed(),full=n>=LOTN,[a,b,c,d_,e_,f_]=FM,[tx,ty]=lift(G_.x-DN[0]*(G_.r+.55),G_.y-DN[1]*(G_.r+.55)),k_=Math.hypot(a,b);
+    G.setTransform(1,0,0,1,0,0);G.font=`700 ${Math.round(Math.max(7,PPU*.38)*k_)}px "Cloverleaf Sign"`;G.textAlign='center';G.textBaseline='middle';
+    {const L_=full?`LOT FULL ${n}/${LOTN}`:`LOT ${n}/${LOTN}`,X_=a*tx+c*ty+e_,Y_=b*tx+d_*ty+f_,w_=G.measureText(L_).width+8*k_,h_=Math.max(7,PPU*.38)*k_+5*k_;G.fillStyle='rgba(8,6,16,.72)';G.fillRect(Math.round(X_-w_/2),Math.round(Y_-h_/2),Math.round(w_),Math.round(h_));
+    G.fillStyle=full?(Math.sin(now*6)>0?'#ffb43c':'rgba(255,180,60,.5)'):'rgba(214,208,234,.85)';G.fillText(L_,X_,Y_)}G.setTransform(...FM)}
+  if(state==='build'&&!HX.length){const[X,Y]=toF(G_.x,G_.y),rr=2.7*PPU;G.save();G.setLineDash([Math.max(2,PPU*.25),Math.max(2,PPU*.25)]);G.lineDashOffset=-now*PPU*.6;
     G.strokeStyle='rgba(184,178,208,.55)';G.lineWidth=Math.max(1,PPU*.08);G.beginPath();G.arc(X,Y,rr,0,7);G.stroke();G.restore();
     // the words stay upright even when the city is turned on a phone
-    const[a,b,c,d_,e_,f_]=FM,DNs=upDN(),[tx,ty]=toF(G_.x+DNs[0]*((HX_RMIN+HX_RMAX)/2+.8),G_.y+DNs[1]*((HX_RMIN+HX_RMAX)/2+.8)),k_=Math.hypot(a,b);
+    const[a,b,c,d_,e_,f_]=FM,DNs=upDN(),[tx,ty]=toF(G_.x+DNs[0]*3.5,G_.y+DNs[1]*3.5),k_=Math.hypot(a,b);
     G.setTransform(1,0,0,1,0,0);G.font=`700 ${Math.round(Math.max(7,PPU*.42)*k_)}px "Cloverleaf Sign"`;G.textAlign='center';G.textBaseline='middle';G.fillStyle='rgba(214,208,234,.85)';
     G.fillText(`CIRCLE ${G_.floors}x TO THE ROOF`,a*tx+c*ty+e_,b*tx+d_*ty+f_);G.setTransform(...FM)}
   hxSide='z';drawCars(HX);hxSide=null;G.setTransform(...FM)}
@@ -4751,7 +4796,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='229';
+const BUILD='230';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
