@@ -446,9 +446,9 @@ const LEVELS=[
  hill:{x:14,y:4.6,r0:1.7,r1:6,H:1.1,tank:[14,4]},
  routes:[[1,0],[0,1],[2,0],[0,2]],fly:0,tun:false,budget:150,goal:60,R:.8,
  target:{a:85,c:1.4}},
-{name:'Corkscrew',mood:'neon',deco:[['roof',2,1.4,2.4,1.2,'MOTEL','pink'],['tower',17.6,2.2]],twist:'No room for a long ramp. Loop up to clear the freeway.',
- towns:[],gates:[['W',9.5,1,2],['E',9.5,1,2],['S',10,2],['N',10,3]],frame:[0,0,20,14],uniq:1,
- mway:[[0,1],[1,0]],city:[[0,10.5,7,14],[13,10.5,20,14]],
+{name:'Corkscrew',mood:'neon',deco:[['roof',3.6,1.4,2.4,1.2,'MOTEL','pink'],['tower',16,2.2]],twist:'No room for a long ramp. Loop up to clear the freeway.',
+ towns:[],gates:[['W',9.5,1,2],['E',9.5,1,2],['S',10,2],['N',10,3]],frame:[3,0,17,14],uniq:1,
+ mway:[[0,1],[1,0]],city:[[3,10.5,7,14],[13,10.5,17,14]],
  routes:[[0,1],[1,0],[2,3],[2,3]],noJ:true,fly:1,sweep:1,tun:false,budget:120,goal:70,R:2.4,
  target:{a:80,c:1.5}},
  {name:'Game Night',fin:1,mood:'neon',deco:[['roof',16.8,1.9,2.8,1.3,'HOSPITAL','pink'],['lot',4.6,10.9,2.6,1.3]],twist:'Crowds come and go at once.',
@@ -2850,7 +2850,7 @@ function update(dt){
             if(e.tw&&e.tw.from===from){const rel=c.pos-e.tw.d;if(rel>-.4&&rel<1.6)want=1}
             if(c.tsp)want=1}
           c.poW=want;c.po=(c.po||0)+(want-(c.po||0))*Math.min(1,dt*5)}
-        if(c.vis>0)c.vis=Math.max(0,c.vis-Math.max(c.sp,.5)*dt*.7);
+        if(c.vis>0)c.vis=Math.max(0,c.vis-(c.sp<.3?2.4:Math.max(c.sp,.5)*.7)*dt);
         let v=c.v*(c.vk||1)*(e.f===1?FLYV()*(e.sv||1)*rampV(e,from,c.pos):e.f===2?(e.sv||1):1)*(e.crk?.8:1)*snowV(e)*(e.wv||1)*wxK*sfAt(e,from,c.pos)*(c.truck||c.bus?tkAt(e,from,c.pos)*(e.f?grade(e,from,c.pos):e.hg&&!e.hx?hillV(hxG(e,from,c.pos)):1):e.hg?(e.hx?Math.max(.35,Math.min(1,1-(hxG(e,from,c.pos)-.05)*8)):hillV(hxG(e,from,c.pos))):1);
         if(e.ring&&e.rv)v=Math.min(v,c.v*(c.vk||1)*e.rv);
         let lim=Math.min(leadLim(e,ln,i,c,e.icy?ICEGAP:c.gap||GAP),deckStop(e,from,c),ferryStop(e,from,c));
@@ -3850,6 +3850,7 @@ function buildLayers(){
   for(const en of ends)if(en.gt?.lane){const g=en.gt;for(const sd of[1,-1]){const[x1,y1]=toO(g.bx+g.rx*LANEW*sd-g.rx*.4*sd,g.by+g.ry*LANEW*sd-g.ry*.4*sd),[x2,y2]=toO(g.bx+g.rx*LANEW*sd+g.rx*.4*sd+g.ux*STUB,g.by+g.ry*LANEW*sd+g.ry*.4*sd+g.uy*STUB);taken.push([Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1)])}}
   for(const en of ends)en.kind==='town'?drawTown(tc,en):drawGate(tc,en);
 
+  for(const b of blockVis)if(b.lot)lotShape(tc,b);
   // the sweeper yard: an amber plate over the gate
   {const dp=depotOf();if(dp){const k=OPU>=24?2:1,WD=S.L?.snow?'PLOWS':'SWEEPERS',w=tinyW(WD)*k+6,h=7*k+4;
     // over the yard gate if that spot is clear, else the first clear side of the yard: never across a lane's arrows
@@ -3858,23 +3859,31 @@ function buildLayers(){
     const ok=([a,b])=>a>1&&b>5&&a+w<Ow-1&&b+h<Oh-3&&!clash([a-2,b-6,w+4,h+9]);
     const[x,y]=C.find(ok)||C[0];
     tc.fillStyle=P.ink;tc.fillRect(x-1,y-1,w+2,h+2);tc.fillStyle='#7a4a10';tc.fillRect(x,y,w,h);frost.push([x-1,y-1,w+2,h+2]);tiny(tc,WD,x+3,y+2,'#ffc457',k);taken.push([x-2,y-2,w+4,h+4]);yardSign=[x,y,w,h]}}
-  for(const b of blockVis)if(b.lot==='wash'){const[cx,cy]=toO(b.x+b.w/2,b.y+b.h/2),k=OPU>=24?2:1,w=tinyW('WASH')*k+6,h=7*k+4,x=Math.round(cx-w/2),y=Math.round(cy-h/2);
+  for(const b of blockVis)if(b.lot&&b.lot!=='club'){taken.push((()=>{const[p,q]=toO(b.x,b.y),[r,u]=toO(b.x+b.w,b.y+b.h);return[Math.min(p,r)-1,Math.min(q,u)-1,Math.abs(r-p)+2,Math.abs(u-q)+2]})())}
+  else if(b.lot==='wash'){const[cx,cy]=toO(b.x+b.w/2,b.y+b.h*.1),k=OPU>=24?2:1,w=tinyW('WASH')*k+6,h=7*k+4,x=Math.round(cx-w/2),y=Math.round(cy-h/2);
     tc.fillStyle=P.ink;tc.fillRect(x-1,y-1,w+2,h+2);tc.fillStyle='#0e8f86';tc.fillRect(x,y,w,h);tiny(tc,'WASH',x+3,y+2,'#f0ecff',k);
     tc.fillStyle='#9ff5ff';for(const[dx,dy]of[[-4,-5],[w+2,-3],[-3,h+2],[w+1,h+3]])tc.fillRect(x+dx,y+dy,2,2);taken.push([x-5,y-6,w+10,h+12])}
-  else if(b.lot==='club'){const[cx,cy]=toO(b.x+b.w/2,b.y+b.h/2),k=OPU>=24?2:1,w=tinyW('CLUB')*k+6,h=7*k+4,x=Math.round(cx-w/2),y=Math.round(cy-h/2);
-    tc.fillStyle=P.ink;tc.fillRect(x-1,y-1,w+2,h+2);tc.fillStyle='#ff4f9a';tc.fillRect(x,y,w,h);tc.fillStyle='#14101e';tc.fillRect(x+1,y+1,w-2,h-2);frost.push([x-1,y-1,w+2,h+2]);tiny(tc,'CLUB',x+3,y+2,'#ff7ab8',k);taken.push([x-2,y-2,w+4,h+4])}
-  else if(b.lot==='stadium'){const[cx,cy]=toO(b.x+b.w/2,b.y+b.h/2),k=OPU>=24?2:1,w=tinyW('STADIUM')*k+6,h=7*k+4,x=Math.round(cx-w/2),y=Math.round(cy-h/2);
+  else if(b.lot==='club'){const[cx,cy]=toO(b.x+b.w/2,b.y+b.h/2),w=tinyW('CLUB'),x=Math.round(cx-w/2),y=Math.round(cy-3);tiny(tc,'CLUB',x,y,'#ff7ab8',1,'#05040a');taken.push([x-2,y-2,w+4,9])}
+  else if(b.lot==='stadium'){const[cx,cy]=toO(b.x+b.w/2,b.y+b.h*.86),k=OPU>=24?2:1,w=tinyW('STADIUM')*k+6,h=7*k+4,x=Math.round(cx-w/2),y=Math.round(cy-h/2);
     tc.fillStyle=P.ink;tc.fillRect(x-1,y-1,w+2,h+2);tc.fillStyle='#16304a';tc.fillRect(x,y,w,h);tiny(tc,'STADIUM',x+3,y+2,'#9ff5ff',k);
-    tc.fillStyle='#f0ecff';const bw=b.w*OPU,bh=b.h*OPU,[lx,ly]=toO(b.x,b.y);for(const[fx,fy]of[[.12,.15],[.88,.15],[.12,.85],[.88,.85]]){const px=Math.round(lx+bw*fx),py=Math.round(ly+bh*fy);tc.fillRect(px-1,py-1,3,3)}taken.push([x-2,y-2,w+4,h+4])}
-  else if(b.lot){const[cx,cy]=toO(b.x+b.w/2,b.y+b.h/2),k=Math.max(1,Math.min(OPU>=24?3:2,Math.floor((b.w*OPU-8)/7))),B=7*k+4,x=Math.round(cx-B/2),y=Math.round(cy-B/2);
+    tc.fillStyle='#f0ecff';const bw=b.w*OPU,bh=b.h*OPU,[lx,ly]=toO(b.x,b.y);for(const[fx,fy]of[[.16,.16],[.84,.16],[.16,.84],[.84,.84]]){const px=Math.round(lx+bw*fx),py=Math.round(ly+bh*fy);tc.fillRect(px-1,py-1,3,3)}taken.push([x-2,y-2,w+4,h+4])}
+  else if(b.lot){const[cx,cy]=toO(b.x+b.w/2,b.y+b.h/2),k=OPU>=24?2:1,B=7*k+4,x=Math.round(cx-B/2),y=Math.round(cy-B/2);
     tc.fillStyle=P.ink;tc.fillRect(x-1,y-1,B+2,B+2);tc.fillStyle='#2a5cff';tc.fillRect(x,y,B,B);tc.fillStyle='#f0ecff';
     const PM=['1110','1001','1001','1110','1000','1000','1000'];PM.forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='1')tc.fillRect(x+2+(i+1)*k,y+2+j*k,k,k)}));taken.push([x-2,y-2,B+4,B+4])}
+  let poleN=0;const POLEW=['MOTEL','VACANCY','OK DINER','DINER','HOTEL','JAZZ','24H','FUEL','DONUTS','BOWLING','KARAOKE','CRAB','COFFEE','PIZZA'];
   for(const b of blockVis)if(b.sign){const[dx,dy]=toO(b.x+b.w/2,b.y+b.h),w=tinyW(b.sign.word),r=[Math.round(dx-w/2)-2,Math.round(dy)-2,w+4,9];if(w>b.w*OPU+4||r[0]<1||r[1]<1||r[0]+r[2]>Ow-1||r[1]+r[3]>Oh-1||clash(r))continue;taken.push(r);const X=Math.round(dx-w/2),Y=Math.round(dy),col=NEONS[b.sign.col],core=shade(col,.45),dim=shade(col,-.62);
     // a neon sign: two brackets up to the roof, a dark box with a thin frame, and bright tubes with a darker edge beneath
     tc.fillStyle='#3a3450';tc.fillRect(X,Y-4,1,2);tc.fillRect(X+w-1,Y-4,1,2);
     tc.fillStyle=P.ink;tc.fillRect(X-2,Y-2,w+4,9);frost.push([X-2,Y-2,w+4,9]);tc.fillStyle=shade(col,-.72);tc.fillRect(X-2,Y-2,w+4,1);tc.fillRect(X-2,Y+6,w+4,1);tc.fillRect(X-2,Y-2,1,9);tc.fillRect(X+w+1,Y-2,1,9);
     tiny(tc,b.sign.word,X,Y+1,shade(col,-.35));tiny(tc,b.sign.word,X,Y,core);
-    signList.push({x:X,y:Y,w,word:b.sign.word,col,dim,dead:b.sign.dead});if(b.fill){const[fx,fy]=toF(b.x+b.w/2,b.y+b.h);light(fx,fy+2,(b.sign.word.length*2+5)*Math.max(1,PPU/13),1,tintOf(NEONS[b.sign.col]))}}
+    // one sign a job stands on a pole out front, with a row of bulbs chasing round its frame
+    let chase=false;if(!poleN&&POLEW.includes(b.sign.word)&&!clash([X-4,Y+7,w+8,6])){poleN=1;chase=true;taken.push([X-4,Y+7,w+8,6]);const px_=X+(w>>1);
+      tc.fillStyle='#05040a';tc.fillRect(px_-1,Y+7,3,5);tc.fillStyle='#6e6890';tc.fillRect(px_,Y+7,1,4);tc.fillStyle='#3a3450';tc.fillRect(px_-2,Y+11,5,1)}
+    signList.push({x:X,y:Y,w,word:b.sign.word,col,dim,dead:b.sign.dead,chase});if(b.fill){const[fx,fy]=toF(b.x+b.w/2,b.y+b.h);light(fx,fy+2,(b.sign.word.length*2+5)*Math.max(1,PPU/13),1,tintOf(NEONS[b.sign.col]))}}
+  // big standing letters up on the hill, each on two thin legs, stepping down the slope
+  if(S.L.hill?.tank){const WD='HEIGHTS',k=OPU>=12?2:1,[ax,ay]=toO(S.L.hill.x+3.4,S.L.hill.y-2.6),tw=WD.length*5*k,x0=Math.round(ax-tw/2),y0=Math.round(ay);
+    if(!clash([x0-2,y0-2,tw+4,10*k]))for(let i=0;i<WD.length;i++){const lx=x0+i*5*k,ly=y0;tc.fillStyle='#05040a';tc.fillRect(lx+k,ly+7*k,1,2*k);tc.fillRect(lx+3*k,ly+7*k,1,2*k);
+      tiny(tc,WD[i],lx+1,ly+1,'#05040a',k);tiny(tc,WD[i],lx,ly,'#e8e4f0',k)}}
   roadSigns(tc);frostSigns(tc);
   treesDirty=0;
 }
@@ -4035,6 +4044,22 @@ function signPlate(tc,txt,x,y,ux,uy,bg,fg){const w=tinyW(txt)+6,h=11;
     tc.fillStyle='#05040a';tc.fillRect(r[0]-1,r[1]-1,w+2,h+2);frost.push([r[0]-1,r[1]-1,w+2,h+2]);tc.fillStyle=fg;tc.fillRect(r[0],r[1],w,h);tc.fillStyle=bg;tc.fillRect(r[0]+1,r[1]+1,w-2,h-2);
     tiny(tc,txt,r[0]+3,r[1]+3,fg,1);return}}
 // the no-left-turn sign: a small dark plate, a white arrow bending left, a red slash
+// destinations are buildings with a shape, not boxes: one clear silhouette each, painted pixel by pixel
+function lotShape(tc,b){const[x0,y0]=toO(b.x,b.y),[x1,y1]=toO(b.x+b.w,b.y+b.h),X=Math.round(Math.min(x0,x1)),Y=Math.round(Math.min(y0,y1)),W=Math.round(Math.abs(x1-x0)),H=Math.round(Math.abs(y1-y0)),hz=b.w>=b.h;
+  // on a turned phone screen the block is turned too: u runs along the block's long side in world terms
+  const P_=(i,j,c)=>{tc.fillStyle=c;tc.fillRect(X+i,Y+j,1,1)},uv=(i,j)=>{const a=(i+.5)/W,c=(j+.5)/H;return rot?[c,1-a]:[a,c]};
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const[u,v]=uv(i,j);let c=null;
+    if(b.lot==='stadium'){const r=((u-.5)/.5)**2+((v-.5)/.5)**2;if(r>1)continue;const ag=Math.atan2(v-.5,u-.5);
+      c=r>.93?'#05040a':r>.8?'#3e3860':r>.46?((ag*14/Math.PI|0)%2?'#22304e':'#2a3a5c'):r>.38?'#4a2c34':(Math.abs(u-.5)<.012||Math.abs(Math.sqrt(r)-.22)<.018)?'#c8d8c0':((u*12|0)%2?'#17442c':'#1b4e33')}
+    else if(b.lot==='wash'){if(v<.22||v>.78)continue;const e=Math.min(u,1-u);if(e<.06&&(v<.3||v>.7))continue;
+      c=(v<.27||v>.73)?'#05040a':(v<.33||v>.67)?'#0e8f86':'#14202c';for(const bu of[.3,.5,.7]){const d=Math.hypot(u-bu,(v-.5)*H/W);if(d<.11)c=d<.05?'#9ff5ff':((Math.atan2(v-.5,u-bu)*4|0)%2?'#1fb5a8':'#0e6f68')}}
+    else if(b.lot==='club'){if(u<.08||u>.92||v<.1||v>.9)continue;const e=Math.min(u-.08,.92-u,v-.1,.9-v);c=e<.03?'#05040a':e<.06?'#ff4f9a':'#120c1c';if(Math.abs(v-.5)<.09&&(u<.16||u>.84))c='#ff8ac0'}
+    else{if(u<.05||u>.95||v<.06||v>.94)continue;const e=Math.min(u-.05,.95-u,v-.06,.94-v);c=e<.03?'#05040a':e<.06?'#4a4660':'#24222f';
+      if((v<.32||v>.68)&&e>.08&&((u*9)%1)<.12)c='#6e6890'}
+    if(c)P_(i,j,c)}
+  // a garage gets a small P badge, centred
+  if(!['stadium','wash','club'].includes(b.lot)){const bx=X+(W>>1)-4,by=Y+(H>>1)-5;tc.fillStyle='#05040a';tc.fillRect(bx-1,by-1,10,11);tc.fillStyle='#2a5cff';tc.fillRect(bx,by,8,9);tc.fillStyle='#f0ecff';
+    ['1110','1001','1110','1000','1000'].forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='1')tc.fillRect(bx+2+i,by+2+j,1,1)}))}}
 function noLeftSign(tc,x,y){const N=9,[cx,cy]=toO(x,y),X=Math.round(cx-N/2),Y=Math.round(cy-N/2),r=[X-1,Y-1,N+2,N+2];if(clash(r))return;taken.push(r);
   tc.fillStyle='#05040a';tc.fillRect(X-1,Y-1,N+2,N+2);tc.fillStyle='#2a2440';tc.fillRect(X,Y,N,N);tc.fillStyle='#14101e';tc.fillRect(X+1,Y+1,N-2,N-2);
   const px=(i,j,c)=>{tc.fillStyle=c;tc.fillRect(X+i,Y+j,1,1)};
@@ -4693,7 +4718,10 @@ function draw(){
   if(!replay&&!expoCard)signList.forEach((sg,k)=>{const p2=23+k*4.7,c2=Math.floor((now+k*3.3)/p2),u2=(now+k*3.3)-c2*p2;if(sg.dim&&u2<.5&&h3(c2,k+11)<.4&&[1,0,1,0,0,1,0,1][Math.floor(u2*16)]===0){d.fillStyle=P.ink;d.fillRect(sg.x-1,sg.y-1,sg.w+1,7);tiny(d,sg.word,sg.x,sg.y,sg.dim)}});
   if(!replay&&!expoCard)signList.forEach((sg,k)=>{sg.off=-1;const per=17+k*6.3,c=Math.floor((now+k*5.1)/per),u=(now+k*5.1)-c*per;
     if(u<1.1&&h3(c,k+3)<.6){const pat=[1,0,1,1,0,1,0,0,1,0,1].map(Boolean)[Math.floor(u*10)];if(!pat)return;
-      const j=Math.floor(h3(c+7,k)*sg.word.length);if(sg.word[j]===' ')return;sg.off=j;d.fillStyle=P.ink;d.fillRect(sg.x+j*4-1,sg.y-1,5,7);tiny(d,sg.word[j],sg.x+j*4,sg.y,sg.dim)}});
+      const oi=sg.word.indexOf('O'),j=oi>=0?oi:Math.floor(h3(c+7,k)*sg.word.length);if(sg.word[j]===' '||j===sg.dead)return;sg.off=j;d.fillStyle=P.ink;d.fillRect(sg.x+j*4-1,sg.y-1,5,7);tiny(d,sg.word[j],sg.x+j*4,sg.y,sg.dim)}});
+  for(const sg of signList)if(sg.chase){const x=sg.x-3,y=sg.y-3,W2=sg.w+6,H2=11,ph=Math.floor(now*7),P2=[];
+    for(let i=0;i<W2;i+=2)P2.push([x+i,y]);for(let j=2;j<H2;j+=2)P2.push([x+W2-1,y+j]);for(let i=W2-3;i>=0;i-=2)P2.push([x+i,y+H2-1]);for(let j=H2-3;j>=2;j-=2)P2.push([x,y+j]);
+    P2.forEach(([a,b],i)=>{d.fillStyle=(i+ph)%3===0?'#fff0c0':'#5a4020';d.fillRect(a,b,1,1)})}
   for(const sg of signList)if(sg.dead!=null){d.fillStyle=P.ink;d.fillRect(sg.x+sg.dead*4-1,sg.y-1,5,7);tiny(d,sg.word[sg.dead],sg.x+sg.dead*4,sg.y,sg.dim)}
   guides(d,now);
   for(const en of ends){if(!en.box)continue;
@@ -4919,7 +4947,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='233';
+const BUILD='234';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
