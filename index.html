@@ -394,6 +394,16 @@ const LEVELS=[
   towns:[[15,7,'Hospital']],gates:[['W',4.5,2],['E',9.5,2],['W',9.5,4],['E',4.5,4],['N',8,6],['S',9,7]],frame:[3,0,21,14],
   routes:[[1,2],[2,1],[3,4],[4,3],[5,0],[0,5],[6,0],[0,6]],emg:{every:6,from:[5,6],first:4},fly:1,tun:true,budget:260,goal:90,R:3.5,
   target:{a:225,c:1.3}},
+ {name:'Pileup',mood:'sodium',deco:[['lot',4.2,11.3,2.6,1.3]],twist:'A wreck will shut your busiest road. Leave a way around.',
+  towns:[],gates:[['W',5,1],['E',9,1],['N',8,2],['S',16,2],['W',10,3],['E',4,3]],frame:[2,0,22,14],
+  wreck:{at:18,len:60},
+  routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:280,goal:140,R:3.2,
+  target:{a:250,c:1.4}},
+ {name:'Hot Tar',mood:'sodium',deco:[['roof',3.2,1.2,2.4,1.2,'ASPHALT','amber']],twist:'Hot tar, and it sets fast. Lay it all before it does.',
+  towns:[],gates:[['W',7,1],['E',7,1],['N',12,2],['S',12,2],['W',11.5,3],['E',2.5,3]],frame:[2,0,22,14],
+  tar:{x:12,y:7,r:2,secs:75},
+  routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:240,goal:110,R:3.2,
+  target:{a:240,c:1.4}},
  {name:'Game Night',fin:1,mood:'neon',deco:[['roof',16.8,1.9,2.8,1.3,'HOSPITAL','pink'],['lot',4.6,10.9,2.6,1.3]],twist:'Crowds come and go at once.',
   towns:[],gates:[['W',5,1],['E',9,1],['N',8.5,2],['S',15.5,2],['N',15.5,3],['S',8.5,3],{door:'in',x:12,y:5.4,face:'N',stad:1},{door:'out',x:12,y:8.6,face:'S',stad:1}],frame:[1,0,23,14],uniq:1,lots:[[10,5.4,14,8.6,'stadium']],
   routes:[[0,6],[1,6],[2,6],[3,6],[7,0],[7,1],[7,2],[7,3],[4,5],[5,4]],emg:{every:9,from:[4,5],first:5},surge:{gates:[7],every:60,n:24,first:34},rush:{home:[0,1,2,3],work:[7],period:60,first:2},fly:1,tun:true,budget:300,goal:110,R:2.6,
@@ -469,7 +479,7 @@ const LEVELS=[
 ];
 
 // gold: our own best plan, cost and speed together in one run. Shown once a stop has all three stars
-const GOLD={'Drawbridge':[132,25],'First Road':[42,37],'Crossroads':[79,38],'Ring Road':[49,27],'Four Corners':[82,28],'Main Drag':[123,31],'Swap Sides':[200,41],'Under the Tracks':[178,38],'Night Shift':[125,37],'Through Traffic':[62,33],'Railroad Crossing':[142,27],'The Piers':[311,24],'The Crossing':[149,23],'Freight':[140,39],'Siren':[213,40],'Game Night':[205,23],'Grid':[166,30],'No Left Turn':[101,21],'Parking Garage':[92,16],'Car Wash':[257,24],'Rush Downtown':[169,27],'Flood Zone':[179,32],'Black Ice':[235,39],'Demolition':[164,36],'Snow Day':[143,39],'Terminus':[343,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'School Run':[95,22],'Wider Road':[115,30],'Shortcut':[253,34]};
+const GOLD={'Hot Tar':[236,30],'Pileup':[238,30],'Drawbridge':[132,25],'First Road':[42,37],'Crossroads':[79,38],'Ring Road':[49,27],'Four Corners':[82,28],'Main Drag':[123,31],'Swap Sides':[200,41],'Under the Tracks':[178,38],'Night Shift':[125,37],'Through Traffic':[62,33],'Railroad Crossing':[142,27],'The Piers':[311,24],'The Crossing':[149,23],'Freight':[140,39],'Siren':[213,40],'Game Night':[205,23],'Grid':[166,30],'No Left Turn':[101,21],'Parking Garage':[92,16],'Car Wash':[257,24],'Rush Downtown':[169,27],'Flood Zone':[179,32],'Black Ice':[235,39],'Demolition':[164,36],'Snow Day':[143,39],'Terminus':[343,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'School Run':[95,22],'Wider Road':[115,30],'Shortcut':[253,34]};
 // hand-drawn roads wobble: speed by a mile an hour, cost by a thousand. Matching our best allows both
 LEVELS.forEach(L=>{const g=GOLD[L.name];if(g)L.gold={a:g[0],s:g[1]-1}});
 // every level is played upright on a phone, so a frame that is too thin or too square for the screen grows until
@@ -940,7 +950,7 @@ function snowStep(dt){const SN=S.L?.snow;if(!SN){snowing=0;return}const u=t-SN.f
     e.snow=snowing?Math.min(1,w+dt*SN.rate*(e.f===1||wetAny(e)?1.6:1)):Math.max(0,w-dt*SN.rate*.06);
     const b=e.snC?e.snow>.6:e.snow>=1;if(!!e.snC!==b){e.snC=b;dirty=1}}}
 let mktK=0;const mktOn=e=>!S.L.market?.alt||oiOf(e)===mktK;
-const shut=e=>(e.tidal&&tideShut)||e.bur||e.snC||(e.old&&!e.lim&&mktShut&&mktOn(e));
+const shut=e=>(e.tidal&&tideShut)||e.bur||e.snC||e.wrk||(e.old&&!e.lim&&mktShut&&mktOn(e));
 // roadwork: a night crew closes the worn street on a schedule, and nobody drives it till they clear out
 let mktShut=false,mktWarned=false;
 // a jam near the end is forgiven only while cars are still getting home
@@ -1325,7 +1335,7 @@ function rushStep(){const L=S.L;if(state!=='run')return;
     else if(ph<-.6&&rushS!==-1){rushS=-1;0}}
   else if(L.endless&&t>150){const w=Math.sin(2*Math.PI*(t-150)/170);if(w>.55&&rushS!==1){rushS=1}else if(w<0)rushS=0}}
 const swell=()=>S.L.endless&&t>150?1+.45*Math.max(0,Math.sin(2*Math.PI*(t-150)/170)):1;
-function clearTraffic(){leavers=[];for(const e of edges){e.sx=null;e.crk=0;e.down=0}lastDel=0;runTape=[];desire={};desireWarned=0;desireC=null;tapeT=0;tapeI=.25;replay=null;slowFail=null;rushS=0;stormY=null;stormWarned=false;sweepers=[];banks=[];lifeReset();snowing=0;snowG=SNOWG0;snowWarned=false;spinWarned=false;spinN=0;qsReset();spinR=seedR('spin|'+(S?.L?.name||''));for(const e of edges){e.burT=0;e.bur=0;e.sw=null;e.snow=0;e.snC=false}tideL=0;tideShut=false;tideWarned=false;mktShut=false;mktWarned=false;emgT=(S?.L?.emg?.first)??14;surgeT=(S?.L?.surge?.first)??14;convT=(S?.L?.convoy?.first)??20;for(const en of ends){en.burst=0;en.bt=0;en.bTruck=0;/* the same cars every attempt, so a retry tests the roads, not the luck */en.rr=S?.L?.endless?null:seedR('cars'+(S?.L?.seed||'')+'|'+(S?.L?.name||'')+'|'+en.i);if(en.rr)en.tm=.3+en.rr()*2}if(FERRY)Object.assign(FERRY,{side:0,x:FERRY.s0+FD/2,v:0,st:'load',tl:0,bt:0,ride:[],go:0});boats=[];boatT=4;boatR=seedR('boats|'+(S?.L?.name||''));trains=[];trainT=3;for(const e of edges)if(e.db)for(const b of e.db){b.st=0;b.k=0;b.hold=0}
+function clearTraffic(){leavers=[];if(wreck?.e)wreck.e.wrk=0;wreck=null;for(const e of edges){e.sx=null;e.crk=0;e.down=0}lastDel=0;runTape=[];desire={};desireWarned=0;desireC=null;tapeT=0;tapeI=.25;replay=null;slowFail=null;rushS=0;stormY=null;stormWarned=false;sweepers=[];banks=[];lifeReset();snowing=0;snowG=SNOWG0;snowWarned=false;spinWarned=false;spinN=0;qsReset();spinR=seedR('spin|'+(S?.L?.name||''));for(const e of edges){e.burT=0;e.bur=0;e.sw=null;e.snow=0;e.snC=false}tideL=0;tideShut=false;tideWarned=false;mktShut=false;mktWarned=false;emgT=(S?.L?.emg?.first)??14;surgeT=(S?.L?.surge?.first)??14;convT=(S?.L?.convoy?.first)??20;for(const en of ends){en.burst=0;en.bt=0;en.bTruck=0;/* the same cars every attempt, so a retry tests the roads, not the luck */en.rr=S?.L?.endless?null:seedR('cars'+(S?.L?.seed||'')+'|'+(S?.L?.name||'')+'|'+en.i);if(en.rr)en.tm=.3+en.rr()*2}if(FERRY)Object.assign(FERRY,{side:0,x:FERRY.s0+FD/2,v:0,st:'load',tl:0,bt:0,ride:[],go:0});boats=[];boatT=4;boatR=seedR('boats|'+(S?.L?.name||''));trains=[];trainT=3;for(const e of edges)if(e.db)for(const b of e.db){b.st=0;b.k=0;b.hold=0}
 for(const e of edges){e.A.length=0;e.B.length=0}ends.forEach(en=>{en.q=[];en.pat=1});nodes.forEach(n=>n.busy=0)}
 function saveTile(){if(T?.endless)return;const r=tileRec(T.id);r.net=ser();store.cur=T.id;persist()}
 
@@ -1678,6 +1688,7 @@ function commitRoad0(raw,mode){
   if(!mode&&(S.L.boats||S.L.rail)){const onRiv=(x,y)=>!!S.L.boats&&inRiver(x,y),onRl=(x,y)=>!!S.L.rail&&inRail(x,y,.25),bad=(x,y)=>onRiv(x,y)||onRl(x,y);
     const pts=[A,B].concat(crossings(flat,analyze(flat,0),e=>!e.f&&!e.stub).map(c=>[c.x,c.y])),hit=pts.find(q=>bad(...q));
     if(hit){toast(onRiv(...hit)?'No junctions on the bridge':'No junctions on the tracks');return}}
+  if(!mode)for(let i=0;i<flat.length;i+=2)if(inTar(flat[i],flat[i+1],RW/2)){toast(tarSet!=null?'The tar set hard. Go around or under':'Lay more road to shrink the pile');return}
   if(!mode)for(let i=0;i<flat.length;i+=2)if(inPark(flat[i],flat[i+1])){toast(S.tun?'No roads in parks. Tunnel under':'No roads in parks');return}
   /* a road you can't afford isn't built at all: half a road reaches nothing and would waste the last of the money */
   const left=budgetLeft(),cut=false;
@@ -1750,6 +1761,7 @@ function buildOverpass(flat,sA,sB,A,B){
 }
 function eraseAt(x,y){
   let hit=false;const before=spent;
+  {const h=nearestOnEdges(x,y,.5,false);if(h?.e.wrk){toast('Not until the tow truck clears it');return false}}
   for(const n of[...nodes])if(n.round&&Math.hypot(n.x-x,n.y-y)<Math.min(n.round,.9)){n.round=0;spent-=8;prune(n);dirty=1;hit=true}
   const h=nearestOnEdges(x,y,.5,false);
   if(h?.e.old&&S.L.old?.[oiOf(h.e)]?.rmv){const R=S.L.rmCost||0;if(R>budgetLeft()){toast(`Need ${money(R)} to tear it out`);outFlash();return false}
@@ -2116,6 +2128,8 @@ const STAR3={
   'Freight':{lab:'No cracks',val:()=>''+(QS.cracks||0),ok:()=>!(QS.cracks>0),miss:()=>'A deck cracked under the trucks'},
   'Shortcut':W3('Waits under 15 s','any',15,'A car sat # s'),
   'Siren':W3('Ambulance waits under 5 s','emg',5,'An ambulance waited # s'),
+  'Hot Tar':{lab:'Lay it all before it sets',build:1,val:()=>Math.round((tarSet!=null?tarPct:tarUsed())*100)+'%',ok:()=>(tarSet!=null?tarPct:tarUsed())>=.97},
+  'Pileup':W3('Waits under 30 s','any',30,'A car sat # s'),
   'Game Night':{lab:'Crowd clears in 20 s',val:()=>sec(evNow()),ok:()=>evNow()<20,miss:()=>'The crowd took over 20 s to clear'},
   'Grid':W3('Light waits under 5 s','sig',5,'A car sat # s at a light'),
   'No Left Turn':W3('Waits under 7 s','any',7,'A car sat # s'),
@@ -2131,7 +2145,7 @@ const STAR3={
   'Cloverleaf':B3('No flat crossings',()=>!nodes.some(n=>n.cx),()=>String(nodes.filter(n=>n.cx).length)),
   'The Stack':W3('No car ever stops','any',1.5,'A car stopped for # s'),
 };
-const STAR3SH={'Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Avenue stops','Wider Road':'Extra cars','Swap Sides':'No overpasses','Under the Tracks':'Max wait 14 s','Night Shift':'Max wait 8.5 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Gate max 6 s','The Piers':'Piers used','Zipper':'Max wait 45 s','The Crossing':'Ferry load','Freight':'No cracks','Shortcut':'Max wait 15 s','Siren':'Siren max 5 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Car Wash':'Max wait 30 s','School Run':'School max 8 s','Rush Downtown':'Bus max 10 s','Flood Zone':'Flood holds','Black Ice':'Spinouts','Demolition':'Buried max 10s','Snow Day':'Snowed max 10s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings','The Stack':'Car stops'};
+const STAR3SH={'Hot Tar':'All tar laid','Pileup':'Max wait 30 s','Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Avenue stops','Wider Road':'Extra cars','Swap Sides':'No overpasses','Under the Tracks':'Max wait 14 s','Night Shift':'Max wait 8.5 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Gate max 6 s','The Piers':'Piers used','Zipper':'Max wait 45 s','The Crossing':'Ferry load','Freight':'No cracks','Shortcut':'Max wait 15 s','Siren':'Siren max 5 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Car Wash':'Max wait 30 s','School Run':'School max 8 s','Rush Downtown':'Bus max 10 s','Flood Zone':'Flood holds','Black Ice':'Spinouts','Demolition':'Buried max 10s','Snow Day':'Snowed max 10s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings','The Stack':'Car stops'};
 const star3=()=>S?.L&&!S.L.endless?STAR3[S.L.name]||null:null;
 const evNow=()=>Math.max(QS.ev,QS.evT!=null?t-QS.evT:0);
 function qsCar(c,e,dt,from){if(c.sp<.1&&!c.atStop&&!c.poW&&!c.yw&&!c.van&&!c.crash)c.qw=(c.qw||0)+dt;else{c.qw=0;c.hb=0}
@@ -2458,7 +2472,7 @@ function drawFerry(now){const F=FERRY;if(!F)return;const G=g,e=F.e;G.setTransfor
 
 /* ---- trucks, sirens and stadium crowds ---- */
 const EMGW=12;// how long an ambulance will sit in traffic before the stop is lost
-let emgT=0,surgeT=0,carSeq=0,convT=0,METER=0,GONE=0;
+let tarT=null,tarSet=null,tarPct=0,wreck=null,emgT=0,surgeT=0,carSeq=0,convT=0,METER=0,GONE=0;
 function mkCar(en,o={}){const rr=en.rr||Math.random;
   let dest=o.dest??en.out[rr()*en.out.length|0];{const G=grp(dest);if(G.length>1){const c=j=>(dists[j]?.[en.n.i]??Infinity)+rr()*1.2;dest=G.reduce((b,j)=>c(j)<c(b)?j:b,dest)}}
   tp=S.L.freight?.includes(en.i)?(S.L.convoy?.1:.65):S.trucks,truck=!o.emg&&(!!o.truck||rr()<tp),tall=truck&&rr()<(S.L.tall??(S.L.endless?.3:0))&&!(hasTun&&!(distsH[dest]?.[en.n.i]<Infinity)&&dists[dest]?.[en.n.i]<Infinity),bus=!truck&&!o.emg&&!o.dest&&!(WASH&&dest===WASH.i)&&!ends[dest]?.gt?.door&&rr()<(S.bus||0),moto=!truck&&!bus&&!o.emg&&rr()<(S.L.moto??(T?.id>0?.1:0));
@@ -2488,7 +2502,7 @@ function stressStep(dt){if(!S.L?.stress)return;groanT-=dt;
         if(!r.crack){r.crack=1;e.crk=1;QS.cracks=(QS.cracks||0)+1;sfx.crack?.();fx.push({burst:1,x,y,col:'#d8d2c0',t:0})}
         else{r.down=1;e.down=1;sfx.crack?.();for(let k=0;k<3;k++)fx.push({burst:1,x,y,col:'#8a8478',t:-k*.15});failSpot={x,y};
           fail(null,r.deck?'The overpass gave out under the load.':'The bridge gave out under the load.',true);return}}}}}
-function eventsStep(dt){const L=S.L;stressStep(dt);leaveStep(dt);if(QS.evT!=null&&QS.evG.every(i=>!(ends[i].burst>0)&&!ends[i].q.length)){QS.ev=Math.max(QS.ev,t-QS.evT);QS.evT=null}
+function eventsStep(dt){const L=S.L;stressStep(dt);leaveStep(dt);wreckStep();if(QS.evT!=null&&QS.evG.every(i=>!(ends[i].burst>0)&&!ends[i].q.length)){QS.ev=Math.max(QS.ev,t-QS.evT);QS.evT=null}
   const E_=L.emg||(L.endless&&pairList.length>=3?{every:38}:null);
   if(E_){emgT-=dt;if(emgT<=0){emgT=E_.every*(.8+Math.random()*.4);const from=(E_.from||ends.map((e,i)=>i)).filter(i=>ends[i]?.out.length&&!(L.endless&&holding(ends[i])));
     if(from.length){const en=ends[from[Math.random()*from.length|0]];en.q.unshift(mkCar(en,{emg:1}));sfx.siren?.()}}}
@@ -2661,6 +2675,44 @@ function bendsOf(an){const out=[],cv=an.cv,C=an.cum;if(!cv)return out;
   return out}
 function sfAt(e,from,pos){const d=from===e.a?pos:e.len-pos;const C=e.cum;let lo=0,hi=C.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(C[m]<=d)lo=m;else hi=m}return e.sf[Math.min(lo,e.sf.length-1)]}
 // the run is taped as it goes: a snapshot of every car a few times a game minute, for the replay when you win
+/* hot tar: the job's road budget sits in a steaming pile in the middle of town. Every road laid takes from it and the
+   pile shrinks; when the clock runs out whatever is left sets hard where it lies, and nothing on the ground gets past it. */
+const TAR=()=>S.L?.tar;
+const tarUsed=()=>Math.max(0,Math.min(1,spent/S.budget));
+const tarR=()=>{const T_=TAR();if(!T_)return 0;return tarSet!=null?tarSet:T_.r*Math.sqrt(1-tarUsed())};
+const inTar=(x,y,m=0)=>{const T_=TAR();if(!T_)return false;const r=tarR();return r>.05&&Math.hypot(x-T_.x,y-T_.y)<r+m};
+function tarStep(dt){const T_=TAR();if(!T_||tarSet!=null)return;if(tarT==null){if(spent>0)tarT=0;else return}
+  if(state==='build'||state==='run'){tarT+=dt;tarPct=tarUsed()}
+  if(tarT>=T_.secs){tarSet=tarR();tarPct=tarUsed();sfx.crack?.();dirty=1;if(tarSet>.05)toast('The tar set hard','#ffb000')}}
+function drawTar(now){const T_=TAR();if(!T_)return;const r=tarR();if(r<.05)return;const G=g;G.setTransform(...FM);
+  const[cx,cy]=toF(T_.x,T_.y),R_=r*PPU,hot=tarSet==null;
+  // a low mound: dark rim, a glossy top while it's hot, matte and cracked once it sets
+  G.fillStyle='#07060a';G.beginPath();G.arc(cx,cy,R_,0,7);G.fill();
+  G.fillStyle=hot?'#16131c':'#1e1c22';G.beginPath();G.arc(cx,cy-R_*.08,R_*.86,0,7);G.fill();
+  if(hot){G.fillStyle='rgba(160,150,190,.22)';G.beginPath();G.ellipse(cx-R_*.3,cy-R_*.38,R_*.32,R_*.12,-.5,0,7);G.fill();
+    // steam, and a thin ring around the foot that runs down with the clock
+    const k=1-(tarT||0)/T_.secs;G.strokeStyle='rgba(255,176,0,.55)';G.lineWidth=Math.max(1,PPU*.06);G.beginPath();G.arc(cx,cy,R_+PPU*.22,-Math.PI/2,-Math.PI/2+Math.PI*2*k);G.stroke();
+    if(tarT!=null)for(let i=0;i<6;i++){const ph=(now*.45+i/6)%1,x=cx+Math.sin(i*2.1+now*.7)*R_*.5,y=cy-R_*.2-ph*R_*1.4;G.fillStyle=`rgba(220,215,230,${(.22*(1-ph)).toFixed(3)})`;G.fillRect(Math.round(x),Math.round(y),Math.max(2,PPU*.12),Math.max(2,PPU*.12))}}
+  else{G.strokeStyle='#2c2932';G.lineWidth=1;for(let i=0;i<5;i++){const a=i*1.3+.4;G.beginPath();G.moveTo(cx+Math.cos(a)*R_*.15,cy+Math.sin(a)*R_*.15);G.lineTo(cx+Math.cos(a+.3)*R_*.55,cy+Math.sin(a+.3)*R_*.55);G.lineTo(cx+Math.cos(a)*R_*.8,cy+Math.sin(a)*R_*.8);G.stroke()}}}
+/* a wreck: at its hour, the road carrying the most traffic is shut where the cars are thickest, until the tow truck
+   has hauled it away. Cars reroute if there is a way round; if not, they wait. */
+function wreckStep(){const W_=S.L.wreck;if(!W_||state!=='run')return;
+  if(!wreck&&t>=W_.at){let best=null,bn=-1;
+    for(const e of edges){if(e.stub||e.f===2||e.pre||e.len<2.4)continue;let n=0;for(const[ln]of lanesOf(e))n+=ln.length;if(n>bn){bn=n;best=e}}
+    if(!best)return;const clear=d=>{const[x,y]=at(best,best.a,d);for(const f of edges){if(f===best||f.stub)continue;if(segD(x,y,f.pts)<RW*1.6)return false}return true};
+    let d=best.len/2;for(let k=0;k<40;k++){const c=best.len/2+(k%2?1:-1)*Math.ceil(k/2)*.4;if(c<1.1||c>best.len-1.1)continue;if(clear(c)){d=c;break}}
+    const[x,y,ux,uy]=at(best,best.a,d);
+    wreck={e:best,x,y,ux,uy,t0:t};best.wrk=1;dirty=1;sfx.crack?.();fx.push({burst:1,x,y,col:'#ff7a3c',t:0})}
+  if(wreck&&!wreck.done){
+    // a junction drawn onto the wrecked road splits it: the wreck stays on whichever piece it sits on
+    if(!edges.has(wreck.e)){const h=nearestOnEdges(wreck.x,wreck.y,.4,false);if(h){wreck.e=h.e;h.e.wrk=1;dirty=1}}
+    if(t>=wreck.t0+W_.len){wreck.e.wrk=0;wreck.done=1;dirty=1}}}
+function drawWreck(now){if(!wreck||wreck.done)return;const G=g;G.setTransform(...FM);const[fx,fy]=toF(wreck.x,wreck.y),X=Math.round(fx),Y=Math.round(fy);
+  // the truck on its side across the lanes, flares either side, an amber light turning
+  const sp=vehSpr('truck','#cfc8b8',false,dir16(-wreck.uy,wreck.ux));G.drawImage(sp,X-sp.R,Y-sp.R);
+  const fl=(now*7|0)%2,s_=Math.max(1,Math.round(PPU/14));
+  for(const k of[-1,1]){const[ax,ay]=toF(wreck.x+wreck.ux*k*.75,wreck.y+wreck.uy*k*.75);G.fillStyle=fl?'#ff5030':'#ffb040';G.fillRect(Math.round(ax),Math.round(ay),s_*2,s_*2)}
+  if((now*2.4|0)%2){G.fillStyle='rgba(255,170,60,.18)';G.beginPath();G.arc(X,Y,PPU*.9,0,7);G.fill()}}
 // a car that reaches its exit keeps driving off the edge of the map instead of vanishing at the line
 let leavers=[];
 function leaveStep(dt){for(const l of leavers){l.x+=l.ux*l.v*dt;l.y+=l.uy*l.v*dt;l.d+=l.v*dt}leavers=leavers.filter(l=>l.d<7)}
@@ -2784,7 +2836,7 @@ function enter(id){failSpot=null;clearTimeout(nudgeT);
   const rec=T.endless?{net:null}:tileRec(id);if(!T.endless)store.cur=id;nextPair=45;pending=null;ease=0;
   deser(rec.net);oldBuild();buildEnds();mwayBuild();clearTraffic();
   trips=[];lost=0;lostToast=0;follow=null;following=false;tapF=false;$('follow').setAttribute('aria-pressed',false);msg=null;
-  keepGoing=false;t=0;delivered=0;state='build';paused=true;hist=[];fx=[];dirty=1;treesDirty=1;dawn=0;dawnOn=false;bonus=0;bonusN=0;
+  tarT=null;tarSet=null;tarPct=0;keepGoing=false;t=0;delivered=0;state='build';paused=true;hist=[];fx=[];dirty=1;treesDirty=1;dawn=0;dawnOn=false;bonus=0;bonusN=0;
   document.querySelector('[data-tool=fly]').hidden=true;trayClose();if(!S.fly&&tool==='fly')setTool('road');bz=Math.min(bz,Math.max(1,S.fly||1));bridgeLabel();
   document.querySelector('[data-tool=tun]').hidden=true;if(!S.tun&&tool==='tun')setTool('road');// every job starts with the plain road tool
   setTool('road');
@@ -2846,6 +2898,7 @@ function jamSpot(){const sc=new Map();
 // a short, plain reason for a jam: the job's own trouble first, then what kind of spot backed up
 function jamWhy(sp){const n=sp?.n;
   if(S.L.cutThru&&cutLive())return 'Shortcut traffic swamped the roads.';
+  if(wreck&&!wreck.done)return 'The wreck backed everyone up. Build a way around it.';
   if(n&&n.adj.some(e=>e.bur))return 'Dust buried the road.';
   if(n&&n.adj.some(e=>e.snC))return 'Snow closed the road.';
   if(S.L.tide&&tideShut)return 'The flood cut the road.';
@@ -4317,11 +4370,12 @@ function draw(){
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
-  drawLife(now);drawSnowOn(ground);if(expoCard){}else if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);drawLeavers();g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
+  drawLife(now);drawSnowOn(ground);drawTar(now);if(expoCard){}else if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);drawLeavers();if(!wreck?.e?.f)drawWreck(now);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
   if(S.L?.rail)drawTrains();
   g.setTransform(...FM);drawTunnelLines(now);
   g.restore();
   for(let z=1;z<=3;z++)if(flyL&&flyL[z]){g.setTransform(...FM);g.drawImage(flyL[z],0,0);drawSnowOn([...edges].filter(e=>e.f===1&&(e.z||1)===z));if(expoCard){}else if(replay)drawReplay(now,z);else{const L_=fly.filter(e=>(e.z||1)===z);drawQueues(L_);drawCars(L_)}}
+  if(wreck?.e?.f===1&&!replay&&!expoCard)drawWreck(now);
   if(drag&&drag.tool!=='erase'&&drag.w.length>1){const pv=previewBand();if(pv){g.setTransform(...FM);g.drawImage(pv,0,0)}}
   // paused mid-run the city cools and dims; the win replay looks like traffic-camera footage
   // sunset: the sky's glow lies across the map in hard bands, amber at the top edge through magenta to violet
@@ -4527,8 +4581,10 @@ function hud(){for(const el of document.querySelectorAll('.m .k:not(#effk)'))pxT
 }
 // what's coming next and how soon: tides, storms, the rush, the crowd, the next new colour
 function forecast(){const L=S.L,ev=[],add=(w,s,c,now)=>ev.push({w,s,c,now});
+  if(L.tar&&tarT!=null&&tarSet==null)add('Tar sets',L.tar.secs-tarT,'#ffb000');
   if(state==='run'){
     if(L.tide){const u=t-L.tide.first,RS=3.5,per=L.tide.every;if(u<0)add('Flood',-u,'#45e8ff');else{const k=u%per;if(k<RS*2+L.tide.high)add('Flooded',RS*2+L.tide.high-k,'#45e8ff',1);else add('Flood',per-k,'#45e8ff')}}
+    if(L.wreck){const u=t-L.wreck.at;if(u<0)add('Wreck',-u,'#ff7a3c');else if(wreck&&!wreck.done)add('Wreck',L.wreck.len-u,'#ff7a3c',1)}
     if(L.market){const M=L.market,u=t-M.first;if(u<0)add('Roadwork',-u,'#ffc457');else{const k=u%M.every;if(k<M.len)add('Roadwork',M.len-k,'#ffc457',1);else add('Roadwork',M.every-k,'#ffc457')}}
     if(L.snow){const SN=L.snow,u=t-SN.first;if(u<0)add('Snow',-u,'#cfe6ff');else{const k=u%SN.every;if(k<SN.len)add('Snow',SN.len-k,'#cfe6ff',1);else add('Snow',SN.every-k,'#cfe6ff')}}
     if(L.storm){const ST=L.storm,u=t-ST.first,run=(TH+6)/ST.speed;if(u<0)add('Dust',-u,'#ffc457');else{const k=u%ST.every;if(k<run)add('Dust',run-k,'#ffc457',1);else add('Dust',ST.every-k,'#ffc457')}}
@@ -4594,7 +4650,7 @@ function togglePlay(){if(!T||state==='win'||state==='fail')return;if(state==='bu
 $('play').onclick=togglePlay;
 $('mthird').onclick=()=>{if(T&&state==='build'&&S?.L&&!showOpen())toast('All routes joined')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='226';
+const BUILD='227';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -5079,6 +5135,7 @@ function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   // while your finger is drawing during a run, time eases down to a quarter, then eases back when you let go
   slo+=((drag&&state==='run'&&!paused?.25:1)-slo)*Math.min(1,dt*8);
+  if(T)tarStep(dt);
   if(slowFail&&state==='run'&&now/1000-slowFail.t0>1.3){const s_=slowFail;slowFail=null;fail(s_.en,s_.why0,1)}
   if(T&&state==='run'&&!paused){if(slowFail)update(dt*.22);else if(slo<.98)update(dt*slo);else for(let i=0;i<speed;i++){update(dt);if(state!=='run')break}hud()}
   for(const f of fx)f.t+=dt*(f.ring||f.burst?1.5:.8);
