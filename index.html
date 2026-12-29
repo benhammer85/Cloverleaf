@@ -1174,29 +1174,29 @@ function lifeInit(){LIFE=[];if(!MAT||!S?.L||!T||S.L.space)return;const d=LOOK.d|
   if(park>3)kinds.push(['squirrel',2]);
   if(gr==='snow')kinds.push(['sled',2.5],['snowman',.8]);if(gr==='sand')kinds.push(['weed',3]);if(night)kinds.push(['raccoon',.6]);
   const tot=kinds.reduce((a,k)=>a+k[1],0),pick=()=>{let r=Math.random()*tot;for(const k of kinds)if((r-=k[1])<0)return k[0];return kinds[0][0]};
-  const n=kinds.length?Math.max(3,Math.min(9,Math.round(W*H/40))):0,CL=['#9aa8ff','#ff8ad0','#ffaa60','#70e0b8','#ffe080','#ff7a90','#70c0ff'],SK=['#f0c8a8','#b07a58','#ffd8b8','#c89070'];
+  const n=kinds.length?Math.max(1,Math.min(3,Math.round(W*H/90))):0,CL=['#9aa8ff','#ff8ad0','#ffaa60','#70e0b8','#ffe080','#ff7a90','#70c0ff'],SK=['#f0c8a8','#b07a58','#ffd8b8','#c89070'];
   for(let q=0;q<n;q++){let k=pick();const air=k==='gull'||k==='weed';let x,y,ok=false;
     for(let t_=0;t_<60&&!ok;t_++){x=T.x0+Math.random()*W;y=T.y0+Math.random()*H;ok=air||LIFE_OK(matAt(x,y))}if(!ok)continue;
     const A={k,x,y,a:['ped','worker','walker','bike'].includes(k)?(Math.random()*4|0)*Math.PI/2:Math.random()*6.28,tm:Math.random()*3,st:0,ph:Math.random()*6,c:k==='worker'?'#ff8a3d':CL[q%CL.length],sk:SK[(q*3)%SK.length]};
-    if(k==='pigeons')A.fl=[0,1,2,3].map(i=>[Math.random()*.5-.25,Math.random()*.4-.2]);
+    if(k==='pigeons')A.fl=[0,1,2].map(i=>[Math.random()*.5-.25,Math.random()*.4-.2]);
     if(k==='weed'){A.a=.3;A.st=1}LIFE.push(A)}
   // groups hanging out in front of buildings (signs first), and late-night stragglers outside the bars
   {const BL=(blockVis||[]).filter(b=>b.w>.5&&b.h>.4).sort((p,q)=>(q.sign?1:0)-(p.sign?1:0)),spot=(b,t)=>{for(const[x,y,fx,fy]of[[b.x+b.w*t,b.y+b.h+.28,1,0],[b.x+b.w*t,b.y-.28,1,0],[b.x-.28,b.y+b.h*t,0,1],[b.x+b.w+.28,b.y+b.h*t,0,1]])
       if([-.25,0,.25].every(o=>LIFE_OK(matAt(x+fx*o,y+fy*o))&&clearOfSigns(x+fx*o,y+fy*o)))return[x,y,fx,fy];return null};
-    const ng=Math.min(4,Math.max(1,Math.round(BL.length/3))),late=(LOOK.hour||0)<.35&&['down','old','yard','port'].includes(d);let made=0;
-    for(const b of BL){if(made>=ng+(late?2:0))break;const sp_=spot(b,.25+Math.random()*.5);if(!sp_)continue;const[x,y,fx,fy]=sp_;
+    const ng=Math.min(2,Math.max(1,Math.round(BL.length/5))),late=(LOOK.hour||0)<.35&&['down','old','yard','port'].includes(d);let made=0;
+    for(const b of BL){if(made>=ng+(late?1:0))break;const sp_=spot(b,.25+Math.random()*.5);if(!sp_)continue;const[x,y,fx,fy]=sp_;
       if(LIFE.some(A=>(A.k==='hang'||A.k==='owl')&&Math.hypot(A.x-x,A.y-y)<1.2))continue;
       if(made>=ng){LIFE.push({k:'owl',x,y,a:0,tm:3+Math.random()*6,st:0,ph:Math.random()*6,c:CL[made%CL.length],sk:SK[made%SK.length]});made++;continue}
-      const m=2+(Math.random()<.5?1:0);for(let q=0;q<m;q++){const o=(q-(m-1)/2)*.2;LIFE.push({k:'hang',x:x+fx*o,y:y+fy*o,a:0,face:q<(m-1)/2?1:q>(m-1)/2?-1:(Math.random()<.5?1:-1),tm:2+Math.random()*6,st:0,ph:Math.random()*6,g:0,c:d==='mill'?'#ff8a3d':CL[(made*3+q)%CL.length],sk:SK[(made+q)%SK.length]})}made++}}
+      const m=2;for(let q=0;q<m;q++){const o=(q-(m-1)/2)*.2;LIFE.push({k:'hang',x:x+fx*o,y:y+fy*o,a:0,face:q<(m-1)/2?1:q>(m-1)/2?-1:(Math.random()<.5?1:-1),tm:2+Math.random()*6,st:0,ph:Math.random()*6,g:0,c:d==='mill'?'#ff8a3d':CL[(made*3+q)%CL.length],sk:SK[(made+q)%SK.length]})}made++}}
   // shoppers: someone walks up and goes in, a while later someone comes out and heads off along the sidewalk
   {const SB=(blockVis||[]).filter(b=>b.sign&&b.w>.5&&b.h>.4);let ns=0;
-   for(const b of SB){if(ns>=7)break;for(const tt of[.3,.7]){const sp_=(()=>{for(const[x,y,fx,fy]of[[b.x+b.w*tt,b.y+b.h+.26,1,0],[b.x+b.w*tt,b.y-.26,1,0],[b.x-.26,b.y+b.h*tt,0,1],[b.x+b.w+.26,b.y+b.h*tt,0,1]])if(LIFE_OK(matAt(x,y))&&clearOfSigns(x,y))return[x,y,fx,fy];return null})();if(!sp_)continue;
+   for(const b of SB){if(ns>=3)break;for(const tt of[.3,.7]){const sp_=(()=>{for(const[x,y,fx,fy]of[[b.x+b.w*tt,b.y+b.h+.26,1,0],[b.x+b.w*tt,b.y-.26,1,0],[b.x-.26,b.y+b.h*tt,0,1],[b.x+b.w+.26,b.y+b.h*tt,0,1]])if(LIFE_OK(matAt(x,y))&&clearOfSigns(x,y))return[x,y,fx,fy];return null})();if(!sp_)continue;
      const[x,y,fx,fy]=sp_,reach=sg=>{let L=0;for(let d=.1;d<=1.6;d+=.1){if(!LIFE_OK(matAt(x+fx*sg*d,y+fy*sg*d))||!clearOfSigns(x+fx*sg*d,y+fy*sg*d))break;L=d}return L},Lp=reach(1),Ln=reach(-1);
      if(Math.max(Lp,Ln)<.5)continue;if(LIFE.some(A=>A.k==='shop'&&Math.hypot(A.dx-x,A.dy-y)<.5))continue;
      LIFE.push({k:'shop',dx:x,dy:y,fx,fy,Lp,Ln,x,y,a:0,st:2,tm:1+Math.random()*8,u:0,v:0,ph:Math.random()*6,c:CL[(ns*2+1)%CL.length],sk:SK[ns%SK.length]});ns++}}}
   // people fishing off the pier edges, facing the water
   for(const[k,D]of(WORLD.decks||[]).entries())for(const[a,b,c,e]of D.r){const per=Math.max(1,Math.round(((c-a)+(e-b))/2.2));
-    for(let q=0;q<per*3&&LIFE.filter(A=>A.k==='fisher'&&A.dk===k).length<per+1;q++){const sd=(q*7+k)%4,tt=.15+((q*37+k*11)%70)/100;let x,y,ox=0,oy=0;
+    for(let q=0;q<per*3&&LIFE.filter(A=>A.k==='fisher'&&A.dk===k).length<1;q++){const sd=(q*7+k)%4,tt=.15+((q*37+k*11)%70)/100;let x,y,ox=0,oy=0;
       if(sd===0){x=a+(c-a)*tt;y=b+.12;oy=-1}else if(sd===1){x=a+(c-a)*tt;y=e-.12;oy=1}else if(sd===2){x=a+.12;y=b+(e-b)*tt;ox=-1}else{x=c-.12;y=b+(e-b)*tt;ox=1}
       if(!inWater(x+ox*.5,y+oy*.5)||S.towns?.some(o=>Math.hypot(o.x-x,o.y-y)<.9)||D.shed&&x>D.shed[0]-.2&&x<D.shed[2]+.2&&y>D.shed[1]-.2&&y<D.shed[3]+.2)continue;
       if(LIFE.some(A=>A.k==='fisher'&&Math.hypot(A.x-x,A.y-y)<.7))continue;
@@ -1291,15 +1291,23 @@ function drawMech(now){if(!S?.L||!ends?.length)return;const dt=Math.min(.1,Math.
   // a plow's bank: a heap of snow pushed up at the corner where it turned off
   banks=banks.filter(b=>t-b.t0<16);for(const b of banks){const k=Math.min(1,(t-b.t0)/.4)*(1-Math.max(0,(t-b.t0-12)/4)),[fx,fy]=toF(b.x+.42,b.y+.42),r=Math.max(2,PPU*.22*k);
     g.fillStyle='#7a88b0';g.beginPath();g.ellipse(fx,fy+1,r*1.2,r*.75,0,0,7);g.fill();g.fillStyle='#f4f8ff';g.beginPath();g.ellipse(fx,fy,r*1.1,r*.65,0,0,7);g.fill()}
-  if(S.L.walk)for(const n of nodes){if(!walkJ(n))continue;const on=state!=='build'&&walkOn(n),ph=on?((t+Math.abs(n.x*7.3+n.y*3.1))%S.L.walk.every)/S.L.walk.dur:0;
-    for(const e of n.adj){if(e.stub||e.f||e.len<1.1||e.len<1.8&&walkJ(other(e,n)))continue;const[x,y,ux,uy]=at(e,n,.62),rx=-uy,ry=ux;
-      for(let b=-RW/2+.04;b<RW/2-.02;b+=.13){const[fx,fy]=toF(x+rx*b,y+ry*b),[gx,gy]=toF(x+rx*b+ux*.16,y+ry*b+uy*.16);g.strokeStyle=on?'#f0ecff':'rgba(220,214,240,.55)';g.lineWidth=Math.max(1,PPU*.06);g.beginPath();g.moveTo(fx,fy);g.lineTo(gx,gy);g.stroke()}
+  // crosswalks: a split road meets as one crossing, so every crosswalk sits just outside the whole junction, the same
+  // distance out on every leg; crisp pixel stripes, faint while nobody is crossing, bright while people are
+  const WJ=S.L.walk?nodes.filter(walkJ):[];
+  if(S.L.walk)for(const n of WJ){const on=state!=='build'&&walkOn(n),ph=on?((t+Math.abs(n.x*7.3+n.y*3.1))%S.L.walk.every)/S.L.walk.dur:0;
+    const C=WJ.filter(m=>Math.hypot(m.x-n.x,m.y-n.y)<1.6),mg=RW/2+.1,bx0=Math.min(...C.map(m=>m.x))-mg,bx1=Math.max(...C.map(m=>m.x))+mg,by0=Math.min(...C.map(m=>m.y))-mg,by1=Math.max(...C.map(m=>m.y))+mg;
+    for(const e of n.adj){if(e.stub||e.f||C.includes(other(e,n)))continue;let d0=.05;for(;d0<e.len*.6;d0+=.03){const[px_,py_]=at(e,n,d0);if(px_<bx0||px_>bx1||py_<by0||py_>by1)break}
+      if(d0+.3>e.len*.6)continue;const[x,y,ux,uy]=at(e,n,d0+.1),rx=-uy,ry=ux;
+      g.fillStyle=on?'#f0ecff':'rgba(220,214,240,.38)';const sw=Math.max(1,Math.round(PPU*.075));
+      for(let b=-RW/2+.08;b<RW/2-.04;b+=.15){const[fx,fy]=toF(x+rx*b-ux*.11,y+ry*b-uy*.11),[gx,gy]=toF(x+rx*b+ux*.11,y+ry*b+uy*.11);
+        if(Math.abs(gx-fx)>=Math.abs(gy-fy))g.fillRect(Math.round(Math.min(fx,gx)),Math.round((fy+gy)/2-sw/2),Math.round(Math.abs(gx-fx)),sw);
+        else g.fillRect(Math.round((fx+gx)/2-sw/2),Math.round(Math.min(fy,gy)),sw,Math.round(Math.abs(gy-fy)))}
       {const W_=S.L.walk,cyc=(t+Math.abs(n.x*7.3+n.y*3.1))%W_.every,hk=Math.round(e.len*97)+Math.round(n.x*13),full=sd=>Math.min(3,1+Math.floor(hsh(hk,sd)*3));
        for(const sd of[0,1]){const N=full(sd);
         if(state==='build')continue;
         if(on){const pr=Math.min(1,ph*1.25);for(let k=0;k<N;k++){const s0=(sd?1:-1)*(1-2*Math.min(1,pr*(1+k*.08)))*(RW/2+.2),o=(k-1)*.16;pedMan(x+ux*(.08+o)+rx*s0,y+uy*(.08+o)+ry*s0,PEDC[(k*3+sd+hk)%7],PEDS[(k+sd+hk)%4],(now*6|0)%2)}}
         else{const f=Math.max(0,(cyc-W_.dur)/(W_.every-W_.dur)),m=Math.min(N,Math.floor(f*(N+.6)+hsh(hk+5,sd)*.5));
-          for(let k=0;k<m;k++){const s0=(sd?1:-1)*(RW/2+.18+(k%2)*.14),o=(k===0?0:k===1?.2:-.2)-.05+.08;pedMan(x+ux*o+rx*s0,y+uy*o+ry*s0,PEDC[(k*3+sd+hk)%7],PEDS[(k+sd+hk)%4],0)}}}}}}
+          for(let k=0;k<m;k++){const s0=(sd?1:-1)*(RW/2+.18+(k%2)*.14),o=(k===0?0:k===1?.2:-.2)-.05+.08,wx_=x+ux*o+rx*s0,wy_=y+uy*o+ry*s0;if(wx_>bx0-.2&&wx_<bx1+.2&&wy_>by0-.2&&wy_<by1+.2||[...edges].some(f=>f!==e&&!f.f&&!f.stub&&segD(wx_,wy_,f.pts)<RW/2+.32))continue;pedMan(x+ux*o+rx*s0,y+uy*o+ry*s0,PEDC[(k*3+sd+hk)%7],PEDS[(k+sd+hk)%4],0)}}}}}}
   {const PC=['#70e0b8','#ff8ad0','#ffaa60','#9aa8ff','#ffe080','#70c0ff','#ff7a90'],SKN=['#f0c8a8','#b07a58','#ffd8b8','#c89070'];
    const man=(x,y,C,sk,mv)=>{const[fx,fy]=toF(x,y),X=Math.round(fx),Y=Math.round(fy);g.fillStyle='#05040a';upR(X,Y,-2,-4,4,7);g.fillStyle=C;upR(X,Y,-1,-1,2,3-(mv?1:0));g.fillStyle=sk;upR(X,Y,-1,-3,2,2)};
    for(const n of nodes){if(!n.xw||!n.sig)continue;const ga=state==='build'?-1:greenAx(n);
@@ -4326,7 +4334,7 @@ function buildLayers(){
     for(const sd of g.door?[g.door==='in'?-1:1]:[1,-1]){if(RT_&&ei>=0&&!RT_.some(q=>q[sd>0?0:1]===ei))continue;const fwd=sd>0?1:-1,[fx,fy]=toF(g.bx+g.rx*LANEW*sd+g.ux*STUB*.55,g.by+g.ry*LANEW*sd+g.uy*STUB*.55);arrowAt(fx,fy,g.ux*fwd,g.uy*fwd,M_WHT,2)}
     if(!g.door)for(let b=-LANEW-RW/2+.06;b<-.1;b+=.5/PPU){const[fx,fy]=toF(g.bx+g.ux*(STUB-.1)+g.rx*b,g.by+g.uy*(STUB-.1)+g.ry*b);setPx(fx,fy,M_WHT,3)}}
   // stop lines at flat crossings, where cars wait their turn
-  for(const n of nodes)if(isCross(n))for(const e of n.adj){if(e.f||!inE(e,n))continue;const d0=Math.min(.55,e.len*.4),[x,y,ux,uy]=at(e,n,d0);
+  for(const n of nodes)if(isCross(n))for(const e of n.adj){if(e.f||!inE(e,n)||e.len<1.6&&isCross(other(e,n))||walkJ(n))continue;const d0=Math.min(.55,e.len*.4),[x,y,ux,uy]=at(e,n,d0);
     for(let q=.02;q<RW/2-.04;q+=.5/PPU){const[fx,fy]=toF(x-uy*q,y+ux*q);setPx(fx,fy,M_WHT,3)}}
   // merge lanes: a dashed white line between the joining lanes, then a striped gore where they split
   for(const m of mz){let acc=0;const per=Math.max(6,Math.round(PPU*.4));
@@ -5759,7 +5767,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='275';
+const BUILD='276';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
