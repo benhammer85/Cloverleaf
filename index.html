@@ -566,25 +566,21 @@ const LEVELS=[
   routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:false,budget:130,goal:100,R:2.2,target:{a:112,c:1.5}},
  {name:'Bypass',mood:'daylight',wild:1,deco:[],twist:'Drop-offs crawl up to the terminal. Keep through traffic out of their way.',
   towns:[[12,4.4,'Terminal']],gates:[['W',4.4,1],['E',4.4,1],['S',8,2],['N',19,3],['S',16,3]],frame:[1,1.5,23,12.5],
-  plane:{p:[[-.5,9.4],[24.5,9.4]],first:5,every:9,speed:1.6,len:2.6,w:1.3},
+  plane:{p:[[-.5,9.4],[24.5,9.4]],first:5,every:5,speed:.9,len:2.6,w:1.3},
   routes:[[1,2],[2,1],[3,0],[0,3],[4,5],[5,4]],fly:1,tun:true,budget:230,goal:90,R:2.4,target:{a:160,c:1.5}},
  {name:'Baggage',mood:'daylight',wild:1,carts:1,deco:[],twist:'Carts run bags out to gates A, B and C. Miss one and the bags pile up.',
   towns:[[4.6,7,'Check-in'],[19.4,2.9,'A'],[19.4,7,'B'],[19.4,11.1,'C']],gates:[['N',8,4],['S',8,4]],frame:[1,1.5,23,12.5],
   plane:{p:[[12.4,-.5],[12.4,14.5]],first:4,every:8,speed:1.6,len:2.6,w:1.3},
   routes:[[0,1],[1,0],[0,2],[2,0],[0,3],[3,0],[4,5],[5,4]],fly:1,tun:true,budget:240,goal:100,R:2.2,target:{a:180,c:1.5}},
- {name:'Runway',mood:'daylight',wild:1,deco:[],twist:'Planes taxi out to the runway. They can\'t take a tunnel, so cars go under.',
+ {name:'Runway',fin:1,mood:'daylight',wild:1,deco:[],twist:'Planes have their own taxiway out to the runway. Cars never drive on it or across it: tunnel them under.',
   towns:[],gates:[['N',8,1],['S',20,1],['W',4.2,2],['E',4.2,2],['N',17,3],['S',13,3]],frame:[1,1.5,23,12.5],
-  runway:[6,12.75,25,14.6],planes:[0],freight:[0],tall:1,trucks:0,
+  runway:[6,12.75,25,14.6],planes:[0],freight:[0],tall:1,trucks:0,taxi:1,
   routes:[[0,1],[2,3],[3,2],[4,5],[5,4]],fly:0,tun:true,budget:220,goal:80,R:2.4,target:{a:170,c:1.5}},
- {name:'Avalanche',fin:1,wild:1,mood:'snowday',deco:[],twist:'Snow comes down the chutes. Any car on the road gets buried. A tunnel keeps the snow off.',
-  towns:[],gates:[['W',4,1],['E',6,1],['N',9.8,2],['S',18,2],['W',10.8,3],['N',15.8,3]],frame:[1,1.5,23,12.5],
-  slides:[{r:[5,2.4,8.5,7.6],first:6,every:18,len:10},{r:[11,2.4,14.5,7.6],first:12,every:18,len:10},{r:[17,2.4,20.5,7.6],first:18,every:18,len:10}],
-  routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:250,goal:90,R:2.4,target:{a:240,c:1.5}},
  {name:'Moon Base',space:'moon',mood:'lunar',deco:[],twist:'One road from the flag to the lander. Low gravity: on a long straight a buggy bounces higher, then floats off. Weave through the craters.',
   towns:[[3.6,7,'Flag'],[20.4,7,'Lander']],gates:[],frame:[1,1.5,23,12.5],
   moon:{lift:6},craters:[[7.6,7,1.3],[11.6,4.5,1.25],[11.6,9.6,1.25],[15.6,7,1.3],[18.4,3.4,1.1],[18.4,10.6,1.1],[6.4,3.2,.9],[6.4,10.9,.9]],
   routes:[[0,1],[1,0]],fly:0,tun:false,budget:60,goal:45,R:1.9,target:{a:46,c:1.5}},
- {name:'Red Canyon',space:'mars',mood:'mars',deco:[],twist:'A canyon between the base and the pad. A bridge only reaches across where it narrows. Or wind down one wall and up the other: steep road is a crawl.',
+ {name:'Red Canyon',space:'mars',mood:'mars',deco:[],twist:'Get buggies from the base to the launch pad and back. A canyon cuts across: bridge it where it narrows, or wind down one wall and up the other. Steep road is a crawl.',
   towns:[[3.6,7,'Base'],[20.4,7,'Pad']],gates:[],frame:[1,1.5,23,12.5],
   hill:{canyon:{x:12,necks:[[2.7,1.1],[11.4,1.0]],slides:[[4.6,-1,4.6],[9.6,1,4.6]]},H:.5},
   routes:[[0,1],[1,0]],fly:1,tun:false,budget:70,goal:40,R:1.6,target:{a:38,c:2}},
@@ -1034,7 +1030,7 @@ function lifeReset(){xtReset();crashes=[];tows=[];vans=[];holes=[];honks=[];iceS
 // weather: drivers ease off in falling snow, rain and fog, on top of what lies on the road
 let wxK=1;
 function roadStep(dt){const W_=LOOK.wx;wxK=S.L?.snow&&snowing?.85:S.L?.winter||W_==='snow'?.9:W_==='downpour'?.88:W_==='rain'?.94:W_==='fog'?.94:1;
-  if(state!=='run'||!S.L)return;const L=S.L;
+  if(state!=='run'||!S.L||S.L.space)return;const L=S.L;
   if((lifeK+=dt)>.5){lifeK=0;
     // taxi stands: the curb nearest each lit sign
     if((taxiT-=.5)<=0){taxiT=4;for(const e of edges)e.tx=null;
@@ -1787,6 +1783,13 @@ function commitRoadI(raw,mode){
   const ow0=ow;ow=true;forceSnap={A:s_?s_.ia:null,B:e_?e_.oa:null};
   try{commitRoad0(r,mode)}finally{ow=ow0;forceSnap=null}
 }
+// Runway: planes keep to taxiways and cars to roads. Whatever joins a plane gate is taxiway; the two never touch on the ground
+function planeEnd(en){const L=S.L;return!!(L.planes?.includes(en.i)||L.routes.some(([a,b])=>L.planes?.includes(a)&&b===en.i))}
+function txFlood(){if(!S?.L?.taxi)return;for(const e of edges)e.twy=0;const st=[];for(const en of ends)if(planeEnd(en))for(const n of[en.ia,en.oa,en.m,en.n])if(n&&!st.includes(n))st.push(n);
+  const seen=new Set(st);while(st.length){const n=st.pop();for(const e of n.adj){if(e.f)continue;e.twy=1;const o=e.a===n?e.b:e.a;if(!seen.has(o)){seen.add(o);st.push(o)}}}}
+function snapKind(s){if(!s)return null;if(s.n){const n=s.n,en=ends.find(e=>e.ia===n||e.oa===n||e.m===n||e.n===n);if(en)return planeEnd(en)?1:0;
+    const ad=n.adj.filter(e=>!e.stub&&!e.f);return ad.length?(ad.some(e=>e.twy)?1:0):null}
+  const h=nearestOnEdges(s.x,s.y,.05,true);return h?(h.e.twy?1:0):null}
 function commitRoad0(raw,mode){
   if(raw.length<2)return;
   if(!mode){const L=loopOf(raw);if(L){makeRing(L);return}}
@@ -1813,6 +1816,11 @@ function commitRoad0(raw,mode){
   if(mode!==2&&crossings(flat,analyze(flat,0),e=>e.stub).length){toast('Start or end at the arrows');return}
   if(!mode&&crossings(flat,analyze(flat,0),e=>e.ferry).length){toast('End the road at the ferry slip');return}
   if(S.L.tunMax&&(mode===2||S.tun)&&mode!==1){const before=tunCount();if(mode===2&&before>=S.L.tunMax){toast(S.L.tunMax===1?'One underpass only. Share it':'No more underpasses');return}}
+  let TX=0;if(S.L.taxi){txFlood();const kA=snapKind(sA),kB=snapKind(sB);
+    if(kA!=null&&kB!=null&&kA!==kB){toast("Planes and cars don't share pavement");return}TX=(kA??kB)===1?1:0;
+    if(TX&&mode){toast(mode===2?"Planes can't take a tunnel":'Taxiways stay on the ground');return}
+    if(!mode&&crossings(flat,analyze(flat,0),e=>!e.f&&!e.stub&&!!e.twy!==!!TX).length){toast(TX?'Cars would be on the taxiway. Tunnel the road under':'Tunnel under the taxiway');return}
+    if(mode===1&&crossings(flat,analyze(flat,0),e=>e.twy&&!e.f).length){toast('Tails are too tall. Tunnel under');return}}
   const name=['road','overpass','tunnel'][mode];
   const R_=S.rules||{};
   if(R_.box){const[a,b,c,d]=R_.box;for(let i=0;i<flat.length;i+=2)if(flat[i]<a-.05||flat[i]>c+.05||flat[i+1]<b-.05||flat[i+1]>d+.05){toast('Build inside the box');return}}
@@ -1866,7 +1874,7 @@ function commitRoad0(raw,mode){
     const p=seq[i],q=seq[i+1];if(p.n===q.n)continue;
     const pts=[p.n.x,p.n.y];
     for(let j=0;j<flat.length/2;j++){const s=an.cum[j];if(s>p.s+.1&&s<q.s-.1)pts.push(flat[2*j],flat[2*j+1])}
-    pts.push(q.n.x,q.n.y);mkEdge(p.n,q.n,mode,pts,ow,made?0:demo,0,mode===1?bz:0);made++;
+    pts.push(q.n.x,q.n.y);const ne_=mkEdge(p.n,q.n,mode,pts,ow,made?0:demo,0,mode===1?bz:0);if(TX)ne_.twy=1;made++;
   }
   if(!made){hist.pop();prune(na);prune(nb);return}
   if(S.rules?.noJ){computeMerges();noJNote()}
@@ -2328,7 +2336,7 @@ const STAR3SH={'Corkscrew':'Gentle ramps','Water Works':'Grade 8%','Rooftop':'Gr
 const star3=()=>S?.L&&!S.L.endless?STAR3[S.L.name]||null:null;
 const evNow=()=>Math.max(QS.ev,QS.evT!=null?t-QS.evT:0);
 function qsCar(c,e,dt,from){if(c.sp<.1&&!c.atStop&&!c.poW&&!c.yw&&!c.van&&!c.crash)c.qw=(c.qw||0)+dt;else{c.qw=0;c.hb=0}
-  if(c.qw&&e.db?.length&&deckStop(e,from,c)-c.pos<.6)c.hb=2;
+  if(c.qw&&(e.db?.length||e.pxg)&&deckStop(e,from,c)-c.pos<.6)c.hb=2;
   if(WASH&&c.dest===WASH.i&&c.sp<.1)QS.wqN++;
   const w=c.qw;if(!w)return;const Q=QS.w,mx=k=>{if(w>(Q[k]||0))Q[k]=w};
   mx('any');if(c.emg)mx('emg');if(c.bus)mx('bus');if(e.avn)mx('avn');if(e.mway)mx('mway');if((ends[c.src]?.w||1)>=2.5)mx('heavy');if(WASH&&c.fin==null&&c.dest!==WASH.i)mx('pass');
@@ -2364,14 +2372,14 @@ function bridgeSpans(e){const o=[];if(e.f||e.stub||!(S?.L?.boats||S?.L?.rail))re
     if(s0!==null)runs.push([s0,e.len]);
     for(const[a,b]of runs){if(b-a<.3)continue;const[x,y]=at(e,e.a,(a+b)/2);let ri=0,rd=0,best=1e9;lines.forEach((r,i)=>{const[d_,dist]=riverProj(r,x,y);if(dist<best){best=dist;ri=i;rd=d_}});o.push({e,kind,s0:a,s1:b,x,y,ri,rd,st:0,k:0,hold:0})}}
   return o}
-function rebuildBridges(){bridges=[];xings=[];if(!(S?.L?.boats||S?.L?.rail))return;for(const e of edges){if(!e.db)e.db=bridgeSpans(e);for(const b of e.db)(b.kind==='rail'?xings:bridges).push(b)}}
+function rebuildBridges(){planeX();bridges=[];xings=[];if(!(S?.L?.boats||S?.L?.rail))return;for(const e of edges){if(!e.db)e.db=bridgeSpans(e);for(const b of e.db)(b.kind==='rail'?xings:bridges).push(b)}}
 // cars on an edge overlapping the bridge deck
 const onDeck=b=>{const e=b.e;for(const[ln,from]of lanesOf(e))for(const c of ln){const p=from===e.a?c.pos:e.len-c.pos;if(p+c.ln/2>b.s0+.01&&p-c.ln/2<b.s1-.01)return true}return false};
 // where a car coming from `from` must stop for a raised bridge on edge e (Infinity if none)
-function deckStop(e,from,c){if(!e.db?.length)return Infinity;let m=Infinity;for(const b of e.db)if(b.st){const a0=from===e.a?b.s0:e.len-b.s1;if(c.pos+c.ln/2<=a0)m=Math.min(m,a0-.22-c.ln/2)}return m}
+function deckStop(e,from,c){if(!e.db?.length&&!e.pxg)return Infinity;let m=Infinity;for(const L_ of[e.db,e.pxg])if(L_)for(const b of L_)if(b.st){const a0=from===e.a?b.s0:e.len-b.s1;if(c.pos+c.ln/2<=a0)m=Math.min(m,a0-.22-c.ln/2)}return m}
 // boats can sail either way: u is how far a boat has come, in its own direction
 const dpos=o=>o.dir>0?o.u:WORLD.rivers[o.ri].len-o.u,rel=(o,b)=>o.u-(o.dir>0?b.rd:WORLD.rivers[o.ri].len-b.rd);
-const deckShut=(e,from)=>e.db?.some(b=>b.st&&(from===e.a?b.s0:e.len-b.s1)<.9);
+const deckShut=(e,from)=>!!(e.db?.some(b=>b.st&&(from===e.a?b.s0:e.len-b.s1)<.9)||e.pxg?.some(b=>b.st&&(from===e.a?b.s0:e.len-b.s1)<.9));
 function boatsStep(dt){
   const B=S.L.boats;if(!B||!WORLD.rivers.length)return;const man=B.mode==='manual';
   // the timetable starts when you press Start, not while you plan
@@ -2722,7 +2730,7 @@ let distsE=[];
 // a junction costs a little time to get through, and more while the roads into it are backed up: drivers who can see
 // a jam ahead take another way round, so an empty rotary beside a gridlocked crossing starts to fill
 const JQ=3,jPen=v=>(v.round||v.rj?.25:v.mg?.12:.9)+JQ*(v.cg||0);
-function recompute(){netVer++;
+function recompute(){netVer++;txFlood();
   for(const n of nodes){let q=0;for(const e of n.adj)q+=e.jam||0;n.cg=state==='run'?q:0}
   nodes.forEach((n,i)=>n.i=i);computeMerges();weaves();dists=[];distsT=[];distsH=[];distsE=[];hasLim=[...edges].some(e=>e.lim);hasTun=tallOK()&&[...edges].some(e=>e.f===2);
   for(const e of edges)e.avn=avnOf(e);
@@ -2965,8 +2973,27 @@ let FIRE=null,darkWas=false,quakeHit=false;
 const darkNow=()=>!!(S?.L?.blackout&&state==='run'&&t>=S.L.blackout.at&&t<S.L.blackout.at+S.L.blackout.len);
 // the runners: the stretch of the course the pack covers right now
 function raceSpan(){const R_=S.L.race;if(!R_||state!=='run')return null;const C=R_.C||(R_.C=polyC(R_.p)),s=(t-R_.at)*R_.speed;if(s<=0||s-R_.tail>=C.at(-1))return null;return[Math.max(0,s-R_.tail),Math.min(C.at(-1),s)]}
-// a plane on the taxiway: from first, one every so often, nose to tail
-function planeSpan(){const A=S.L.plane;if(!A||state!=='run')return null;const C=A.C||(A.C=polyC(A.p)),u=t-A.first;if(u<0)return null;const s=(u%A.every)*A.speed;if(s-A.len>=C.at(-1))return null;return[Math.max(0,s-A.len),Math.min(C.at(-1),s)]}
+// planes on the taxiway come when the tower sends them, not on a timetable. Where a road crosses, lights stop the cars;
+// the plane holds short until the crossing is empty, then rolls through
+let PLN=null,PXG=[];
+function planeInit(){const A=S?.L?.plane;PLN=A?{s:0,on:0,v:0,next:A.first,wait:0,R:rng(0x51ed27^(S.L.name.length*7919))}:null;for(const b of PXG)b.st=0}
+const polyProj=(P,C,x,y)=>{let bd=1e9,bs=0;for(let k=1;k<P.length;k++){const[a,b]=P[k-1],[c,d]=P[k],vx=c-a,vy=d-b,l=vx*vx+vy*vy||1,u=Math.max(0,Math.min(1,((x-a)*vx+(y-b)*vy)/l)),dd=Math.hypot(a+vx*u-x,b+vy*u-y);if(dd<bd){bd=dd;bs=C[k-1]+u*Math.sqrt(l)}}return[bs,bd]};
+function planeX(){PXG=[];const A=S?.L?.plane;if(!A)return;const C=A.C||(A.C=polyC(A.p)),W=A.w/2+RW/2+.12;
+  for(const e of edges){if(e.pxg===undefined){e.pxg=null;if(!e.stub&&!e.f){const runs=[];let s0=null,p0=0,p1=0;
+      for(let d=0;d<=e.len+1e-6;d+=.08){const[x,y]=at(e,e.a,Math.min(d,e.len)),[ps,pd]=polyProj(A.p,C,x,y),w=pd<W;
+        if(w){if(s0===null){s0=d;p0=p1=ps}p0=Math.min(p0,ps);p1=Math.max(p1,ps)}else if(s0!==null){runs.push({e,s0,s1:d,p0,p1,st:0});s0=null}}
+      if(s0!==null)runs.push({e,s0,s1:e.len,p0,p1,st:0});if(runs.length)e.pxg=runs}}
+    if(e.pxg)PXG.push(...e.pxg)}}
+function planeStep(dt){const A=S.L.plane,P=PLN;if(!A||!P||state!=='run')return;const C=A.C||(A.C=polyC(A.p)),end=C.at(-1);
+  if(!P.on&&t>=P.next){P.on=1;P.s=0;P.v=A.speed;P.wait=0}
+  if(!P.on)return;let lim=1e9;
+  for(const b of PXG){const ahead=b.p0-P.s,past=P.s-A.len-b.p1;
+    if(ahead<4.2&&past<.3){if(!b.st)b.st=1;if(b.st===1&&!onDeck(b))b.st=3;if(b.st!==3)lim=Math.min(lim,b.p0-.4)}
+    else if(b.st)b.st=0}
+  const tv=Math.min(A.speed,Math.max(0,(lim-P.s)*1.6));P.v+=(tv-P.v)*Math.min(1,dt*3);P.s=Math.min(P.s+P.v*dt,Math.max(P.s,lim));
+  if(P.v<.1&&lim<1e9){P.wait+=dt;if(P.wait>(QS.pw||0))QS.pw=P.wait}
+  if(P.s-A.len>=end){P.on=0;for(const b of PXG)b.st=0;P.next=t+A.every*(.4+P.R()*1.2)}}
+function planeSpan(){const A=S.L.plane;if(!A||state!=='run'||!PLN?.on)return null;const C=A.C||(A.C=polyC(A.p));return[Math.max(0,PLN.s-A.len),Math.min(C.at(-1),PLN.s)]}
 const slideOn=z=>{const u=t-z.first;return state==='run'&&u>=0&&u%z.every<z.len};
 const meltNow=()=>!!(S?.L?.melt&&state==='run'&&t>=S.L.melt.at);
 function fireMake(){const F=S.L.fire,c=.5,nx=Math.ceil(TW/c),ny=Math.ceil(TH/c),st=new Uint8Array(nx*ny),tb=new Float32Array(nx*ny),rd=new Uint8Array(nx*ny);
@@ -2985,7 +3012,7 @@ function fireStep(){const F=S.L.fire;if(!F)return;if(!FIRE)FIRE=fireMake();const
 function closeStep(){const L=S.L;fireStep();
   const dk=darkNow();if(dk!==darkWas){darkWas=dk;computeMerges();dirty=1;if(dk)toast('Blackout. The lights are out','#ffc457')}
   if(L.quake&&state==='run'&&t>=L.quake.at&&!quakeHit){quakeHit=true;sfx.crack?.();toast('Earthquake','#ffb060')}
-  const rs=raceSpan(),ps=planeSpan(),sl=(L.slides||[]).filter(slideOn);AVZ=sl;const ml=meltNow(),Fr=FIRE&&FIRE.lit?FIRE:null;
+  const rs=raceSpan(),ps=null,sl=(L.slides||[]).filter(slideOn);AVZ=sl;const ml=meltNow(),Fr=FIRE&&FIRE.lit?FIRE:null;
   const pts=(A,C,sp,w)=>{const o=[];for(let s=sp[0];s<=sp[1]+1e-6;s+=.25){const q=polyAt(A,C,s);o.push([q[0],q[1],w])}return o};
   const zs=[];if(rs)zs.push(...pts(L.race.p,L.race.C,rs,L.race.w).map(q=>[...q,1]));if(ps)zs.push(...pts(L.plane.p,L.plane.C,ps,L.plane.w).map(q=>[...q,0]));
   const h=RW/2;
@@ -2996,7 +3023,7 @@ function closeStep(){const L=S.L;fireStep();
     if(!k&&ml&&!e.f)for(let j=0;j<P.length;j+=2)if(inIce(P[j],P[j+1])){k=1;break}
     if(!k&&!tn&&Fr){const c=Fr.c;for(let j=0;j<P.length&&!k;j+=2){const i=Math.floor(P[j]/c),jj=Math.floor(P[j+1]/c);for(let a=-1;a<=1&&!k;a++)for(let b=-1;b<=1;b++){const q=(jj+b)*Fr.nx+i+a;if(Fr.st[q]===2&&Math.hypot((i+a+.5)*c-P[j],(jj+b+.5)*c-P[j+1])<.6){k=1;break}}}}
     if((e.cls||0)!==k){e.cls=k;dirty=1}}}
-function closeReset(){MOONF=[];moonWarned=0;sunWarned=0;AVZ=[];avWarned=0;FIRE=null;quakeHit=false;if(darkWas){darkWas=false;computeMerges()}for(const e of edges)e.cls=0}
+function closeReset(){planeInit();MOONF=[];moonWarned=0;sunWarned=0;AVZ=[];avWarned=0;FIRE=null;quakeHit=false;if(darkWas){darkWas=false;computeMerges()}for(const e of edges)e.cls=0}
 let iceWater=null;
 function drawClose(now){const L=S.L;if(!L)return;const px=v=>Math.round(v);
   // brush and fire: dry grass in dots, flames that flicker, black ash behind them
@@ -3014,6 +3041,10 @@ function drawClose(now){const L=S.L;if(!L)return;const px=v=>Math.round(v);
     // cones down both sides of the course
     for(let s=.4;s<C.at(-1);s+=1.6){const[x,y]=polyAt(R_.p,C,s),[x2,y2]=polyAt(R_.p,C,s+.1),dx=x2-x,dy=y2-y,l=Math.hypot(dx,dy)||1;for(const k of[-1,1]){const[fx,fy]=toF(x-dy/l*k*(R_.w+.1),y+dx/l*k*(R_.w+.1));g.fillStyle='#ff7a1a';g.fillRect(px(fx),px(fy),2,2);g.fillStyle='#fff0d0';g.fillRect(px(fx),px(fy),1,1)}}
     const sp=raceSpan();if(sp){const cols=['#ffffff','#ff6a8a','#ffd34a','#6ad0ff','#9cff7a'];for(let s=sp[0];s<=sp[1];s+=.11){const[x,y,ux,uy]=polyAt(R_.p,C,s),o=(hsh(s*91|0,3)-.5)*R_.w*1.6,[fx,fy]=toF(x-uy*o,y+ux*o),b=(now*8+s*20|0)%2;g.fillStyle=cols[(s*91|0)%5];g.fillRect(px(fx),px(fy)-b,1,2)}}}
+  // a taxiway you drew: a yellow centre line and blue edge lights, so it never reads as a road
+  if(L.taxi)for(const e of edges){if(!e.twy||e.stub||e.f)continue;const P=e.pts,C=e.cum;
+    for(let d=.15;d<e.len-.1;d+=.12){const[x,y]=at(e,e.a,d),[fx,fy]=toF(x,y);g.fillStyle='#f0c838';g.fillRect(px(fx),px(fy),1,1)}
+    for(let d=.4;d<e.len-.2;d+=.9){const[x,y,ux,uy]=at(e,e.a,d);for(const k of[-1,1]){const[fx,fy]=toF(x-uy*k*(RW/2+.06),y+ux*k*(RW/2+.06));g.fillStyle='#1c3a8a';g.fillRect(px(fx),px(fy),2,2);g.fillStyle='#6aa8ff';g.fillRect(px(fx),px(fy),1,1)}}}
   // the airport: a taxiway with its yellow centre line, and a jet rolling along it, lights blinking
   if(L.plane){const A=L.plane,C=A.C||(A.C=polyC(A.p)),road=(X,Y)=>{const m=MAT&&MAT[Y*Fw+X];return m===M_ASPH||m===M_CURB||m===M_YEL||m===M_ARROW};
     // the yellow centre line, broken where a road crosses
@@ -3024,6 +3055,10 @@ function drawClose(now){const L=S.L;if(!L)return;const px=v=>Math.round(v);
     for(const s0 of[8.5,17]){const[x,y,ux,uy]=polyAt(A.p,C,s0),o=A.w/2+.55,[fx,fy]=toF(x-uy*o,y+ux*o),X=px(fx),Y=px(fy);g.fillStyle='#101010';g.fillRect(X-4,Y-2,9,5);g.fillStyle='#f0c838';g.fillRect(X-3,Y-1,7,3);g.fillStyle='#101010';g.fillRect(X-1,Y-1,1,3);g.fillRect(X+1,Y,2,1)}
     // blue edge lights either side of the taxiway
     for(let s=.3;s<C.at(-1);s+=.8){const[x,y]=polyAt(A.p,C,s),[x2,y2]=polyAt(A.p,C,s+.1),dx=x2-x,dy=y2-y,l=Math.hypot(dx,dy)||1;for(const k of[-1,1]){const[fx,fy]=toF(x-dy/l*k*A.w/2,y+dx/l*k*A.w/2);if(road(px(fx),px(fy)))continue;g.fillStyle='#1c3a8a';g.fillRect(px(fx),px(fy),2,2);g.fillStyle='#6aa8ff';g.fillRect(px(fx),px(fy),1,1)}}
+    // where a road crosses: a stop bar each side, red lights flashing while a plane is coming
+    for(const b of PXG){const e=b.e;for(const s_ of[b.s0-.12,b.s1+.12]){const[x,y,ux,uy]=at(e,e.a,Math.max(0,Math.min(e.len,s_)));
+      for(let q=-RW/2+.05;q<=RW/2-.05;q+=.06){const[fx,fy]=toF(x-uy*q,y+ux*q);g.fillStyle=b.st?'#ff3040':'#e8e4dc';g.fillRect(px(fx),px(fy),1,1)}
+      if(b.st)for(const k of[-1,1]){const o=RW/2+.2,[fx,fy]=toF(x-uy*o*k,y+ux*o*k),lit=((now*4|0)+(k>0))%2;g.fillStyle='#101010';g.fillRect(px(fx)-1,px(fy)-1,4,4);g.fillStyle=lit?'#ff3040':'#401016';g.fillRect(px(fx),px(fy),2,2)}}}
     const sp=planeSpan();if(sp){const[x,y,ux,uy]=polyAt(A.p,C,sp[1]-A.len/2),[fx,fy]=toF(x,y),[tx,ty]=toF(x+ux,y+uy),a=Math.atan2(ty-fy,tx-fx),P_=PPU;
       g.save();g.translate(px(fx),px(fy));g.rotate(a);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(-A.len*P_/2+2,-P_*.12+3,A.len*P_,P_*.26);
       g.fillStyle='#dfe4ee';g.fillRect(-A.len*P_/2,-P_*.13,A.len*P_,P_*.26);g.fillRect(-P_*.1,-A.w*P_,P_*.36,A.w*P_*2);g.fillRect(-A.len*P_/2,-P_*.42,P_*.22,P_*.84);
@@ -3145,6 +3180,7 @@ function update(dt){
   t+=dt;recT+=dt;if(state==='run'){tapeT+=dt;if(tapeT>=tapeI){tapeT=0;snapTape()}}if(dirty||recT>.5)recompute();
   if(S.L?.boats){boatsStep(dt);if(state!=='run')return}
   if(S.L?.rail)trainsStep(dt);
+  if(S.L?.plane)planeStep(dt);
   if(FERRY&&state==='run')ferryStep(dt);
   for(const n of nodes)if(n.busy>0)n.busy-=dt;
   const W=ends.reduce((s,e)=>s+(e.out.length&&!e.gt?.wash?e.w:0),0)||1;
@@ -4572,7 +4608,7 @@ function drawTown(c,en){if(en.roof)return;
   // drawn like the rest of the town rather than as a badge
   const[fx_,fy_]=toO(en.x,en.y),fx=Math.round(fx_),fy=Math.round(fy_),B=Math.max(13,Math.round(1.05*OPU))|1,h=B>>1,x=fx-h,y=fy-h;
   const deck='#4c4258',plank=shade(deck,-.28),edge='#15111f',t=OPU>=20?2:1;
-  if(S.L?.space&&spaceMark(c,en,fx,fy,B)){}else if(!en.tank){c.fillStyle=edge;c.fillRect(x-1,y-1,B+2,B+2+t);
+  if(S.L?.space&&spaceMark(c,en,fx,fy,B)){}else if(airMark(c,en,fx,fy)){}else if(!en.tank){c.fillStyle=edge;c.fillRect(x-1,y-1,B+2,B+2+t);
   c.fillStyle=deck;c.fillRect(x,y,B,B);
   c.fillStyle=plank;for(let j=y+2;j<y+B;j+=3)c.fillRect(x,j,B,1);
   c.fillStyle=shade(deck,.22);c.fillRect(x,y,B,1);
@@ -4592,6 +4628,16 @@ function drawTown(c,en){if(en.roof)return;
   if(word){tiny(c,word,LX,Y+1,shade(en.col,-.45));tiny(c,word,LX,Y,en.col);taken.push([LX-2,Y-2,w+4,9]);signList.push({x:LX,y:Y,w,word,col:en.col})}
   en.box=[x-1,y-1,B+2,B+2];en.qy=Y>fy+2?Y+9:y+B+t+3;taken.push([x-2,y-2,B+4,B+4+t]);
 }
+// the airport terminal: a long hall with a curved roof and a glass front, two piers out to the gates, the control tower
+function airMark(c,en,fx,fy){if(en.name!=='Terminal')return 0;const u=Math.max(1,Math.round(OPU/14)),R_=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(fx+x*u,fy+y*u,w*u,h*u)};
+  const wall='#c8ccd4',lit='#eef0f4',mid='#dfe2e8',dk='#7a7e88',gl='#2a3a5c',gh='#5a7aa8';
+  R_(-13,7,28,1,'rgba(0,0,0,.4)');
+  for(const x of[-9,6]){R_(x,-10,4,8,dk);R_(x,-10,4,7,'#a8acb4');R_(x,-10,4,1,lit);R_(x+1,-8,2,1,gl);R_(x+1,-6,2,1,gl)}
+  R_(-12,-3,25,10,dk);R_(-12,-3,25,9,wall);R_(-10,-5,21,1,mid);R_(-11,-4,23,1,mid);R_(-12,-3,25,1,lit);R_(-10,-5,21,1,lit);
+  R_(-11,1,23,4,gl);for(let x=-10;x<12;x+=3)R_(x,1,1,4,gh);R_(-11,1,23,1,'#8ab0d8');
+  R_(-3,5,7,1,en.col);R_(-2,4,5,1,shade(en.col,-.3));R_(-12,6,25,1,'#5a5e66');
+  R_(14,-9,2,16,dk);R_(14,-9,1,16,'#a8acb4');R_(12,-13,6,4,gl);R_(12,-14,6,1,lit);R_(12,-10,6,1,dk);R_(13,-12,4,1,gh);R_(14,-15,1,1,'#ff3040');
+  return 1}
 // landmarks out in space: a planted flag, a lander on its legs, a rover base. Drawn pixel by pixel, no badge
 function spaceMark(c,en,fx,fy,B){const u=Math.max(1,Math.round(OPU/14)),R_=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(fx+x*u,fy+y*u,w*u,h*u)};
   if(en.name==='Flag'){R_(-3,5,7,1,'rgba(0,0,0,.45)');R_(-1,4,3,1,'#5c574e');R_(0,-9,1,14,'#d8d8de');R_(1,-9,1,14,'#8a8a94');
@@ -4608,8 +4654,12 @@ function spaceMark(c,en,fx,fy,B){const u=Math.max(1,Math.round(OPU/14)),R_=(x,y,
     R_(-9,-6,1,10,'#8a8a94');R_(9,-6,1,10,'#8a8a94');R_(-1,4,3,1,en.col);return 1}
   if(en.name==='Pad'){const k='#15111f';R_(-7,3,15,2,'rgba(0,0,0,.4)');R_(-7,1,15,3,'#6a5e56');R_(-7,1,15,1,'#8a7e74');R_(-6,2,2,1,'#e0b040');R_(5,2,2,1,'#e0b040');
     R_(-1,-9,3,11,'#e8e4dc');R_(1,-9,1,11,'#a8a29a');R_(0,-11,1,2,'#e8e4dc');R_(-2,-1,1,3,shade(en.col,-.2));R_(2,-1,1,3,shade(en.col,-.3));R_(0,-6,1,1,en.col);return 1}
-  if(en.name==='Base'){const m='#d0c8c0',md='#8a7e74',k='#15111f';R_(-7,5,15,1,'rgba(0,0,0,.4)');R_(-6,-2,13,7,md);R_(-6,-3,13,7,m);R_(-6,-3,13,1,'#ece6de');
-    R_(-4,-1,2,2,k);R_(2,-1,4,2,shade(en.col,-.2));R_(-1,-7,1,4,md);R_(-3,-8,5,1,m);return 1}
+  if(en.name==='Base'){// a habitat: two domes joined by a short tunnel, a door in the job's colour, a radio dish on a mast
+    const md='#8a7e74',k='#15111f';R_(-9,4,19,1,'rgba(0,0,0,.4)');
+    const dome=(cx,r)=>{for(let j=0;j<=r;j++){const w=Math.round(Math.sqrt(r*r-j*j));R_(cx-w,3-j,2*w+1,1,j>=r-1?'#f4f0e8':j>=r/2?'#dcd6ca':'#b8b0a2')}};
+    R_(-2,1,5,2,md);R_(-2,1,5,1,'#b8b0a2');dome(-5,4);dome(5,3);
+    R_(-6,1,2,3,k);R_(-6,2,2,2,shade(en.col,-.1));R_(4,0,1,1,k);R_(6,0,1,1,k);
+    R_(5,-5,1,3,md);R_(3,-7,5,1,'#e8e4dc');R_(4,-8,3,1,'#e8e4dc');R_(5,-6,1,1,en.col);return 1}
   return 0}
 let taken=[],signList=[],frost=[],vSigns=[],animS=[];
 function chips(c,en,cx,y){
@@ -5526,7 +5576,7 @@ function forecast(){const L=S.L,ev=[],add=(w,s,c,now)=>ev.push({w,s,c,now});
     if(L.race){const u=t-L.race.at;if(u<0)add('Race',-u,'#6ab0ff');else if(raceSpan())add('Runners',0,'#6ab0ff',1)}
     if(L.quake&&t<L.quake.at)add('Quake',L.quake.at-t,'#ffb060');
     if(L.melt&&t<L.melt.at)add('Thaw',L.melt.at-t,'#9ad8ff');
-    if(L.plane){const u=t-L.plane.first;if(planeSpan())add('Plane',0,'#e8c040',1);else add('Plane',u<0?-u:L.plane.every-u%L.plane.every,'#e8c040')}
+    if(L.plane&&PLN){if(PLN.on)add('Plane',0,'#e8c040',1);else add('Plane',Math.max(0,PLN.next-t),'#e8c040')}
     if(L.slides){let nx=1e9;for(const z of L.slides){const u=t-z.first;nx=Math.min(nx,u<0?-u:slideOn(z)?0:z.every-u%z.every)}if(nx<1e9)add('Avalanche',nx,'#dfe8ff',nx===0?1:0)}
     if(L.blasts)L.blasts.forEach((b,i)=>{const u=t-b.at;if(u<0)add('Blast',-u,'#ff6048');else if(u<b.len)add('Rubble',b.len-u,'#ffb060',1)});
     if(L.wreck){const u=t-L.wreck.at;if(u<0)add('Wreck',-u,'#ff7a3c');else if(wreck&&!wreck.done)add('Wreck',L.wreck.len-u,'#ff7a3c',1)}
@@ -5599,7 +5649,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='262';
+const BUILD='263';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
