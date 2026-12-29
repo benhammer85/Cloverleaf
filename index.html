@@ -5824,7 +5824,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='283';
+const BUILD='284';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -5934,10 +5934,12 @@ function cityRiv(L){const f=L.frame||[0,0,TW,TH],w=f[2]-f[0],h=f[3]-f[1];
 // before it. Between the blocks run the avenues. Each block slides inside its cell until as many of its exits as possible face
 // a neighbor's; those streets run straight across the avenue into the next job. Every other exit meets the avenue beside it,
 // so every road a job has joins the city's network. The river runs down the middle in a wide gap with an avenue on each bank
+// the city is built from the jobs on Earth: endless runs and the jobs out in space stay off the map
+const onMap=i=>!LEVELS[i].endless&&!LEVELS[i].space;
 function cityLayout(){
   const dim=i=>{const f=LEVELS[i].frame||[0,0,TW,TH];return{fx:f[0],fy:f[1],w:f[2]-f[0],h:f[3]-f[1]}};
   const gl=i=>levelGates(LEVELS[i]).filter(g=>!g.door&&(g.ox||g.oy)).map(g=>{const d=dim(i);return{lx:g.bx-d.fx,ly:g.by-d.fy,ox:Math.sign(g.ox),oy:Math.sign(g.oy)}});
-  const ids=LEVELS.map((_,i)=>i).filter(i=>!LEVELS[i].endless),COLS=7,NR=Math.ceil(ids.length/COLS),GAP=3.4,RIVG=7.4,RC=Math.floor(COLS/2);
+  const ids=LEVELS.map((_,i)=>i).filter(onMap),COLS=7,NR=Math.ceil(ids.length/COLS),GAP=3.4,RIVG=7.4,RC=Math.floor(COLS/2);
   const grid=[];for(let r=0;r<NR;r++){const row=ids.slice(r*COLS,(r+1)*COLS);while(row.length<COLS)row.push(-1);grid.push(r%2?row.reverse():row)}
   const colW=[...Array(COLS)].map((_,c)=>Math.max(4,...grid.map(r=>r[c]>=0?dim(r[c]).w:0))),rowH=grid.map(r=>Math.max(4,...r.map(i=>i>=0?dim(i).h:0)));
   const gx=[...Array(COLS+1)].map((_,k)=>k===RC?RIVG:GAP),gy=[...Array(NR+1)].map(()=>GAP);
@@ -5992,7 +5994,7 @@ const CC={ground:['#171323','#0e0c15'],ground2:['#1a1628','#100e18'],snow:['#3a4
   road:['#2b2640','#1d1a2a'],line:['#c99a3a','#3e3628'],deck:['#4e4870','#2c2840'],tun:['#6a5c96','#3a3456'],rail:['#6e6a88','#3a3650'],tie:['#3a3456','#221e32'],rock:['#2a2440','#17141f'],park:['#1c3a30','#0f1f1a'],
   ice:['#3c6296','#22385a'],lot:['#1d1b2e','#131120'],par:['#8a84a8','#4a4466']};
 const hexA=h=>{const n=parseInt(h.slice(1),16);return 0xff000000|((n&255)<<16)|(n&0xff00)|(n>>16)};
-function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CPU),N=Wp*Hp,done=i=>i!==CITY.off&&!!store.tiles[i]?.done,ndone=LEVELS.filter((_,i)=>done(i)).length,dawn=ndone===LEVELS.length;
+function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CPU),N=Wp*Hp,done=i=>i!==CITY.off&&!!store.tiles[i]?.done,ndone=LEVELS.filter((_,i)=>onMap(i)&&done(i)).length,dawn=ndone===LEVELS.filter((_,i)=>onMap(i)).length;
   // mask passes: draw each material as a shape, read it back as a bitmap
   const sc=mkC(Wp,Hp),c=sc.getContext('2d'),mask=draw=>{c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,Wp,Hp);c.fillStyle='#fff';c.strokeStyle='#fff';c.lineCap='round';c.lineJoin='round';draw();
     const d=c.getImageData(0,0,Wp,Hp).data,m=new Uint8Array(N);for(let i=0;i<N;i++)m[i]=d[4*i+3]>110;return m};
@@ -6119,7 +6121,7 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
 const cityKey=()=>LEVELS.map((_,i)=>{const r=store.tiles[i];return r?.done?(r.stars||0)+':'+(r.net?.E?.length||0):'-'}).join(',');
 function cityPrep(){const k=cityKey();if(CITY.key===k&&CITY.st)return;CITY.key=k;CITY.lay=cityLayout();CITY.st=cityStatic();CITY.cars=null;CITY.trips=null;cityUnfollow()}
 function cityOpen(){cityPrep();CITY.sel=-1;CITY.hov=-1;
-  const done=LEVELS.filter((_,i)=>store.tiles[i]?.done).length;$('cprog').innerHTML=`<b>${done}</b> / ${LEVELS.length}`;$('cradio').innerHTML='';
+  const cj=LEVELS.map((_,i)=>i).filter(onMap),done=cj.filter(i=>store.tiles[i]?.done).length;$('cprog').innerHTML=`<b>${done}</b> / ${cj.length}`;$('cradio').innerHTML='';
   $('city').classList.add('on');cityFit();cancelAnimationFrame(CITY.raf);let last=performance.now();
   const tick=now=>{if(!$('city').classList.contains('on'))return;const dt=Math.min(.05,(now-last)/1000);last=now;cityDraw(dt,now/1000);CITY.raf=requestAnimationFrame(tick)};CITY.raf=requestAnimationFrame(tick)}
 // after a win: the city opens on the district you just finished, still dark, and its lights come on
@@ -6207,7 +6209,7 @@ function cityFollowCam(dt){const t=CITY.fol;if(!t||t.x==null)return;const V=city
     txt='<i>'+tripName(t.from)+' → '+tripName(t.to)+'</i><br>'+(here>=0?'Now in '+LEVELS[here].name:'On the avenues')+(via.length?', '+via.length+(via.length>1?' jobs':' job')+' on the way':'');
   if(txt!==CITY.folTxt){CITY.folTxt=txt;$('cradio').innerHTML=txt;$('cradio').classList.add('fol')}}
 // the next job to play: the first one that's open and not done
-function cityNext(){for(let i=0;i<LEVELS.length;i++)if(!LEVELS[i].endless&&unlocked(i)&&!store.tiles[i]?.done)return i;return -1}
+function cityNext(){for(let i=0;i<LEVELS.length;i++)if(onMap(i)&&unlocked(i)&&!store.tiles[i]?.done)return i;return -1}
 // tap a district: its name and stars, your best, and what a second tap does
 function cityCard(c,V,d){const rec=store.tiles[d.i],dn=!!rec?.done,op=unlocked(d.i),n=String(d.i).padStart(2,'0'),
     l1=n+'  '+LEVELS[d.i].name.toUpperCase()+(dn?'  '+'★'.repeat(rec.stars||0)+'☆'.repeat(Math.max(0,3-(rec.stars||0))):''),
