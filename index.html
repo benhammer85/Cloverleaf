@@ -103,7 +103,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 .ov{position:fixed;inset:0;background:var(--ink);display:none;z-index:5;flex-direction:column}
 .ov.on{display:flex}
 #cwrap{flex:1;position:relative;min-height:0}#cityv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;background:#07060c}
-#cradio:empty{display:none}#cradio{position:absolute;left:16px;bottom:16px;max-width:min(620px,calc(100% - 32px));background:rgba(8,6,14,.92);border:2px solid #3a3456;padding:8px 14px;color:#e8e0ff;pointer-events:none}#cradio i{font-style:normal;color:#ffc457}#cradio.fol{font-size:15px;line-height:1.35}#city .logo.big{white-space:nowrap;flex:none}#city .ovhead .prog{white-space:nowrap;flex:none;margin-left:4px}@media (max-width:420px){#city .ovhead{gap:8px}#city .ovhead button{padding:0 8px}}@media (max-width:520px){#city .logo.big{font-size:22px;line-height:24px}#city .logo.big::before{width:32px;height:32px;margin-right:8px;vertical-align:-6px}}
+#cradio:empty{display:none}#cradio{position:absolute;left:16px;bottom:16px;max-width:min(620px,calc(100% - 32px));background:rgba(8,6,14,.92);border:2px solid #3a3456;padding:8px 14px;color:#e8e0ff;pointer-events:none}#cradio i{font-style:normal;color:#ffc457}#cradio.fol{font-size:15px;line-height:1.35}#city .logo.big{white-space:nowrap;flex:none}#city .ovhead .prog{white-space:nowrap;flex:none;margin-left:4px}@media (max-width:420px){#city .ovhead{gap:5px;padding-left:10px;padding-right:10px}#city .ovhead button{padding:0 7px;margin:0;flex:none;min-width:0}#city .ovhead .logo.big{font-size:17px}#city .ovhead .logo.big::before{width:26px;height:26px;margin-right:6px}#city .ovhead .prog{font-size:16px}}@media (max-width:520px){#city .logo.big{font-size:22px;line-height:24px}#city .logo.big::before{width:32px;height:32px;margin-right:8px;vertical-align:-6px}}
 .ovhead{display:flex;align-items:center;gap:20px;padding:12px 18px;border-bottom:2px solid var(--line);flex-wrap:wrap}
 .logo.big{font-size:40px;line-height:40px}.logo.big::before{width:48px;height:48px;margin-right:14px;vertical-align:-8px}
 .prog{color:var(--dim)}#city .ovhead{flex-wrap:nowrap;gap:12px}.prog b{font-weight:400;color:var(--bone)}
@@ -5864,7 +5864,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='285';
+const BUILD='286';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -6021,7 +6021,12 @@ function cityLayout(){
   const water=[];{const p=[];for(let y=-1;y<=H+1;y+=.5)p.push([XR+.5*Math.sin(y*.13),y,2.4]);water.push(p)}
   for(const m of D)for(const rv of cityRiv(LEVELS[m.i]))for(const q of[rv.A,rv.B]){const x=m.x+q.x,y=m.y+q.y;let tx=x,ty=y;
     if(q.s==='E'||q.s==='W'){const k=q.s==='E'?m.c+1:m.c;tx=k===RC?XR:AVX[k]+(q.s==='E'?.9:-.9)}else{const k=q.s==='S'?m.r+1:m.r;ty=AVY[k]+(q.s==='S'?.9:-.9)}
-    const p=[];for(let t=0;t<=4;t++)p.push([x+(tx-x)*t/4,y+(ty-y)*t/4,rv.w]);water.push(p)}
+    const p=[];for(let t=0;t<=4;t++)p.push([x+(tx-x)*t/4,y+(ty-y)*t/4,rv.w]);water.push(p);
+    // from there a canal runs beside the avenue, then along the nearest cross avenue, all the way to the river: one water system
+    const cw=Math.min(rv.w,1),line=(P)=>{const o=[];for(let i=1;i<P.length;i++){const[a_,b_]=P[i-1],[c_,d_]=P[i],n=Math.max(1,Math.ceil(Math.hypot(c_-a_,d_-b_)/.5));for(let j=0;j<=n;j++)o.push([a_+(c_-a_)*j/n,b_+(d_-b_)*j/n,cw])}water.push(o)};
+    if(Math.abs(tx-XR)<.01)continue;
+    let cy_=ty;if(q.s==='E'||q.s==='W'){const k=AVY.reduce((bi,v,i)=>Math.abs(v-ty)<Math.abs(AVY[bi]-ty)?i:bi,0);cy_=AVY[k]+(AVY[k]+.9<H?.9:-.9);line([[tx,ty],[tx,cy_]])}
+    line([[tx,cy_],[XR,cy_]])}
   // two elevated expressways sweep across the whole city on the diagonal, over the districts like the stacks in the jobs
   const bz=(a,b,c_,d)=>{const p=[];for(let t=0;t<=1.0001;t+=.01){const u=1-t;p.push([u*u*u*a[0]+3*u*u*t*b[0]+3*u*t*t*c_[0]+t*t*t*d[0],u*u*u*a[1]+3*u*u*t*b[1]+3*u*t*t*c_[1]+t*t*t*d[1]])}return p};
   // try a handful of sweeps and keep the pair that crosses the fewest districts, and whose crossing lands on open city
@@ -6197,6 +6202,12 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
     const R_=q.r;let j=1;while(j<R_.cum.length-1&&R_.cum[j]<q.s)j++;const a=R_.p[j-1],b=R_.p[j],l=(R_.cum[j]-R_.cum[j-1])||1,t=(q.s-R_.cum[j-1])/l,ux=(b[0]-a[0])/l*q.d,uy=(b[1]-a[1])/l*q.d,x=a[0]+(b[0]-a[0])*t-uy*.8,y=a[1]+(b[1]-a[1])*t+ux*.8;
     const i=Math.round(y)*S.Wp+Math.round(x);if(!S.litAt(i)||pa<.8)continue;c.globalAlpha=q.r.xw?xa:1;c.fillStyle='#ffe2a8';c.fillRect(Math.round(x+ux),Math.round(y+uy),1,1);c.fillStyle='#ff4060';c.fillRect(Math.round(x-ux*2),Math.round(y-uy*2),1,1)}
   c.globalAlpha=1;cityTrips(c,dt,S);
+  // zoom in far enough and each finished job shows itself as you left it: its snapshot fades in over the map
+  {const z0=CPU*3.8,z1=CPU*5.2,fa=Math.max(0,Math.min(1,(CITY.z-z0)/(z1-z0)));if(fa>0){CITY.img||=new Map();c.imageSmoothingEnabled=false;
+    for(const m of L.D){const rec=store.tiles[m.i];if(!rec?.done||!rec.card||m.i===CITY.off)continue;
+      const sx=CITY.x+m.x*CITY.z,sy=CITY.y+m.y*CITY.z,sw=m.w*CITY.z,sh=m.h*CITY.z;if(sx>V.vw||sy>V.vh||sx+sw<0||sy+sh<0)continue;
+      let im=CITY.img.get(m.i);if(!im||im.src!==rec.card){im=new Image();im.src=rec.card;CITY.img.set(m.i,im)}if(!im.complete||!im.naturalWidth)continue;
+      c.globalAlpha=fa;c.drawImage(im,m.x*CPU,m.y*CPU,m.w*CPU,m.h*CPU);c.globalAlpha=1;c.strokeStyle='rgba(255,196,87,'+(.5*fa)+')';c.lineWidth=.4;c.strokeRect(m.x*CPU,m.y*CPU,m.w*CPU,m.h*CPU)}}}
   for(const[x,y]of S.cranes)if(Math.sin(now*3+x)>0){c.fillStyle='#ff3b30';c.fillRect(x,y,1,1)}
   c.restore();cityFollowCam(dt);
   const hv=L.D.find(o=>o.i===(CITY.sel>=0?CITY.sel:CITY.hov));if(hv){c.strokeStyle=store.tiles[hv.i]?.done?'#ffc457':'#8a84a8';c.lineWidth=2;c.strokeRect(CITY.x+hv.x*CITY.z-2,CITY.y+hv.y*CITY.z-2,hv.w*CITY.z+4,hv.h*CITY.z+4)}
@@ -6259,7 +6270,7 @@ function cityCard(c,V,d){const rec=store.tiles[d.i],dn=!!rec?.done,op=unlocked(d
   c.fillStyle='rgba(8,6,14,.92)';c.fillRect(X,cy-24,tw,48);c.strokeStyle=dn?'#ffc457':op?'#aaa4c8':'#3a3456';c.lineWidth=2;c.strokeRect(X,cy-24,tw,48);
   c.textAlign='left';c.fillStyle=dn?'#ffc457':'#e8e4f0';c.fillText(l1,X+10,cy-10);c.fillStyle=op?'#aaa4c8':'#6a6488';c.fillText(l2,X+10,cy+12);c.textAlign='center'}
 function cityHit(px,py){const L=CITY.lay,x=(px-CITY.x)/CITY.z,y=(py-CITY.y)/CITY.z;return L.D.find(d=>x>=d.x&&x<=d.x+d.w&&y>=d.y&&y<=d.y+d.h)?.i??-1}
-function cityZoom(f,px,py){const z0=CITY.z,L=CITY.lay,V=cityView(),zmin=Math.min(V.vw/L.W,V.vh/L.H)*.6,z=Math.max(zmin,Math.min(CPU*7,z0*f));CITY.x=px-(px-CITY.x)*z/z0;CITY.y=py-(py-CITY.y)*z/z0;CITY.z=z}
+function cityZoom(f,px,py){const z0=CITY.z,L=CITY.lay,V=cityView(),zmin=Math.min(V.vw/L.W,V.vh/L.H)*.6,z=Math.max(zmin,Math.min(CPU*11,z0*f));CITY.x=px-(px-CITY.x)*z/z0;CITY.y=py-(py-CITY.y)*z/z0;CITY.z=z}
 {const cv_=document.getElementById('cityv'),pos=e=>{const r=cv_.getBoundingClientRect();return CITY.lay?cityView().toV(e.clientX-r.left,e.clientY-r.top):[e.clientX-r.left,e.clientY-r.top]};
   cv_.addEventListener('pointerdown',e=>{cv_.setPointerCapture(e.pointerId);CITY.ptr.set(e.pointerId,pos(e));CITY.mv=0});
   cv_.addEventListener('pointermove',e=>{const p=pos(e);if(!CITY.ptr.has(e.pointerId)){if(e.pointerType==='mouse')CITY.hov=CITY.lay?cityHit(...p):-1;return}
