@@ -470,8 +470,9 @@ const LEVELS=[
   towns:[],gates:[['W',4,1],['S',15,1],['N',7,2],['E',10,2]],frame:[1,1.5,23,12.5],city:[[19.6,5.8,23,8.2]],
   fire:{brush:[[11,7,10.5,3.6]],start:[2.6,7],at:5,step:.55,burn:9,town:[[19.6,5.8,23,8.2]]},
   routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:true,budget:200,goal:80,R:2.2,target:{a:135,c:1.5}},
- {name:'Pileup',mood:'sodium',deco:[['lot',4.2,11.3,2.6,1.3]],twist:'A wreck will shut your busiest road. Leave a way around.',
+ {name:'Pileup',mood:'sodium',deco:[['roof',3,.6,3,1.4,'TOW','amber'],['roof',18,11,3.2,1.4,'BODY SHOP','pink'],['lot',4.2,12,2.6,1.3]],twist:'A wreck will shut your busiest road. Leave a way around.',
   towns:[],gates:[['W',5,1],['E',9,1],['N',8,2],['S',16,2],['W',10,3],['E',4,3]],frame:[2,0,22,14],
+  city:[[2.5,.3,6.4,3.4],[12.6,.3,21.6,2.6],[7.4,11.8,11.6,13.8],[17.4,10.6,21.6,13.8],[2.6,6.5,5,8.3],[18.8,5.7,21.6,7.8]],
   wreck:{at:18,len:60},
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:280,goal:140,R:3.2,
   target:{a:250,c:1.4}},
@@ -530,10 +531,10 @@ const LEVELS=[
   towns:[[3.6,7,'Flag'],[20.4,7,'Lander']],gates:[],frame:[1,1.5,23,12.5],
   moon:{lift:6},craters:[[7.6,7,1.3],[11.6,4.5,1.25],[11.6,9.6,1.25],[15.6,7,1.3],[18.4,3.4,1.1],[18.4,10.6,1.1],[6.4,3.2,.9],[6.4,10.9,.9]],
   routes:[[0,1],[1,0]],fly:0,tun:false,budget:60,goal:45,R:1.9,target:{a:46,c:1.5}},
- {name:'Red Canyon',space:'mars',mood:'mars',deco:[],twist:'A canyon splits base and pad. Bridge it where it narrows, or wind down and up.',
-  towns:[[3.6,7,'Base'],[20.4,7,'Pad']],gates:[],frame:[1,1.5,23,12.5],
+ {name:'Red Canyon',space:'mars',mood:'mars',deco:[],twist:'Two crews, one canyon. Bridge it where it narrows, or wind down and up.',
+  towns:[[3.6,7,'Base'],[20.4,7,'Pad'],[5.4,2.6,'Mine'],[18.6,2.6,'Rig']],gates:[],frame:[1,1.5,23,12.5],
   hill:{canyon:{x:12,necks:[[2.7,1.1],[11.4,1.0]],slides:[[4.6,-1,4.6],[9.6,1,4.6]]},H:.5},
-  routes:[[0,1],[1,0]],fly:1,tun:false,budget:70,goal:40,R:1.6,target:{a:38,c:2}},
+  routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:false,budget:80,goal:40,R:1.6,target:{a:70,c:1.5}},
  {name:'Sunrunner',space:'sun',mood:'sun',deco:[],twist:'Solar buggies charge in the sun. Too long in shadow and they die after dark.',
   towns:[[3.6,7,'Dome'],[20.4,7,'Array']],gates:[],frame:[1,1.5,23,12.5],
   mesas:[[[6.6,9.3],[7.0,8.6],[7.9,8.1],[8.6,7.6],[9.5,7.2],[10.2,7.3],[10.4,7.9],[9.8,8.4],[9.0,8.7],[8.6,9.3],[7.8,9.7],[7.0,9.9]],
@@ -543,7 +544,7 @@ const LEVELS=[
 ];
 
 // gold: our own best plan, cost and speed together in one run. Shown once a stop has all three stars
-const GOLD={'Sunrunner':[30,30],'Red Canyon':[35,26],'Bypass':[150,30],'Baggage':[170,38],'Runway':[162,30],'Pileup':[238,30],'Drawbridge':[132,25],'First Road':[42,37],'Crossroads':[79,38],'Ring Road':[49,27],'Four Corners':[82,28],'Main Drag':[123,31],'Swap Sides':[158,30],'Under the Tracks':[178,38],'Through Traffic':[62,33],'Railroad Crossing':[142,27],'The Piers':[311,24],'The Crossing':[149,23],'Freight':[140,39],'Game Night':[205,23],'Grid':[166,30],'No Left Turn':[101,21],'Parking Garage':[92,16],'Rush Downtown':[169,27],'Flood Zone':[179,32],'Snow Day':[171,39],'Terminus':[343,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'Last Call':[95,22],'Wider Road':[115,30],'Shortcut':[253,34],'Wildfire':[130,30],'Ice Road':[104,30],'Moon Base':[31,30]};
+const GOLD={'Sunrunner':[30,30],'Red Canyon':[66,33],'Bypass':[150,30],'Baggage':[170,38],'Runway':[162,30],'Pileup':[238,30],'Drawbridge':[132,25],'First Road':[42,37],'Crossroads':[79,38],'Ring Road':[49,27],'Four Corners':[82,28],'Main Drag':[123,31],'Swap Sides':[158,30],'Under the Tracks':[178,38],'Through Traffic':[62,33],'Railroad Crossing':[142,27],'The Piers':[311,24],'The Crossing':[149,23],'Freight':[140,39],'Game Night':[205,23],'Grid':[166,30],'No Left Turn':[101,21],'Parking Garage':[92,16],'Rush Downtown':[169,27],'Flood Zone':[179,32],'Snow Day':[171,39],'Terminus':[343,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'Last Call':[95,22],'Wider Road':[115,30],'Shortcut':[253,34],'Wildfire':[130,30],'Ice Road':[104,30],'Moon Base':[31,30]};
 // hand-drawn roads wobble: speed by a mile an hour, cost by a thousand. Matching our best allows both
 LEVELS.forEach(L=>{const g=GOLD[L.name];if(g)L.gold={a:g[0],s:g[1]-1}});
 // every level is played upright on a phone, so a frame that is too thin or too square for the screen grows until
@@ -763,7 +764,7 @@ const RENAMED={'All to All':'Four Corners','One Big Flow':'Main Drag','Level Cro
   if(!store.lay216){['Four Corners','Wider Road','Siren','Demolition','Shortcut'].forEach(nm=>{const j=NAMES.indexOf(nm);if(store.tiles[j])store.tiles[j].net=null});store.lay216=1}
   if(!store.sc187){const j=NAMES.indexOf('Shortcut');if(store.tiles[j])store.tiles[j].net=null;store.sc187=1}
   // build 265 rebuilt Swap Sides: the mill wall would cut through old roads
-  if(!store.lay265){const j=NAMES.indexOf('Swap Sides');if(store.tiles[j])store.tiles[j].net=null;store.lay265=1}
+  if(!store.lay265){['Swap Sides','Pileup'].forEach(nm=>{const j=NAMES.indexOf(nm);if(store.tiles[j])store.tiles[j].net=null});store.lay265=1}
   if(!store.fit169){LEVELS.forEach((L,j)=>{if(L.grown&&store.tiles[j])store.tiles[j].net=null});store.fit169=1}
   store.order=NAMES;try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
@@ -5627,7 +5628,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='266';
+const BUILD='267';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
