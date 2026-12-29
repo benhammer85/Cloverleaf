@@ -3232,6 +3232,36 @@ function drawShade(now){const U=SUN();if(!U)return;const G=g;G.setTransform(...F
   if(Z.low>.5&&!Z.night){G.fillStyle=`rgba(255,110,40,${(.16*(Z.low-.5)/.5).toFixed(3)})`;G.fillRect(0,0,Fw,Fh)}
   drawSheds(G);
   if(Z.dark>0){G.fillStyle=`rgba(6,6,26,${(.72*Z.dark).toFixed(3)})`;G.fillRect(0,0,Fw,Fh)}}
+// Red Canyon survey: a drone runs down the canyon when the job opens and blows the dust off the crew's stakes. Orange pairs
+// mark the two necks a bridge can span; yellow flags mark the rockslides you can drive down. Before it passes they sit half buried
+let SURV0=0,SURVT=0;
+function survMarks(){const C=WORLD.hill?.canyon;if(!C)return[];const M=[];
+  for(const[ny,k]of C.necks){const cx=canyonX(ny);M.push({x:cx-k-.25,y:ny,c:'#ff8a3a',t:'span'},{x:cx+k+.25,y:ny,c:'#ff8a3a',t:'span'})}
+  for(const[ry,side,ext]of C.slides||[]){const cx=canyonX(ry),w=canyonW(ry);for(const f of[.92,.55,.2])M.push({x:cx+side*(w*.45+(w+ext)*f*.55+.3),y:ry,c:'#ffd23a',t:'ramp'})}
+  return M}
+function drawSurvey(now){if(!WORLD.hill?.canyon)return;const G=g;G.setTransform(...FM);const el=(performance.now()-SURV0)/1000,u=Math.max(2,Math.round(PPU/11));
+  const C=WORLD.hill.canyon,y0=T.y0-.5,y1=T.y1+.5,sp=3.2,dy=y0+el*sp,flying=dy<y1+.5;
+  const M=survMarks();
+  // a dashed span line across each neck once both ends are clear
+  for(let i=0;i+1<M.length&&M[i].t==='span';i+=2){const a=M[i],b=M[i+1],r=Math.min(1,Math.max(0,(dy-a.y)/1.2));if(r<=0)continue;
+    const[ax,ay]=toF(a.x,a.y),[bx,by]=toF(b.x,b.y);G.globalAlpha=.75*r;G.strokeStyle='#ff8a3a';G.lineWidth=u;G.setLineDash([3*u,3*u]);G.beginPath();G.moveTo(ax,ay);G.lineTo(bx,by);G.stroke();G.setLineDash([])}
+  G.globalAlpha=1;
+  for(const m of M){const r=Math.min(1,Math.max(0,(dy-m.y)/1.2)),[fx,fy]=toF(m.x,m.y),x=Math.round(fx),y=Math.round(fy),h=8*u;
+    // stake and flag
+    G.fillStyle='rgba(0,0,0,.4)';G.fillRect(x+u,y,2*u,u);
+    G.fillStyle='#d8c8a8';G.fillRect(x,y-h,u,h);
+    G.fillStyle=m.c;if(m.t==='span'){G.fillRect(x+u,y-h,4*u,3*u)}else{G.fillRect(x+u,y-h,3*u,2*u);G.fillRect(x+u,y-h+2*u,u,u)}
+    // red dust drifted over it; the drone's wash clears it
+    const cov=1-r*.85;G.fillStyle='#9a5634';G.globalAlpha=1;const dh=Math.round(h*.75*cov);
+    if(dh>0){G.fillRect(x-2*u,y-dh,5*u,dh);G.fillStyle='#bc7048';G.fillRect(x-u,y-dh,3*u,u)}
+    if(r>0&&r<1){G.globalAlpha=(1-r)*.6;G.fillStyle='#e8a070';for(let q=0;q<5;q++){const a=q*1.3+r*6;G.fillRect(Math.round(x+Math.cos(a)*r*5*u),Math.round(y-2*u+Math.sin(a)*r*3*u),u,u)}G.globalAlpha=1}}
+  if(!flying){if(!SURVT&&state==='build'){SURVT=1;toast("Survey's in. Orange stakes: narrow enough to bridge. Yellow flags: a slope you can drive down",'#9ff5ff')}return}
+  // the drone: a small quad with blinking light and a ground shadow, wobbling along the canyon line
+  const wx=canyonX(dy)+.35*Math.sin(el*3),[fx,fy]=toF(wx,dy),[sx,sy]=toF(wx+.5,dy+.5),x=Math.round(fx),y=Math.round(fy);
+  G.fillStyle='rgba(0,0,0,.35)';G.fillRect(Math.round(sx)-3*u,Math.round(sy)-u,6*u,2*u);
+  G.fillStyle='#2a2630';G.fillRect(x-u,y-u,3*u,3*u);G.fillStyle='#c8c0b8';for(const[a,b]of[[-3,-3],[3,-3],[-3,3],[3,3]]){G.fillRect(x+a*u-u,y+b*u,3*u,u)}
+  G.fillStyle='#6a6470';G.fillRect(x-2*u,y-2*u,u,u);G.fillRect(x+2*u,y-2*u,u,u);G.fillRect(x-2*u,y+2*u,u,u);G.fillRect(x+2*u,y+2*u,u,u);
+  if(((now*4)|0)%2){G.fillStyle='#ff3a3a';G.fillRect(x,y,u,u)}}
 // a shed: a short gravel drive off the road, a low hut with a solar roof, and three bay windows that light up as buggies park
 function drawSheds(G){if(!SHEDS.length)return;const u=Math.max(1,Math.round(PPU/14));
   for(const s_ of SHEDS){const[rx,ry]=toF(s_.x,s_.y),[fx,fy]=toF(s_.ox,s_.oy);G.strokeStyle='#8a7a5a';G.lineWidth=3*u;G.beginPath();G.moveTo(rx,ry);G.lineTo(fx,fy);G.stroke();
@@ -3400,7 +3430,7 @@ function update(dt){
 }
 
 /* ================= levels ================= */
-function enter(id){failSpot=null;tapped=0;rings=[];stuckT=null;stuckA=0;clearTimeout(nudgeT);
+function enter(id){failSpot=null;SURV0=performance.now();SURVT=0;tapped=0;rings=[];stuckT=null;stuckA=0;clearTimeout(nudgeT);
   // no road yet a few seconds into a job: say the goal again
   nudgeT=setTimeout(()=>{if(T?.id!==id||state!=='build'||T.endless||id<1||id>2||[...edges].some(e=>!e.stub&&!e.pre&&!e.old))return;toast('Join matching colors','#9ff5ff')},7000);
   clearTimeout(winT);$('end').classList.remove('on');speed=1;$('spdv').textContent='1×';
@@ -5534,7 +5564,7 @@ function draw(){
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
-  drawShade(now);drawSpanEdges();drawCuts();drawTank(now);drawLife(now);drawSolid();drawSnowOn(ground);drawTar(now);drawPave(now,0);if(expoCard){}else if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);drawLeavers();drawTideOver();if(!wreck?.e?.f)drawWreck(now);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);drawBlast(now);drawClose(now);drawMoon(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
+  drawShade(now);drawSurvey(now);drawSpanEdges();drawCuts();drawTank(now);drawLife(now);drawSolid();drawSnowOn(ground);drawTar(now);drawPave(now,0);if(expoCard){}else if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);drawLeavers();drawTideOver();if(!wreck?.e?.f)drawWreck(now);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);drawBlast(now);drawClose(now);drawMoon(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
   if(S.L?.rail)drawTrains();
   g.setTransform(...FM);drawTunnelLines(now);
   g.restore();
@@ -5864,7 +5894,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='286';
+const BUILD='287';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
