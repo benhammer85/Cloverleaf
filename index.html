@@ -407,7 +407,7 @@ const LEVELS=[
  {name:'Rail Yard',mood:'sodium',deco:[['roof',1.4,1.9,2.2,1.2,'SCRAP','amber'],['roof',20.4,11.1,2.2,1.2,'BAIL','pink']],twist:'Four streets, money for three bridges. Bridges can\'t touch.',
   towns:[],gates:[['N',5,1],['N',9.5,2],['N',14.5,3],['N',19,4],['S',5,3],['S',9.5,1],['S',14.5,4],['S',19,2]],frame:[1,1.5,23,12.5],
   rails:[{w:.9,p:[[-1,6.1],[25,6.1]]},{w:.9,p:[[-1,7],[25,7]]},{w:.9,p:[[-1,7.9],[25,7.9]]}],
-  routes:[[0,5],[5,0],[1,7],[7,1],[2,4],[4,2],[3,6],[6,3]],fly:1,tun:false,budget:205,goal:100,R:3.0,rail:{every:2.5},
+  routes:[[0,5],[5,0],[1,7],[7,1],[2,4],[4,2],[3,6],[6,3]],fly:1,tun:false,budget:205,goal:100,R:2.7,rail:{every:2.5},
   target:{a:185,c:2.05}},
  {name:'Zipper',mood:'cold',deco:[['roof',4.6,1.6,2.2,1.2,'BAIT','cyan'],['lot',16.4,11.2,2.6,1.3]],twist:'One bridge. Merge like a zipper.',
   towns:[],gates:[['N',8,2],['S',16,2],['N',16,3],['S',8,3],['W',4.5,4],['E',9.5,4]],frame:[2,1,22,13],rivers:[{w:2,p:[[1,7.4],[8,7],[16,7.3],[23,6.9]]}],
@@ -3388,7 +3388,7 @@ function postcard(){try{msg=null;intro=null;draw();const p0=toF(T.fr[0],T.fr[1])
   const pc=mkC(Wp,Hp),c=pc.getContext('2d');c.imageSmoothingEnabled=true;c.fillStyle=P.ink;c.fillRect(0,0,Wp,Hp);
   // a turned phone shows the map sideways with upright labels, so build the card from the map layers instead
   if(rot){c.imageSmoothingEnabled=false;const cut=L=>c.drawImage(L,p0[0],p0[1],fw,fh,0,0,Wp,Hp);cut(F);for(let z=1;z<=3;z++){if(flyS?.[z])cut(flyS[z]);if(flyL?.[z])cut(flyL[z])}
-    if(expC&&runTape.length>=8){c.globalCompositeOperation='multiply';c.fillStyle='rgba(28,26,52,.88)';c.fillRect(0,0,Wp,Hp);c.globalCompositeOperation='lighter';c.imageSmoothingEnabled=true;c.filter='blur(2px)';c.globalAlpha=.8;cut(expC);c.filter='none';c.globalAlpha=1;cut(expC);c.globalCompositeOperation='source-over'}}
+    /* every card is a plain snapshot of the city at work, never the light-trail replay */}
   else{c.setTransform(k,0,0,k,0,0);c.drawImage(cv,x*dpr,y*dpr,ws*dpr,hs*dpr,0,0,ws,hs)}return pc.toDataURL('image/jpeg',.78)}catch(e){return null}}
 let lastCard=null;
 function win(){
@@ -3743,6 +3743,31 @@ function drawWeather(d,now,wx){
 let lifeOff=0,lifeHeld=null;
 function lifeNow(now){if(paused||replay||expoCard){if(lifeHeld===null)lifeHeld=now;return lifeHeld-lifeOff}if(lifeHeld!==null){lifeOff+=now-lifeHeld;lifeHeld=null}return now-lifeOff}
 function drawCityLife(d,now){if(!T||S?.L?.space)return;const dk=1-dawn;
+  // the site's machines in their own colours, the way the crane is: at night the ground goes dim, the kit stays readable.
+  // placed on the block as it sits on screen, so a turned map still puts the office in a corner and the cones at the gate
+  for(const b of blockVis)if(b.site!=null&&b.site<3){const u=Math.max(1,Math.round(OPU/14)),st=b.site;
+    const C_=[[b.x,b.y],[b.x+b.w,b.y],[b.x,b.y+b.h],[b.x+b.w,b.y+b.h]].map(([x,y])=>toO(x,y)),X0=Math.round(Math.min(...C_.map(q=>q[0]))),Y0=Math.round(Math.min(...C_.map(q=>q[1]))),
+      X1=Math.round(Math.max(...C_.map(q=>q[0]))),Y1=Math.round(Math.max(...C_.map(q=>q[1]))),W=X1-X0,H=Y1-Y0,cl=(v,a,b_)=>Math.max(a,Math.min(b_,v)),
+      R_=(X,Y,x,y,w,h,col)=>{d.fillStyle=col;d.fillRect(X+x*u,Y+y*u,w*u,h*u)},
+      O_=(X,Y,x,y,w,h)=>{d.fillStyle=P.ink;d.fillRect(X+x*u-1,Y+y*u-1,w*u+2,h*u+2)};
+    if(W<14*u||H<10*u)continue;
+    // two work lights on poles at opposite corners, a cold pool around each
+    for(const[X,Y]of[[X0+2,Y0+2],[X1-2-2*u,Y1-2-u]]){const rr=8*u;d.save();d.globalCompositeOperation='lighter';const gr=d.createRadialGradient(X,Y,0,X,Y,rr);gr.addColorStop(0,'rgba(220,230,255,.3)');gr.addColorStop(1,'rgba(220,230,255,0)');d.fillStyle=gr;d.fillRect(X-rr,Y-rr,rr*2,rr*2);d.restore();
+      d.fillStyle=P.ink;d.fillRect(X-1,Y-1,2*u+2,u+2);d.fillStyle='#ffffff';d.fillRect(X,Y,2*u,u)}
+    // the site office: a white trailer in the far corner, two lit windows
+    {const X=X1-11*u-2,Y=Y0+3*u;O_(X,Y,0,0,10,4);R_(X,Y,0,0,10,4,'#d8d4e4');R_(X,Y,0,3,10,1,'#9a94ac');R_(X,Y,0,0,10,1,'#f0eef8');R_(X,Y,2,1,2,1,'#ffd27a');R_(X,Y,5,1,2,1,'#ffd27a');R_(X,Y,8,1,1,2,'#4a4458')}
+    // cones either side of the gate in the fence
+    const g1=toO(b.x+b.w*.58,b.y+b.h),g2=toO(b.x+b.w*.8,b.y+b.h);for(const[X,Y]of[g1,g2]){const x=Math.round(X),y=Math.round(Y);d.fillStyle=P.ink;d.fillRect(x-1,y-1,u+2,u+2);d.fillStyle='#ff7a1a';d.fillRect(x,y,u,u)}
+    const gm=[(g1[0]+g2[0])/2,(g1[1]+g2[1])/2],inX=cl(Math.round(gm[0]+(X0+W/2-gm[0])*.35),X0+2,X1-10*u),inY=cl(Math.round(gm[1]+(Y0+H/2-gm[1])*.35),Y0+2,Y1-4*u);
+    if(st===0){// the digger beside the heap, arm out to it
+      const[hx,hy]=toO(b.x+b.w*.3,b.y+b.h*.6),X=cl(Math.round(hx+5*u),X0+7*u,X1-8*u),Y=cl(Math.round(hy-3*u),Y0+9*u,Y1-7*u);
+      O_(X,Y,0,0,7,6);O_(X,Y,-4,2,4,1);O_(X,Y,-6,1,2,3);
+      R_(X,Y,0,0,7,1,'#1c1a24');R_(X,Y,0,5,7,1,'#1c1a24');R_(X,Y,1,1,5,4,'#f2b630');R_(X,Y,1,4,5,1,'#b07a18');R_(X,Y,4,1,2,2,'#9fd0ff');
+      R_(X,Y,-4,2,4,1,'#f2b630');R_(X,Y,-6,1,2,3,'#6a6478')}
+    if(st===1){// a mixer just inside the gate, waiting on the pour
+      const X=inX,Y=inY;O_(X,Y,0,0,9,3);R_(X,Y,0,0,3,3,'#e8e4f0');R_(X,Y,1,0,1,3,'#9fd0ff');R_(X,Y,3,0,6,3,'#d0ccd8');for(let k=3;k<9;k+=2)R_(X,Y,k,0,1,3,'#ff5a3a')}
+    if(st===2){// steel stacked in the near corner, red primer
+      const X=X0+3*u,Y=Y1-5*u;O_(X,Y,0,0,9,3);for(let r=0;r<3;r++)R_(X,Y,0,r,9,1,r===0?'#d0707a':r===1?'#a8505c':'#803c48')}}
   for(const b of blockVis)if(b.site===1||b.site===2){const[mx,my]=toO(b.x+b.w*.3,b.y+b.h*.35),L=Math.max(14,OPU*1.4),a=now*.05+b.x+.5*Math.sin(now*.13+b.y);const ca=Math.cos(a),sa=Math.sin(a);
     for(let s_=-L*.32;s_<=L;s_+=1){const x=Math.round(mx+ca*s_),y=Math.round(my+sa*s_);d.fillStyle=P.ink;d.fillRect(x-1,y-1,3,3)}
     for(let s_=-L*.32;s_<=L;s_+=1){const x=Math.round(mx+ca*s_),y=Math.round(my+sa*s_);d.fillStyle=(Math.round(s_)&1)?'#c89a3a':'#7a5c24';d.fillRect(x,y,1,1)}
@@ -3975,17 +4000,31 @@ function stampRoof(fx,fy,fw,fh,kinds,R_,n,dl=0){fx=Math.round(fx);fy=Math.round(
       break}}
   return first}
 // a building site behind a chain-link fence: bare dirt, then a dug foundation, then a steel frame
-function drawSite(b,fx,fy,fw,fh){fx=Math.round(fx);fy=Math.round(fy);fw=Math.round(fw);fh=Math.round(fh);const st=b.site,k=Math.max(4,Math.round(PPU*.3));
-  for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){let m=M_BANK,l=hsh((fx+x)>>1,((fy+y)>>1)+5)<.1?2:1;
-    if(x===0||y===0||x===fw-1||y===fh-1){m=M_CURB;l=(x+y)%4===0?4:1}
-    else if(st===1&&x>2&&y>2&&x<fw-3&&y<fh-3){l=hsh(x,y)<.2?1:0;if((x-3)%k===0&&(y-3)%k===0){m=M_RAIL;l=3}}
-    else if(st===2&&x>1&&y>1&&x<fw-2&&y<fh-2){m=M_CURB;l=2;const gx=(x-2)%k===0,gy=(y-2)%k===0;if(gx||gy){m=M_RAIL;l=gx&&gy?4:2}}
-    setPx(fx+x,fy+y,m,l)}
-  if(st===1||st===2){// the tower crane's mast where the boom turns, and the job's materials stacked along one side
-    const mx=fx+Math.round(fw*.3),my=fy+Math.round(fh*.35);for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)setPx(mx+i,my+j,M_YEL,i===0&&j===0?0:(i+j)&1?2:1);
-    const sy=fy+fh-3;for(let x=fx+Math.round(fw*.55);x<fx+fw-2;x++){if((x-fx)%4===3)continue;setPx(x,sy,M_ROOF,4);setPx(x,sy-1,M_ROOF,3)}
-    for(let x=fx+2;x<fx+Math.round(fw*.45);x++){setPx(x,fy+fh-3,M_RAIL,4);if(x&1)setPx(x,fy+fh-4,M_RAIL,2)}}
-  if(st===0){const tw=Math.max(5,Math.round(fw*.38)),th=Math.max(3,Math.round(PPU*.26));for(let y=0;y<th;y++)for(let x=0;x<tw;x++)setPx(fx+2+x,fy+2+y,M_ROOF,x===0||y===0?4:x===tw-1||y===th-1?1:3);setPx(fx+3+Math.round(tw/2),fy+2+th,M_LAMP,0)}}
+function drawSite(b,fx,fy,fw,fh){fx=Math.round(fx);fy=Math.round(fy);fw=Math.round(fw);fh=Math.round(fh);const st=b.site,k=Math.max(4,Math.round(PPU*.3)),S_=(x,y,m,l)=>{if(x>=0&&y>=0&&x<fw&&y<fh)setPx(fx+x,fy+y,m,l)},
+    Rc=(x,y,w,h,m,l)=>{for(let v=0;v<h;v++)for(let u=0;u<w;u++)S_(x+u,y+v,m,typeof l==='function'?l(u,v,w,h):l)},sd=hsh(fx,fy);
+  // bare dirt, churned, with a pair of tire ruts from the gate
+  for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){const n=hsh((fx+x)>>1,(fy+y)>>1);S_(x,y,M_GROUND,n<.12?3:n<.45?2:1)}
+  const gx=Math.round(fw*.62);for(let y=fh-2;y>Math.round(fh*.45);y--){const w_=Math.round(Math.sin(y*.35+sd*6)*.8);S_(gx+w_,y,M_ASPH,0);S_(gx+3+w_,y,M_ASPH,0)}
+  // chain-link fence on posts, open where the trucks come in
+  for(let x=0;x<fw;x++){if(x>=gx-1&&x<=gx+4)continue;const p=x%4===0;S_(x,0,M_CURB,p?4:2);S_(x,fh-1,M_CURB,p?4:2)}
+  for(let y=0;y<fh;y++){const p=y%4===0;S_(0,y,M_CURB,p?4:2);S_(fw-1,y,M_CURB,p?4:2)}
+  S_(gx-2,fh-1,M_RED,2);S_(gx+5,fh-1,M_RED,2);
+  const cx=Math.round(fw*.3),cy=Math.round(fh*.35);
+  if(st===0){// breaking ground: a dirt heap, the digger biting into it, and the site office
+    const hx=Math.round(fw*.3),hy=Math.round(fh*.6),hr=Math.max(3,Math.round(Math.min(fw,fh)*.2));
+    for(let y=-hr;y<=hr;y++)for(let x=-hr-1;x<=hr+1;x++){const d=Math.hypot(x/(hr+1),y/hr);if(d>1)continue;S_(hx+x,hy+y,M_BANK,d>.85?1:(x+y)<-hr*.4?4:(x+y)<0?3:2)}
+}
+  if(st===1){// the foundation: a dug pit with footings poured in rows and forms waiting for the next pour, a mixer at the gate
+    const px0=2,py0=2,pw=fw-4,ph=Math.round(fh*.62);
+    Rc(px0,py0,pw,ph,M_ASPH,(u,v,w,h)=>v===0||u===0?3:v===h-1||u===w-1?2:1);
+    for(let y=py0+2;y<py0+ph-1;y+=k)for(let x=px0+2;x<px0+pw-1;x+=k){S_(x,y,M_CURB,4);S_(x+1,y,M_CURB,3);S_(x,y+1,M_CURB,2);S_(x+1,y+1,M_CURB,2)}
+    for(let x=px0+2;x<px0+pw-2;x++)if((x>>1)%3)S_(x,py0+ph-2,M_RAIL,3);}
+  if(st===2){// steel going up: a girder grid, the low floors decked in, beams stacked by the gate
+    const px0=2,py0=2,pw=fw-4,ph=Math.round(fh*.66);
+    for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){const X=px0+x,Y=py0+y,gxx=x%k===0,gyy=y%k===0,dek=y>ph*.55;
+      if(gxx||gyy)S_(X,Y,M_RAIL,gxx&&gyy?4:2);else if(dek)S_(X,Y,M_CURB,(x+y)%5===0?1:3);else S_(X,Y,M_ASPH,hsh(X,Y)<.15?2:0)}}
+  if(st===1||st===2){// the tower crane's mast where the boom turns
+    for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)S_(cx+i,cy+j,M_YEL,i===0&&j===0?0:(i+j)&1?2:1)}}
 // a quarry: a stepped pit cut into the ground, a haul road down into it, a gravel heap and a loader
 function drawQuarry(b,fx,fy,fw,fh){fx=Math.round(fx);fy=Math.round(fy);fw=Math.round(fw);fh=Math.round(fh);const st=Math.max(2,Math.round(PPU*.15)),R=Math.min(fw,fh)/2;
   // a rounded, ragged rim; benches step down toward a dark floor, lit on the far wall, shadowed on the near one
@@ -5785,7 +5824,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='279';
+const BUILD='281';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -5946,7 +5985,7 @@ function cityLayout(){
     const p=[];for(let x=a;x<=b;x+=.5)p.push([x,bY(k,x)]);streets.push({p,w:1.4,ave:1})}
   for(const[a,b]of conns){const ax=a.x+a.ox*.6,ay=a.y+a.oy*.6,bx=b.x+b.ox*.6,by=b.y+b.oy*.6,p=[[a.x,a.y]];
     for(let t=0;t<=1.001;t+=.1){const u=1-t,c1=[ax+a.ox*1,ay+a.oy*1],c2=[bx+b.ox*1,by+b.oy*1];p.push([u*u*u*ax+3*u*u*t*c1[0]+3*u*t*t*c2[0]+t*t*t*bx,u*u*u*ay+3*u*u*t*c1[1]+3*u*t*t*c2[1]+t*t*t*by])}
-    p.push([b.x,b.y]);stubs.push({p,w:.8,conn:1})}
+    p.push([b.x,b.y]);stubs.push({p,w:.8,conn:1,ma:a.m.i,mb:b.m.i})}
   // water: the main river down the city, and the side rivers that feed it
   const water=[];const piece=(a,b,wa,wb)=>{const p=[];for(let t=0;t<=1.001;t+=.04){const u=1-t,dy=(b[1]-a[1])*.5,x=u*u*u*a[0]+3*u*u*t*a[0]+3*u*t*t*b[0]+t*t*t*b[0],yy=u*u*u*a[1]+3*u*u*t*(a[1]+dy)+3*u*t*t*(b[1]-dy)+t*t*t*b[1];p.push([x,yy,wa+(wb-wa)*t])}water.push(p)};
   let prev=[XR,0,2.2];
@@ -5976,6 +6015,8 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
   const line=(P,w)=>{c.lineWidth=w;c.beginPath();P.forEach(([x,y],k)=>k?c.lineTo(x,y):c.moveTo(x,y));c.stroke()};
   const net=(rec,L_,want)=>{if(rec?.net?.E){for(const[,,f,P,,,,,ring]of rec.net.E)if(want(f)){c.lineWidth=f===1?.62:.62;polyPath(c,P);c.stroke()}}else if(want(0))for(const o of L_.old||[])line(catmull(o.p,8),.62)};
   const gates=(L_,w)=>{for(const g of levelGates(L_)){if(g.door)continue;for(const sd of[1,-1]){const ox=g.bx+g.rx*LANEW*sd,oy=g.by+g.ry*LANEW*sd;line([[ox,oy],[ox+g.ux*1.3,oy+g.uy*1.3]],w)}}};
+  // a street between two districts is only paved once both are finished; an expressway opens with the chapter that builds it
+  const XWJ=['Rush Downtown','Cloverleaf'].map(n=>LEVELS.findIndex(l=>l.name===n)),xwOn=k=>XWJ[k]>=0&&done(XWJ[k]),connOn=s_=>done(s_.ma)&&done(s_.mb),XW=L.xway.filter((_,k)=>xwOn(k));
   const M={};
   M.water=mask(()=>{U();for(const p of L.water)for(const[x,y,w]of p){c.beginPath();c.arc(x,y,w/2,0,7);c.fill()}
     for(const k of[0,1])for(const p of L.water)for(let j=0;j<p.length-1;j++){const[a,b,w]=p[j],[e,f]=p[j+1];c.lineWidth=w;c.beginPath();c.moveTo(a,b);c.lineTo(e,f);c.stroke()}
@@ -5990,12 +6031,12 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
   M.lot=mask(()=>{for(const m of L.D)inD(m,L_=>{for(const[a,b,cc,d]of L_.lots||[])c.fillRect(a+.1,b+.1,cc-a-.2,d-b-.2)})});
   M.city=mask(()=>{for(const m of L.D)inD(m,L_=>{for(const[a,b,cc,d]of L_.city||[])c.fillRect(a+.1,b+.1,cc-a-.2,d-b-.2)})});
   M.rail=mask(()=>{for(const m of L.D)inD(m,L_=>{for(const r of L_.rails||[])line(catmull(r.p,12),.34)})});
-  M.road=mask(()=>{glob(()=>{for(const s of L.streets)line(s.p,s.w);for(const s of L.stubs)if(!s.conn)line(s.p,s.w)});U();for(const s of L.stubs)if(s.conn)line(s.p,s.w);
+  M.road=mask(()=>{glob(()=>{for(const s of L.streets)line(s.p,s.w);for(const s of L.stubs)if(!s.conn)line(s.p,s.w)});U();for(const s of L.stubs)if(s.conn&&connOn(s))line(s.p,s.w);
     for(const m of L.D)inD(m,(L_,rec)=>{gates(L_,.42);net(rec,L_,f=>!f);if(L_.mway){const G=levelGates(L_);for(const[i,j]of L_.mway)if(G[i]&&G[j])line([[G[i].bx,G[i].by],[G[j].bx,G[j].by]],.9)}})});
   M.line=mask(()=>{glob(()=>{for(const s of L.streets)line(s.p,.14)})});
   M.tun=mask(()=>{for(const m of L.D)inD(m,(L_,rec)=>{c.setLineDash([.3,.3]);net(rec,L_,f=>f===2);c.setLineDash([])})});
   M.deck=mask(()=>{for(const m of L.D)inD(m,(L_,rec)=>net(rec,L_,f=>f===1))});
-  M.xw=mask(()=>{U();for(const p of L.xway)line(p,1.1)});M.xwl=mask(()=>{U();for(const p of L.xway)line(p,.14)});
+  M.xw=mask(()=>{U();for(const p of XW)line(p,1.1)});M.xwl=mask(()=>{U();for(const p of XW)line(p,.14)});
   // district of each pixel
   const dist=new Int16Array(N).fill(-1);for(const m of L.D){const x0=Math.floor(m.x*CPU),y0=Math.floor(m.y*CPU),x1=Math.ceil((m.x+m.w)*CPU),y1=Math.ceil((m.y+m.h)*CPU);for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)dist[y*Wp+x]=m.i}
   const R=rng(5150),litF=ndone/LEVELS.length;
@@ -6054,7 +6095,7 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
   for(let i=0;i<N;i+=7){if(MAT[i]!==1||!litAt(i))continue;const x=i%Wp,y=(i/Wp)|0;if(hsh(x,y)<.5)continue;bc.fillStyle=hsh(y,x)<.5?'rgba(255,92,168,.45)':'rgba(69,232,255,.4)';bc.fillRect(x,y,1,2)}
   // car routes for the animation: every street and exit road, and the roads the player built in lit districts
   const routes=[];const toPx=p=>p.map(([x,y])=>[x*CPU,y*CPU]);
-  for(const s of L.streets.concat(L.stubs))routes.push({p:toPx(s.p),lit:true});for(const p of L.xway)routes.push({p:toPx(p),lit:true,xw:1});
+  for(const s of L.streets.concat(L.stubs.filter(s_=>!s_.conn||connOn(s_))))routes.push({p:toPx(s.p),lit:true});for(const p of XW)routes.push({p:toPx(p),lit:true,xw:1});
   for(const m of L.D){const rec=store.tiles[m.i];if(!done(m.i)||!rec?.net?.E)continue;for(const[,,f,P]of rec.net.E){if(f===2)continue;const p=[];for(let k=0;k<P.length;k+=2){const x=m.x+P[k]-m.fx,y=m.y+P[k+1]-m.fy;if(x>=m.x&&x<=m.x+m.w&&y>=m.y&&y<=m.y+m.h)p.push([x*CPU,y*CPU])}if(p.length>1)routes.push({p,lit:true})}}
   for(const r of routes){let s=0;r.cum=[0];for(let k=1;k<r.p.length;k++){s+=Math.hypot(r.p[k][0]-r.p[k-1][0],r.p[k][1]-r.p[k-1][1]);r.cum.push(s)}r.len=s}
   // the expressways sit on their own layer, so they can fade away when you zoom in to look at a district
@@ -6063,7 +6104,12 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
     const lt=litAt(i),x=i%Wp,y=(i/Wp)|0,edge=[1,-1,Wp,-Wp].some(o=>!M.xw[i+o]);XB[i]=edge?hexA(lt?'#7a74a0':'#3e3a58'):M.xwl[i]&&((x+y)>>1)%3===0?col.line[lt?0:1]:col.deck[lt?0:1];
     if(!edge&&lt&&!M.xwl[i]&&hsh(x,y)<.03)XB[i]=hexA('#e8c070')}
   xc.putImageData(xi,0,0);
-  return{base,gl,G2,Wp,Hp,xw,routes:routes.filter(r=>r.len>4),cranes,dawn,litAt,MAT}}
+  // what is still to come, drawn as a survey line: dashed streets between unfinished neighbors, and the expressways not yet built
+  const plan=mkC(Wp,Hp),pc=plan.getContext('2d');pc.setTransform(CPU,0,0,CPU,0,0);pc.lineCap='butt';
+  pc.strokeStyle='rgba(138,132,168,.55)';pc.lineWidth=.22;pc.setLineDash([.5,.45]);for(const s_ of L.stubs)if(s_.conn&&!connOn(s_)){pc.beginPath();s_.p.forEach(([x,y],k)=>k?pc.lineTo(x,y):pc.moveTo(x,y));pc.stroke()}
+  L.xway.forEach((p,k)=>{if(xwOn(k))return;pc.strokeStyle='rgba(138,132,168,.42)';pc.lineWidth=.3;pc.setLineDash([1.4,1]);pc.beginPath();p.forEach(([x,y],j)=>j?pc.lineTo(x,y):pc.moveTo(x,y));pc.stroke();
+    pc.lineWidth=.12;pc.setLineDash([.4,1.9]);pc.beginPath();p.forEach(([x,y],j)=>j?pc.lineTo(x+.55,y):pc.moveTo(x+.55,y));pc.stroke()});
+  return{plan,xwOn,XWJ,base,gl,G2,Wp,Hp,xw,routes:routes.filter(r=>r.len>4),cranes,dawn,litAt,MAT}}
 // the built city is kept until a job's result changes, and is drawn ahead of time while the Jobs screen is open
 const cityKey=()=>LEVELS.map((_,i)=>{const r=store.tiles[i];return r?.done?(r.stars||0)+':'+(r.net?.E?.length||0):'-'}).join(',');
 function cityPrep(){const k=cityKey();if(CITY.key===k&&CITY.st)return;CITY.key=k;CITY.lay=cityLayout();CITY.st=cityStatic();CITY.cars=null}
@@ -6094,6 +6140,11 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
   c.imageSmoothingEnabled=true;c.globalCompositeOperation='lighter';if(A&&pa<1){c.globalAlpha=1-pa;c.drawImage(A.from.gl,0,0,S.Wp,S.Hp);c.globalAlpha=pa}c.drawImage(S.gl,0,0,S.Wp,S.Hp);c.globalAlpha=1;c.globalCompositeOperation='source-over';
   if(A&&pa>=1)CITY.anim=null;
   const xa=Math.max(.12,Math.min(1,1-(CITY.z-9)/9));c.imageSmoothingEnabled=false;c.globalAlpha=xa;c.drawImage(S.xw,0,0);c.globalAlpha=1;
+  c.imageSmoothingEnabled=true;c.drawImage(S.plan,0,0);c.imageSmoothingEnabled=false;
+  // every job not yet done keeps a dashed outline on the dark ground, so you can see what's left; the next one breathes
+  {const nx=cityNext(),lw=Math.max(1,1.6/k);c.lineWidth=lw;for(const d of L.D){if(store.tiles[d.i]?.done)continue;const x=d.x*CPU,y=d.y*CPU,w=d.w*CPU,h=d.h*CPU;
+    if(d.i===nx){const a=.55+.45*Math.sin(now*3);c.setLineDash([]);c.strokeStyle=`rgba(255,196,87,${a})`;c.lineWidth=lw*1.6;c.strokeRect(x,y,w,h);c.fillStyle=`rgba(255,196,87,${.05+.05*a})`;c.fillRect(x,y,w,h);c.lineWidth=lw}
+    else{c.setLineDash([4,3]);c.strokeStyle=unlocked(d.i)?'rgba(170,164,200,.6)':'rgba(120,114,150,.42)';c.strokeRect(x,y,w,h)}}c.setLineDash([])}
   // traffic: a pair of headlights and a tail light, only where the lights are on
   for(const q of CITY.cars){q.s+=q.d*q.v*dt;if(q.s<0||q.s>q.r.len){q.d=-q.d;q.s=Math.max(0,Math.min(q.r.len,q.s))}
     const R_=q.r;let j=1;while(j<R_.cum.length-1&&R_.cum[j]<q.s)j++;const a=R_.p[j-1],b=R_.p[j],l=(R_.cum[j]-R_.cum[j-1])||1,t=(q.s-R_.cum[j-1])/l,ux=(b[0]-a[0])/l*q.d,uy=(b[1]-a[1])/l*q.d,x=a[0]+(b[0]-a[0])*t-uy*.8,y=a[1]+(b[1]-a[1])*t+ux*.8;
@@ -6105,9 +6156,26 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
   if(S.dawn){const gd=c.createLinearGradient(0,0,r.width,r.height);gd.addColorStop(0,'rgba(255,170,110,.22)');gd.addColorStop(.6,'rgba(255,120,140,.08)');gd.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gd;c.fillRect(0,0,r.width,r.height)}
   // the name plate of the district under the pointer, and all of them once you zoom in
   c.font="16px 'Cloverleaf Sign',monospace";c.textAlign='center';c.textBaseline='middle';
-  for(const d of L.D){const show=d.i===CITY.hov||d.i===CITY.sel||CITY.z>14;if(!show)continue;const rec=store.tiles[d.i],dn=!!rec?.done,nm=LEVELS[d.i].name.toUpperCase()+(dn?' '+'★'.repeat(rec.stars||0):''),
+  // each unfinished district carries its job number; the next one says so
+  {const nx=cityNext();for(const d of L.D){if(store.tiles[d.i]?.done||d.i===CITY.sel||d.i===CITY.hov)continue;const sw=d.w*CITY.z,sh=d.h*CITY.z;if(Math.min(sw,sh)<34&&d.i!==nx)continue;
+    const[cx,cy]=V.rot?V.toS(CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z):[CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z],t=(d.i===nx?'NEXT  ':'')+String(d.i).padStart(2,'0');
+    const tw=c.measureText(t).width+12;c.fillStyle='rgba(8,6,14,.8)';c.fillRect(cx-tw/2,cy-11,tw,22);c.fillStyle=d.i===nx?'#ffc457':unlocked(d.i)?'#aaa4c8':'#6a6488';c.fillText(t,cx,cy+1)}}
+  // the planned expressways say what opens them, once you're close enough to read it
+  if(CITY.z>3)L.xway.forEach((p,kx)=>{if(S.xwOn(kx))return;const q=p[Math.round(p.length*(kx?.62:.38))],[cx,cy]=V.rot?V.toS(CITY.x+q[0]*CITY.z,CITY.y+q[1]*CITY.z):[CITY.x+q[0]*CITY.z,CITY.y+q[1]*CITY.z],t='EXPRESSWAY: '+LEVELS[S.XWJ[kx]].name.toUpperCase()+' OPENS IT',tw=c.measureText(t).width+12;
+    c.fillStyle='rgba(8,6,14,.78)';c.fillRect(cx-tw/2,cy-11,tw,22);c.fillStyle='#8a84a8';c.fillText(t,cx,cy+1)});
+  for(const d of L.D){const show=d.i===CITY.hov||d.i===CITY.sel||CITY.z>14;if(!show)continue;if(d.i===CITY.sel){cityCard(c,V,d);continue}const rec=store.tiles[d.i],dn=!!rec?.done,nm=LEVELS[d.i].name.toUpperCase()+(dn?' '+'★'.repeat(rec.stars||0):''),
       [cx,cy]=V.rot?V.toS(CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z):[CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+d.y*CITY.z+18],tw=c.measureText(nm).width+16;
     c.fillStyle='rgba(8,6,14,.88)';c.fillRect(cx-tw/2,cy-12,tw,24);c.strokeStyle=dn?'#ffc457':'#3a3456';c.lineWidth=2;c.strokeRect(cx-tw/2,cy-12,tw,24);c.fillStyle=dn?'#ffc457':'#8a84a8';c.fillText(nm,cx,cy+1)}}
+// the next job to play: the first one that's open and not done
+function cityNext(){for(let i=0;i<LEVELS.length;i++)if(!LEVELS[i].endless&&unlocked(i)&&!store.tiles[i]?.done)return i;return -1}
+// tap a district: its name and stars, your best, and what a second tap does
+function cityCard(c,V,d){const rec=store.tiles[d.i],dn=!!rec?.done,op=unlocked(d.i),n=String(d.i).padStart(2,'0'),
+    l1=n+'  '+LEVELS[d.i].name.toUpperCase()+(dn?'  '+'★'.repeat(rec.stars||0)+'☆'.repeat(Math.max(0,3-(rec.stars||0))):''),
+    l2=dn?(rec.best?.a!=null?'BEST '+money(rec.best.a)+'  ·  ':'')+'TAP AGAIN TO IMPROVE':op?'TAP AGAIN TO PLAY':'FINISH JOB '+String(d.i-1).padStart(2,'0')+' FIRST',
+    [cx,cy]=V.rot?V.toS(CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z):[CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z],
+    tw=Math.max(c.measureText(l1).width,c.measureText(l2).width)+20,X=Math.max(4,Math.min(c.canvas.width/(window.devicePixelRatio||1)-tw-4,cx-tw/2));
+  c.fillStyle='rgba(8,6,14,.92)';c.fillRect(X,cy-24,tw,48);c.strokeStyle=dn?'#ffc457':op?'#aaa4c8':'#3a3456';c.lineWidth=2;c.strokeRect(X,cy-24,tw,48);
+  c.textAlign='left';c.fillStyle=dn?'#ffc457':'#e8e4f0';c.fillText(l1,X+10,cy-10);c.fillStyle=op?'#aaa4c8':'#6a6488';c.fillText(l2,X+10,cy+12);c.textAlign='center'}
 function cityHit(px,py){const L=CITY.lay,x=(px-CITY.x)/CITY.z,y=(py-CITY.y)/CITY.z;return L.D.find(d=>x>=d.x&&x<=d.x+d.w&&y>=d.y&&y<=d.y+d.h)?.i??-1}
 function cityZoom(f,px,py){const z0=CITY.z,L=CITY.lay,V=cityView(),zmin=Math.min(V.vw/L.W,V.vh/L.H)*.6,z=Math.max(zmin,Math.min(CPU*7,z0*f));CITY.x=px-(px-CITY.x)*z/z0;CITY.y=py-(py-CITY.y)*z/z0;CITY.z=z}
 {const cv_=document.getElementById('cityv'),pos=e=>{const r=cv_.getBoundingClientRect();return CITY.lay?cityView().toV(e.clientX-r.left,e.clientY-r.top):[e.clientX-r.left,e.clientY-r.top]};
