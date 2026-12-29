@@ -404,6 +404,11 @@ const LEVELS=[
   towns:[],gates:[['N',8,2],['S',8,2],['N',16,4],['S',16,4],['W',4.5,6],['E',10.5,6]],frame:[2,3,22,12],rails:[{w:.9,p:[[-1,11.8],[2.5,10.6],[8,8.4],[13,6.6],[17,5.2],[21.5,3.4],[25,2]]}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:290,goal:80,R:3.0,rail:{every:6},tunMax:1,
   target:{a:155,c:1.67}},
+ {name:'Rail Yard',mood:'sodium',deco:[['roof',1.4,1.9,2.2,1.2,'SCRAP','amber'],['roof',20.4,11.1,2.2,1.2,'BAIL','pink']],twist:'Four streets, money for three bridges. Bridges can\'t touch.',
+  towns:[],gates:[['N',5,1],['N',9.5,2],['N',14.5,3],['N',19,4],['S',5,3],['S',9.5,1],['S',14.5,4],['S',19,2]],frame:[1,1.5,23,12.5],
+  rails:[{w:.9,p:[[-1,6.1],[25,6.1]]},{w:.9,p:[[-1,7],[25,7]]},{w:.9,p:[[-1,7.9],[25,7.9]]}],
+  routes:[[0,5],[5,0],[1,7],[7,1],[2,4],[4,2],[3,6],[6,3]],fly:1,tun:false,budget:205,goal:100,R:3.0,rail:{every:2.5},
+  target:{a:185,c:2.05}},
  {name:'Zipper',mood:'cold',deco:[['roof',4.6,1.6,2.2,1.2,'BAIT','cyan'],['lot',16.4,11.2,2.6,1.3]],twist:'One bridge. Merge like a zipper.',
   towns:[],gates:[['N',8,2],['S',16,2],['N',16,3],['S',8,3],['W',4.5,4],['E',9.5,4]],frame:[2,1,22,13],rivers:[{w:2,p:[[1,7.4],[8,7],[16,7.3],[23,6.9]]}],
   old:[{p:[[12,4.6],[12.1,7.1],[12,9.6]]}],waterX:12,
@@ -5780,7 +5785,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='278';
+const BUILD='279';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
