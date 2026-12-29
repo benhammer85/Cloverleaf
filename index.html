@@ -5452,7 +5452,7 @@ function draw(){
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
-  drawShade(now);drawSpanEdges();drawCuts();drawTank(now);drawLife(now);drawSnowOn(ground);drawTar(now);drawPave(now,0);if(expoCard){}else if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);drawLeavers();drawTideOver();if(!wreck?.e?.f)drawWreck(now);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);drawBlast(now);drawClose(now);drawMoon(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
+  drawShade(now);drawSpanEdges();drawCuts();drawTank(now);drawLife(now);drawSolid();drawSnowOn(ground);drawTar(now);drawPave(now,0);if(expoCard){}else if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);drawLeavers();drawTideOver();if(!wreck?.e?.f)drawWreck(now);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);drawBlast(now);drawClose(now);drawMoon(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
   if(S.L?.rail)drawTrains();
   g.setTransform(...FM);drawTunnelLines(now);
   g.restore();
@@ -5603,6 +5603,19 @@ let pz=0,pzK=0,scanC=null,scanP=null,bp=0,bpKey='',bpGate=null;
 /* ---- the drafting table ----
    While you build, the city goes quiet and cool: the colour drains to a blueprint blue, a fine drafting grid lies over
    the map, and every road you've drawn is traced in white linework. Press Start and the ink lifts off into the night city. */
+let bpS=0;
+function drawSolid(){const want=state==='build'&&!replay&&!expoCard&&!T.endless&&S?.L?1:0;bpS+=(want-bpS)*.15;if(bpS<.01)return;const bp=bpS;
+  g.save();g.setTransform(...FM);
+  // while you build, the city says what a road can cross: solid buildings get a red hatch and a hard outline,
+  // the low blocks a road just clears fade back toward the ground
+  {const rc=b=>{const[p0,p1]=toF(b.x,b.y),[q0,q1]=toF(b.x+b.w,b.y+b.h);return[Math.round(Math.min(p0,q0)),Math.round(Math.min(p1,q1)),Math.round(Math.abs(q0-p0)),Math.round(Math.abs(q1-p1))]};
+    g.globalAlpha=.62*bp;g.fillStyle='#0b1430';for(const b of blockVis)if(b.fill&&!b.solid){const[x,y,w,h]=rc(b);g.fillRect(x,y,w,h)}
+    const sp=Math.max(4,Math.round(PPU*.32)),lw=Math.max(1,Math.round(PPU*.06));
+    for(const b of blockVis){if(!b.solid)continue;const[x,y,w,h]=rc(b);g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
+      g.globalAlpha=.42*bp;g.strokeStyle='#ff4a5a';g.lineWidth=lw;g.beginPath();for(let k=-h;k<w;k+=sp){g.moveTo(x+k,y+h);g.lineTo(x+k+h,y)}g.stroke();g.restore();
+      g.globalAlpha=.9*bp;g.strokeStyle='#ff6a78';g.lineWidth=lw;g.strokeRect(x+lw/2,y+lw/2,w-lw,h-lw)}
+    g.globalAlpha=1}
+  g.restore()}
 function drawBlueprint(now){const want=state==='build'&&!replay&&!T.endless?1:0;bp+=(want-bp)*.12;if(bp<.01)return;
   g.save();g.setTransform(1,0,0,1,0,0);const X=ox*dpr,Y=oy*dpr,Wd=Dw*Sc*dpr,Hd=Dh*Sc*dpr;
   g.globalCompositeOperation='saturation';g.globalAlpha=.75*bp;g.fillStyle='#808080';g.fillRect(X,Y,Wd,Hd);
@@ -5767,7 +5780,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='277';
+const BUILD='278';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
