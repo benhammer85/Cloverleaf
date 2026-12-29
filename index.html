@@ -425,7 +425,7 @@ const LEVELS=[
    city:[[10.6,1.5,13.4,3.7],[10.6,5.1,13.4,8.9],[10.6,10.3,13.4,12.5]],
    routes:[[0,3],[3,0],[1,2],[2,1],[4,5],[5,4]],rush:{home:[0,1],work:[2,3],period:60,first:8},fly:2,tun:false,budget:250,goal:90,R:2.4,
    target:{a:175,c:1.3},},
- {name:'Crossover',mood:'sodium',deco:[['roof',2,1.2,2.4,1.2,'TIRES','amber'],['lot',18.6,11.4,2.6,1.3]],twist:'Left turns wait for a gap in oncoming traffic. Swap the two sides of the avenue before the bridge, and nobody turns across anybody.',
+ {name:'Crossover',mood:'sodium',deco:[['roof',2,1.2,2.4,1.2,'TIRES','amber'],['lot',18.6,11.4,2.6,1.3]],twist:'Left turns wait for a gap in oncoming traffic. Swap the two sides of the avenue before the bridge, and nobody turns across anybody.',hint:{txt:'Swap the two sides of the avenue where the dashed arrows are.',arrows:[[7.8,7.58,9.4,6.42],[9.4,7.58,7.8,6.42],[14.6,6.42,16.2,7.58],[16.2,6.42,14.6,7.58]]},
   towns:[],gates:[['W',7,1,1.6],['E',7,2,1.6],['N',12,3,1.6],['S',12,4,1.6]],uniq:1,
   mway:[[2,3,1],[3,2,1]],
   routes:[[0,1],[1,0],[0,1],[1,0],[0,2],[1,3],[2,1],[3,0],[0,2],[1,3],[2,1],[3,0],[0,3],[1,2],[2,0],[3,1],[2,3],[3,2]],noRing:true,fly:1,tun:false,budget:150,goal:100,R:2.0,
@@ -2400,7 +2400,7 @@ let trainN=0;
 // every train is different: a lit commuter set, a string of boxcars, or a line of tankers, three to six cars long
 const TKINDS=['pass','box','tank','box'],BOXC=['#7a3b2e','#2f5a6e','#6b6a3a','#4a3a6a','#8a5a1e','#5a2a3a'];
 let frK=0;
-function newTrain(o){o.kind=TKINDS[Math.random()*TKINDS.length|0];o.n=o.kind==='pass'?3+(Math.random()*2|0):4+(Math.random()*3|0);const FR=S.L.rail?.freight;if(FR&&(frK++%FR.every===FR.every-1)){o.kind=TKINDS.find(k=>k!=='pass')||o.kind;o.n=FR.n;o.v=FR.v;o.long=1}
+function newTrain(o){o.kind=TKINDS[Math.random()*TKINDS.length|0];o.n=o.kind==='pass'?3+(Math.random()*2|0):4+(Math.random()*3|0);const FR=S.L.rail?.freight;if(FR&&(frK++%FR.every===FR.every-1)){o.kind=TKINDS.find(k=>k!=='pass')||o.kind;o.n=FR.n;o.v=FR.v;o.long=1;tipOnce('freight','Long freight coming. The crossing stays shut for about twenty seconds')}
   o.cols=[...Array(o.n)].map(()=>Math.random()*BOXC.length|0);return o}
 function carSprite(o,k){if(!o||!o.kind||o.kind==='pass')return trainPix(k===0);return trainPix2(o.kind,k===0,o.cols[k]||0)}
 function trainPix2(kind,loco,ci){const key='tr2'+kind+loco+ci;let sp=spriteCache.get(key);if(sp)return sp;const L=22,W=8,c=mkC(L,W),x=c.getContext('2d');
@@ -3585,6 +3585,14 @@ function jamWhy(sp){const n=sp?.n;
   if(n.mg)return 'Too many cars merged here.';
   return 'Traffic backed up here.'}
 // gridlock doesn't cut straight to the card: time slows for a beat while the city dims around the jam
+const failN={};
+// a job's hint shows only after you've failed it once: dashed arrows in build mode, a line on the fail card
+function drawHint(){const H=S.L.hint;if(!H||state!=='build'||!failN[S.L.name])return;const G=g;G.setTransform(...FM);const u=Math.max(3,Math.round(PPU/8)),a=.75+.25*Math.sin(performance.now()/300);G.globalAlpha=a;
+  for(const pass of[0,1]){G.strokeStyle=G.fillStyle=pass?'#ffc457':'#0a0612';G.lineWidth=pass?u:u+4;
+  for(const[x1,y1,x2,y2]of H.arrows){const[ax,ay]=toF(x1,y1),[bx,by]=toF(x2,y2),l=Math.hypot(bx-ax,by-ay)||1,ux=(bx-ax)/l,uy=(by-ay)/l,h=u*3.2+(pass?0:2);
+    G.setLineDash([3*u,2*u]);G.beginPath();G.moveTo(ax,ay);G.lineTo(bx-ux*h*.7,by-uy*h*.7);G.stroke();G.setLineDash([]);
+    G.beginPath();G.moveTo(bx+ux*(pass?0:2),by+uy*(pass?0:2));G.lineTo(bx-ux*h-uy*h*.65,by-uy*h+ux*h*.65);G.lineTo(bx-ux*h+uy*h*.65,by-uy*h-ux*h*.65);G.closePath();G.fill()}}
+  G.globalAlpha=1}
 function fail(en,why0,now_){
   if(!now_){if(slowFail)return;if(state==='run'){slowFail={t0:performance.now()/1000,en,why0,spot:jamSpot()};failSpot=slowFail.spot;return}}
   if(S.L?.endless){endlessOver(en,why0);return}
@@ -3593,7 +3601,8 @@ function fail(en,why0,now_){
   const lit=nodes.some(isCross),dbj=bridges.length&&S.L.boats?.mode==='auto',rlj=xings.length>0;
   failSpot=failSpot||jamSpot();
   const why=why0||(S.L.market&&mktShut?'Roadwork closed the only way.':FERRY&&!lit&&FERRY.e.A.length+FERRY.e.B.length>=4?'The ferry fell behind.':rlj&&!lit?'Trains held the gates.':dbj&&!lit?'The drawbridge kept rising.':jamWhy(failSpot))||(en?`${S.L.space?'Buggies':'Cars'} piled up at ${en.name?'the '+en.name.toLowerCase():'an exit'}: the road can't clear them fast enough. ${WORLD.hill?'Steep grades and tight bends':'Tight bends'} slow everyone down.`:'');
-  $('endp').textContent=keepGoing?`Jammed after ${delivered} trips. The job still counts.`:`${delivered} of ${S.goal} made it. ${why}`;if(keepGoing)setHead('Jammed','#ffb43c');
+  if(!keepGoing)failN[S.L.name]=(failN[S.L.name]||0)+1;
+  $('endp').textContent=keepGoing?`Jammed after ${delivered} trips. The job still counts.`:`${delivered} of ${S.goal} made it. ${why}`+(S.L.hint?' '+S.L.hint.txt:'');if(keepGoing)setHead('Jammed','#ffb43c');
   /* the card moves out of the way of the jam: to the top if the jam is low on screen */
   {const E_=$('end');E_.classList.add('strip');let low=true;if(failSpot){const[,sy]=toS(failSpot.x,failSpot.y);low=sy>cv.clientHeight*.5}const side=innerHeight<500&&innerWidth>innerHeight*1.3;E_.classList.toggle('side',side);if(side){let lft=false;if(failSpot){const[sx]=toS(failSpot.x,failSpot.y);lft=sx>cv.clientWidth*.5}E_.classList.toggle('left',lft)}E_.classList.toggle('top',!side&&!!failSpot&&low);E_.style.paddingTop=E_.classList.contains('top')?Math.round(document.querySelector('header').getBoundingClientRect().bottom+6)+'px':''}
   for(let h_=0;h_<4;h_++)setTimeout(()=>sfx.honk?.(),h_*110);
@@ -5640,7 +5649,7 @@ function draw(){
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
-  drawShade(now);if(S.L.bay){g.setTransform(...FM);drawSheds(g)}drawSurvey(now);drawSpanEdges();drawCuts();drawTank(now);drawLife(now);drawSolid();drawSnowOn(ground);drawTar(now);drawPave(now,0);if(expoCard){}else if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);drawLeavers();drawTideOver();if(!wreck?.e?.f)drawWreck(now);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);drawBlast(now);drawClose(now);drawMoon(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
+  drawShade(now);if(S.L.bay){g.setTransform(...FM);drawSheds(g)}drawSurvey(now);drawHint();drawSpanEdges();drawCuts();drawTank(now);drawLife(now);drawSolid();drawSnowOn(ground);drawTar(now);drawPave(now,0);if(expoCard){}else if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);drawLeavers();drawTideOver();if(!wreck?.e?.f)drawWreck(now);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);drawBlast(now);drawClose(now);drawMoon(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
   if(S.L?.rail)drawTrains();
   g.setTransform(...FM);drawTunnelLines(now);
   g.restore();
@@ -5888,10 +5897,13 @@ function hud(){for(const el of document.querySelectorAll('.m .k:not(#effk)'))pxT
 function forecast(){const L=S.L,ev=[],add=(w,s,c,now)=>ev.push({w,s,c,now});
   if(L.tar&&state==='run'&&t<paveSecs())add('Paving',paveSecs()-t,'#ffb000',1);
   if(L.tar&&state==='run'&&t>.5&&t<paveSecs())tipOnce('tar','Paving out from the kettle. Gravel roads open as the tar reaches them');
+  if(L.bay&&state==='build'&&!SHEDS.length)tipOnce('bay_'+L.bay,{stand:'New in the road menu: cab stands. Put them near the club before closing time',deck:'New in the road menu: high decks. Cars wait up on them while the street is under water',gate:'New in the road menu: convoy gates'}[L.bay]||'Something new in the road menu');
   if(L.tar&&state==='build'&&spent>0){const v=paveSecs();ev.push({w:'Paved',s:0,now:1,c:v<15?'#7dff9a':'#ffb000',txt:`Paved in <b>${Math.ceil(v)}s</b>`})}
   if(state==='run'){
     if(L.tide){const u=t-L.tide.first,RS=3.5,per=L.tide.every;if(u<0)add('Flood',-u,'#45e8ff');else{const k=u%per;if(k<RS*2+L.tide.high)add('Flooded',RS*2+L.tide.high-k,'#45e8ff',1);else add('Flood',per-k,'#45e8ff')}}
     if(L.fire&&t<L.fire.at)add('Fire',L.fire.at-t,'#ff8a3d');
+    // the first freight is the surprise: count down to it, then let the trains speak for themselves
+    if(L.rail?.freight&&frK<L.rail.freight.every)add('Freight',trainT+(L.rail.freight.every-1-frK)*L.rail.every,'#ff9a3c')
     if(L.blackout){const u=t-L.blackout.at;if(u<0)add('Blackout',-u,'#ffc457');else if(u<L.blackout.len)add('Dark',L.blackout.len-u,'#ffc457',1)}
     if(L.race){const u=t-L.race.at;if(u<0)add('Race',-u,'#6ab0ff');else if(raceSpan())add('Runners',0,'#6ab0ff',1)}
     if(L.quake&&t<L.quake.at)add('Quake',L.quake.at-t,'#ffb060');
@@ -5945,7 +5957,7 @@ function roadTap(){const L=levels(),cur=tool==='shed'?-5:tool==='light'?-4:tool=
 function pickLevel(nx){
   if(nx>0){bz=nx;setTool('fly');toolNote('fly'+nx,nx===1?'Overpass':`Overpass, level ${nx}`,'#c8b8e8')}
   else if(nx===-3){setTool('wide');toolNote('wide','Wide road: 2× lanes, 2× cost','#c8b8e8')}
-  else if(nx===-5){setTool('shed');const B=BAYL();toast(B.k==='shed'?'Tap a road to put a shed beside it. Three bays, $8k':'Tap a road just before the trouble spot. A '+B.name.toLowerCase()+' holds '+B.cap+' cars, $'+B.cost+'k','#ffc457')}
+  else if(nx===-5){setTool('shed');const B=BAYL();toast(B.k==='shed'?'Tap a road to put a shed beside it. Three bays, $8k':B.k==='stand'?'Tap a street near the club. Riders walk to the stand when the club closes. Six cabs, $'+B.cost+'k':'Tap a road just before the trouble spot. A '+B.name.toLowerCase()+' holds '+B.cap+' cars, $'+B.cost+'k','#ffc457')}
   else if(nx===-4){setTool('light');toast('Tap a crossing for a light','#c8b8e8')}
   else if(nx===-2){setTool('grav');toolNote('grav','Gravel: half price, slow','#c08a8a')}
   else if(nx<0){setTool('tun');toolNote('tun','Tunnel','#b8b2d0')}
@@ -5970,7 +5982,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='290';
+const BUILD='291';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
