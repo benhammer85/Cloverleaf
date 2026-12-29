@@ -576,7 +576,7 @@ const LEVELS=[
  {name:'Moon Base',space:'moon',mood:'lunar',deco:[],twist:'One road from the flag to the lander. Low gravity: on a long straight a buggy bounces higher, then floats off. Weave through the craters.',
   towns:[[3.6,7,'Flag'],[20.4,7,'Lander']],gates:[],frame:[1,1.5,23,12.5],
   moon:{lift:6},craters:[[7.6,7,1.3],[11.6,4.5,1.25],[11.6,9.6,1.25],[15.6,7,1.3],[18.4,3.4,1.1],[18.4,10.6,1.1],[6.4,3.2,.9],[6.4,10.9,.9]],
-  routes:[[0,1],[1,0]],fly:0,tun:false,budget:60,goal:45,R:2.4,target:{a:46,c:1.5}},
+  routes:[[0,1],[1,0]],fly:0,tun:false,budget:60,goal:45,R:1.9,target:{a:46,c:1.5}},
  {name:'Red Rocks',space:'mars',mood:'mars',deco:[],twist:'Bring back every rock sample. The buggies only pick up what sits on their road, so one road has to pass them all.',
   towns:[[3.6,7,'Base'],[20.4,7,'Pad']],gates:[],frame:[1,1.5,23,12.5],
   samples:[[6.6,3.2],[8.8,10.8],[12,6.4],[14.6,2.9],[15.4,11],[18,4.6]],
@@ -3348,7 +3348,7 @@ function fail(en,why0,now_){
   setHead('Gridlock','#ff3b30');$('endstars').innerHTML='';
   const lit=nodes.some(isCross),dbj=bridges.length&&S.L.boats?.mode==='auto',rlj=xings.length>0;
   failSpot=failSpot||jamSpot();
-  const why=why0||(S.L.market&&mktShut?'Roadwork closed the only way.':FERRY&&!lit&&FERRY.e.A.length+FERRY.e.B.length>=4?'The ferry fell behind.':rlj&&!lit?'Trains held the gates.':dbj&&!lit?'The drawbridge kept rising.':jamWhy(failSpot));
+  const why=why0||(S.L.market&&mktShut?'Roadwork closed the only way.':FERRY&&!lit&&FERRY.e.A.length+FERRY.e.B.length>=4?'The ferry fell behind.':rlj&&!lit?'Trains held the gates.':dbj&&!lit?'The drawbridge kept rising.':jamWhy(failSpot))||(en?`${S.L.space?'Buggies':'Cars'} piled up at ${en.name?'the '+en.name.toLowerCase():'an exit'}: the road can't clear them fast enough. Tight bends slow everyone down.`:'');
   $('endp').textContent=keepGoing?`Jammed after ${delivered} trips. The job still counts.`:`${delivered} of ${S.goal} made it. ${why}`;if(keepGoing)setHead('Jammed','#ffb43c');
   /* the card moves out of the way of the jam: to the top if the jam is low on screen */
   {const E_=$('end');E_.classList.add('strip');let low=true;if(failSpot){const[,sy]=toS(failSpot.x,failSpot.y);low=sy>cv.clientHeight*.5}const side=innerHeight<500&&innerWidth>innerHeight*1.3;E_.classList.toggle('side',side);if(side){let lft=false;if(failSpot){const[sx]=toS(failSpot.x,failSpot.y);lft=sx>cv.clientWidth*.5}E_.classList.toggle('left',lft)}E_.classList.toggle('top',!side&&!!failSpot&&low);E_.style.paddingTop=E_.classList.contains('top')?Math.round(document.querySelector('header').getBoundingClientRect().bottom+6)+'px':''}
@@ -5585,7 +5585,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='260';
+const BUILD='261';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
