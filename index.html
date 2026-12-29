@@ -5276,9 +5276,15 @@ function drawQueues(list){const G=g,[A,B,C,Dd,E,Fq]=FM,w=RW*.62*PPU;G.save();G.g
     G.setTransform(A*ux+C*uy,B*ux+Dd*uy,-A*uy+C*ux,-B*uy+Dd*ux,A*fx+C*fy+E,B*fx+Dd*fy+Fq);
     G.fillStyle=`rgba(255,40,60,${(.32+.33*Math.min(1,(c.wt||0)/3))*Math.min(1,c.stop)})`;G.fillRect(-L/2,-w/2,L,w)}
   G.restore()}
-function drawCars(list){
+// a street car right where a deck lands is still partly on the ramp: draw it with the deck, not under it
+let MOUTHS=null;
+const deckZ=n=>{let z=0;for(const e of n.adj||[])if(e.f===1)z=Math.max(z,e.z||1);return z};
+function findMouths(list){const M=new Map(),R_=1.4;for(const e of list){if(e.f)continue;for(const[ln,from]of lanesOf(e))for(const c of ln){
+  let z=c.pos<R_?deckZ(from):0;if(e.len-c.pos<R_)z=Math.max(z,deckZ(other(e,from)));if(z)M.set(c,z)}}return M}
+function drawCars(list,sel){
   const RAINY=LOOK.wx==='rain'||LOOK.wx==='downpour',G=g,[A,B,C,Dd,E,Fq]=FM,sh=Math.max(1,.05*PPU)*Sc*dpr;
   for(const e of list)for(const[ln,from,sd]of lanesOf(e))for(const c of ln){
+    if(sel){if(!sel.has(c))continue}else if(MOUTHS?.has(c))continue;
     let[px,py,ux,uy]=pose(c,e,from,sd*sdW(e,c)*(1+.75*(c.po||0)));c.wx=px;c.wy=py;
         const lo=(c.lat||0)*(.4+(c.stop||0));
     let hd=null;if(e.hx&&hxSide==='z'&&garZ){const DN0=upDN(),G_=GAR(),h=hxH(e,from===e.a?c.pos:e.len-c.pos);hd=(px-G_.x)*DN0[0]+(py-G_.y)*DN0[1]+h}const[fx,fy]=toF(...(e.hx?hxLift(e,c,from,px-uy*lo,py+ux*lo):liftXY(e,px-uy*lo,py+ux*lo)));
@@ -5649,11 +5655,11 @@ function draw(){
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
-  drawShade(now);if(S.L.bay){g.setTransform(...FM);drawSheds(g)}drawSurvey(now);drawHint();drawSpanEdges();drawCuts();drawTank(now);drawLife(now);drawSolid();drawSnowOn(ground);drawTar(now);drawPave(now,0);if(expoCard){}else if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);drawLeavers();drawTideOver();if(!wreck?.e?.f)drawWreck(now);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);drawBlast(now);drawClose(now);drawMoon(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
+  drawShade(now);if(S.L.bay){g.setTransform(...FM);drawSheds(g)}drawSurvey(now);drawHint();drawSpanEdges();drawCuts();drawTank(now);drawLife(now);drawSolid();drawSnowOn(ground);drawTar(now);drawPave(now,0);if(expoCard){}else if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);MOUTHS=flyL?findMouths(ground):null;drawCars(ground);drawLeavers();drawTideOver();if(!wreck?.e?.f)drawWreck(now);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);drawBlast(now);drawClose(now);drawMoon(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
   if(S.L?.rail)drawTrains();
   g.setTransform(...FM);drawTunnelLines(now);
   g.restore();
-  for(let z=1;z<=3;z++)if(flyL&&flyL[z]){g.setTransform(...FM);g.drawImage(flyL[z],0,0);drawSnowOn([...edges].filter(e=>e.f===1&&(e.z||1)===z));if(expoCard){}else if(replay)drawReplay(now,z);else{const L_=fly.filter(e=>(e.z||1)===z);drawQueues(L_);drawCars(L_)}}
+  for(let z=1;z<=3;z++)if(flyL&&flyL[z]){g.setTransform(...FM);g.drawImage(flyL[z],0,0);drawSnowOn([...edges].filter(e=>e.f===1&&(e.z||1)===z));if(expoCard){}else if(replay)drawReplay(now,z);else{const L_=fly.filter(e=>(e.z||1)===z);drawQueues(L_);drawCars(L_);if(MOUTHS?.size){const sel=new Set([...MOUTHS].filter(([,z_])=>z_===z).map(([c])=>c));if(sel.size)drawCars(ground,sel)}}}
   if(TAR())drawPave(now,1);
   if(wreck?.e?.f===1&&!replay&&!expoCard)drawWreck(now);
   drawFogBank(now);
@@ -5982,7 +5988,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='292';
+const BUILD='293';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
