@@ -514,15 +514,15 @@ const LEVELS=[
   routes:[[0,2],[1,3],[2,1],[3,0],[0,2],[1,3],[2,1],[3,0],[0,2],[1,3],[2,1],[3,0],[0,3],[1,2],[2,0],[3,1],[0,1],[1,0],[2,3],[3,2]],noJ:true,noRing:true,mesh:1,fly:3,tun:false,budget:300,goal:120,R:3.0,desert:1,sunset:1,stack:1,
   target:{a:270,c:1.5}},
  // Airport: two networks that never touch
- {name:'Bypass',mood:'daylight',wild:1,deco:[],twist:'Drop-offs crawl up to the terminal. Keep through traffic out of their way.',
+ {name:'Bypass',mood:'apron',wild:1,deco:[],twist:'Drop-offs crawl up to the terminal. Keep through traffic out of their way.',
   towns:[[12,4.4,'Terminal']],gates:[['W',4.4,1],['E',4.4,1],['S',8,2],['N',19,3],['S',16,3]],frame:[1,1.5,23,12.5],
   plane:{p:[[-.5,9.4],[24.5,9.4]],first:5,every:5,speed:.9,len:2.6,w:1.3},
   routes:[[1,2],[2,1],[3,0],[0,3],[4,5],[5,4]],fly:1,tun:true,budget:230,goal:90,R:2.4,target:{a:160,c:1.5}},
- {name:'Baggage',mood:'daylight',wild:1,carts:1,bags:{max:12,bend:.62},deco:[],twist:'Carts take bags to the planes. Hard stops and tight bends drop them. Lose 12 and you\'re done.',
+ {name:'Baggage',mood:'apron',wild:1,carts:1,bags:{max:12,bend:.62},deco:[],twist:'Carts take bags to the planes. Hard stops and tight bends drop them. Lose 12 and you\'re done.',
   towns:[[4.6,7,'Check-in'],[19.4,2.9,'A'],[19.4,7,'B'],[19.4,11.1,'C']],gates:[['N',8,4],['S',8,4]],frame:[1,1.5,23,12.5],
   plane:{p:[[12.4,-.5],[12.4,14.5]],first:4,every:8,speed:1.6,len:2.6,w:1.3},
   routes:[[0,1],[1,0],[0,2],[2,0],[0,3],[3,0],[4,5],[5,4]],fly:1,tun:true,budget:240,goal:100,R:2.2,target:{a:180,c:1.5}},
- {name:'Runway',fin:1,mood:'daylight',wild:1,deco:[],twist:'Planes own the taxiway. Cars can\'t cross it: tunnel under.',
+ {name:'Runway',fin:1,mood:'apron',wild:1,deco:[],twist:'Planes own the taxiway. Cars can\'t cross it: tunnel under.',
   towns:[],gates:[['N',8,1],['S',20,1],['W',4.2,2],['E',4.2,2],['N',17,3],['S',13,3]],frame:[1,1.5,23,12.5],
   runway:[6,12.75,25,14.6],planes:[0],freight:[0],tall:1,trucks:0,taxi:1,
   routes:[[0,1],[2,3],[3,2],[4,5],[5,4]],fly:0,tun:true,budget:220,goal:80,R:2.4,target:{a:170,c:1.5}},
@@ -2985,6 +2985,29 @@ function closeStep(){const L=S.L;fireStep();
     if(!k&&ml&&!e.f)for(let j=0;j<P.length;j+=2)if(inIce(P[j],P[j+1])){k=1;break}
     if(!k&&!tn&&Fr){const c=Fr.c;for(let j=0;j<P.length&&!k;j+=2){const i=Math.floor(P[j]/c),jj=Math.floor(P[j+1]/c);for(let a=-1;a<=1&&!k;a++)for(let b=-1;b<=1;b++){const q=(jj+b)*Fr.nx+i+a;if(Fr.st[q]===2&&Math.hypot((i+a+.5)*c-P[j],(jj+b+.5)*c-P[j+1])<.6){k=1;break}}}}
     if((e.cls||0)!==k){e.cls=k;dirty=1}}}
+
+// the airport runs at night: the things that matter (jets, planes, bags, the stands) carry their own light
+function airGlow(now,L){if(!(L.plane||L.bags||L.planes||L.runway))return;g.save();g.globalCompositeOperation='lighter';
+  const halo=(fx,fy,r,c,a)=>{const q=g.createRadialGradient(fx,fy,0,fx,fy,r);q.addColorStop(0,c+a+')');q.addColorStop(1,c+'0)');g.fillStyle=q;g.fillRect(fx-r,fy-r,2*r,2*r)},rgb=h=>{const n=parseInt(h.slice(1),16);return`rgba(${n>>16&255},${n>>8&255},${n&255},`};
+  // the airport's own places: each end (terminal, check-in, the stands) sits in a pool of its colour
+  for(const en of ends){const[fx,fy]=toF(en.x,en.y);halo(fx,fy,PPU*(en.kind==='town'?2.4:1.4),rgb(en.col||'#ffffff'),.28)}
+  // the jet: a soft body glow, a landing-light beam ahead, and a white strobe
+  const sp=L.plane&&planeSpan();if(sp){const A=L.plane,C=A.C,[x,y,ux,uy]=polyAt(A.p,C,sp[1]-A.len/2),[fx,fy]=toF(x,y),[hx,hy]=toF(x+ux*A.len/2,y+uy*A.len/2),[bx,by]=toF(x+ux*(A.len/2+3.2),y+uy*(A.len/2+3.2));
+    halo(fx,fy,PPU*A.len*.9,'rgba(150,200,255,',.6);halo(fx,fy,PPU*A.len*.4,'rgba(255,255,255,',.35);
+    const q=g.createLinearGradient(hx,hy,bx,by);q.addColorStop(0,'rgba(255,250,225,.5)');q.addColorStop(1,'rgba(255,250,225,0)');g.fillStyle=q;const nx=-(by-hy),ny=bx-hx,l=Math.hypot(nx,ny)||1,w0=PPU*.15/l,w1=PPU*1.1/l;
+    g.beginPath();g.moveTo(hx+nx*w0,hy+ny*w0);g.lineTo(bx+nx*w1,by+ny*w1);g.lineTo(bx-nx*w1,by-ny*w1);g.lineTo(hx-nx*w0,hy-ny*w0);g.fill();
+    if((now*1.5%1)<.12)halo(fx,fy,PPU*1.2,'rgba(255,255,255,',.8)}
+  // planes taxiing as traffic: a bright halo and red/green wing-tip lights, so they read as aircraft, not trucks
+  if(L.planes)for(const e of edges)for(const[ln,from]of[[e.A,e.a],[e.B,e.b]])for(const c of ln||[])if(L.planes.includes(c.src)||L.planes.includes(c.dest)){const[x,y,ux,uy]=at(e,from,c.pos),[fx,fy]=toF(x,y);
+    halo(fx,fy,PPU*.95,'rgba(150,200,255,',.38);halo(fx,fy,PPU*.45,'rgba(255,255,255,',.35);const bl=(now*2+c.id)%1<.5,o=PPU*.55;g.fillStyle=bl?'#ff3040':'#801820';g.fillRect(fx-uy*o-1,fy+ux*o-1,3,3);g.fillStyle=bl?'#40ff80':'#106030';g.fillRect(fx+uy*o-1,fy-ux*o-1,3,3)}
+  // the runway at night: white edge lights down both sides, green at the threshold
+  if(L.runway){const[x0,y0,x1,y1]=L.runway,hz=(x1-x0)>(y1-y0);for(let d=.3;d<(hz?x1-x0:y1-y0);d+=.9)for(const sd of[0,1]){const wx=hz?x0+d:(sd?x1:x0),wy=hz?(sd?y1:y0):y0+d,[fx,fy]=toF(wx,wy);halo(fx,fy,PPU*.45,'rgba(255,245,220,',.45);g.fillStyle='#fff6e0';g.fillRect(fx-1,fy-1,2,2)}
+    for(let q=0;q<=1;q+=.12){const wx=hz?x0+.15:x0+(x1-x0)*q,wy=hz?y0+(y1-y0)*q:y0+.15,[fx,fy]=toF(wx,wy);halo(fx,fy,PPU*.4,'rgba(80,255,140,',.5);g.fillStyle='#60ff90';g.fillRect(fx-1,fy-1,2,2)}}
+  // bags on the tarmac: each one pulses, so a spill can't hide in the dark
+  for(const b of BAGS){const[fx,fy]=toF(b.x,b.y);halo(fx+2,fy+1,PPU*(.8+.18*Math.sin(now*4+b.x)),rgb(b.col),.8)}
+  // carts still carrying bags glow faintly as they go
+  if(L.bags)for(const e of edges)for(const[ln,from]of[[e.A,e.a],[e.B,e.b]])for(const c of ln||[])if(c.bg>0){const[x,y]=at(e,from,c.pos),[fx,fy]=toF(x,y);halo(fx,fy,PPU*1.1,'rgba(150,200,255,',.5)}
+  g.restore()}
 function closeReset(){planeInit();BAGS=[];MOONF=[];moonWarned=0;sunWarned=0;AVZ=[];avWarned=0;FIRE=null;quakeHit=false;if(darkWas){darkWas=false;computeMerges()}for(const e of edges)e.cls=0}
 let iceWater=null;
 function drawClose(now){const L=S.L;if(!L)return;const px=v=>Math.round(v);
@@ -3035,6 +3058,7 @@ function drawClose(now){const L=S.L;if(!L)return;const px=v=>Math.round(v);
       g.save();g.translate(px(fx),px(fy));g.rotate(a);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(-A.len*P_/2+2,-P_*.12+3,A.len*P_,P_*.26);
       g.fillStyle='#dfe4ee';g.fillRect(-A.len*P_/2,-P_*.13,A.len*P_,P_*.26);g.fillRect(-P_*.1,-A.w*P_,P_*.36,A.w*P_*2);g.fillRect(-A.len*P_/2,-P_*.42,P_*.22,P_*.84);
       g.fillStyle='#8a93a8';g.fillRect(A.len*P_/2-P_*.2,-P_*.08,P_*.16,P_*.16);const bl=(now*2|0)%2;g.fillStyle=bl?'#ff3040':'#401016';g.fillRect(-P_*.06,-A.w*P_,2,2);g.fillStyle=bl?'#40ff80':'#104020';g.fillRect(-P_*.06,A.w*P_-2,2,2);g.restore()}}
+  airGlow(now,L);
   // the fault: a hairline crack across the map; after the quake it gapes, and every road on it is cut
   if(L.quake){const P=L.quake.p;g.save();g.lineCap='round';g.lineJoin='round';const F_=P.map(q=>toF(...q));
     g.strokeStyle=quakeHit?'#0a0806':'rgba(20,14,10,.8)';g.lineWidth=quakeHit?Math.max(3,PPU*.35):1.5;g.beginPath();F_.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
@@ -3436,7 +3460,7 @@ const JOBLOOK={'Wildfire':{d:'old',mood:'ember',hour:.3,wx:'smoke',gp:['#180a06'
   'Sunrunner':{d:'down',mood:'sun',hour:.6,wx:'clear',gp:['#5a4a30','#6e5c3a','#827046','#a4905e','#a89464','#c4b07a'],rp:['#3a2e1c','#5a4a30','#76643e','#94804e','#b29e64','#ccb87c','#e4d49a']},
   'Red Canyon':{d:'down',mood:'mars',hour:.6,wx:'clear',gp:['#2a120c','#3a1a10','#4c2414','#5e2e18','#74391e','#8c4826'],rp:['#1e0e08','#30160c','#462012','#5e2e18','#7a4024','#9a5634','#bc7048']},
   'Moon Base':{d:'down',mood:'lunar',hour:.6,wx:'clear',gp:['#1c1c20','#28282e','#36363d','#47474f','#5e5e68','#7c7c88'],rp:['#16181e','#262a32','#3a3e48','#565a66','#7a7e8a','#a4a8b4','#d0d4de']},
-  'Bypass':{d:'mill',mood:'daylight',hour:.9,wx:'clear',gp:['#3c6a30','#467a38','#528a40','#5e9a48','#6eae54','#88c66a'],pp:['#6c7076','#7c8086','#8e9298','#a2a6ac','#babdc2','#d8dade'],rp:['#2a2e36','#3c424c','#525a66','#6c7480','#8a929e','#aab2bc','#cfd5dc']},'Baggage':{d:'mill',mood:'daylight',hour:.9,wx:'clear',gp:['#3c6a30','#467a38','#528a40','#5e9a48','#6eae54','#88c66a'],pp:['#6c7076','#7c8086','#8e9298','#a2a6ac','#babdc2','#d8dade'],rp:['#2a2e36','#3c424c','#525a66','#6c7480','#8a929e','#aab2bc','#cfd5dc']},'Runway':{d:'mill',mood:'daylight',hour:.9,wx:'clear',gp:['#3c6a30','#467a38','#528a40','#5e9a48','#6eae54','#88c66a'],pp:['#6c7076','#7c8086','#8e9298','#a2a6ac','#babdc2','#d8dade'],rp:['#2a2e36','#3c424c','#525a66','#6c7480','#8a929e','#aab2bc','#cfd5dc']},'Snow Day':{d:'old',mood:'cold',hour:.2,wx:'snow'},'Flood Zone':{d:'port',wx:'downpour'},'Cloverleaf':{d:'yard',mood:'predawn',hour:.7,wx:'clear'},'Shortcut':{d:'old'},'The Stack':{d:'yard',mood:'sunset',hour:0,wx:'clear'},'Game Night':{wx:'clear'},};
+  'Bypass':{d:'mill',mood:'apron',hour:0.04,wx:'clear',gp:['#050c10', '#08121a', '#0c1a22', '#10222c', '#162c38', '#1e3846'],pp:['#0e1016', '#14161e', '#1c1f28', '#262a34', '#323744', '#424858'],rp:['#06080e', '#0c1018', '#141a26', '#1e2636', '#2a344a', '#3a4660', '#4e5c7a']},'Baggage':{d:'mill',mood:'apron',hour:0.04,wx:'clear',gp:['#050c10', '#08121a', '#0c1a22', '#10222c', '#162c38', '#1e3846'],pp:['#0e1016', '#14161e', '#1c1f28', '#262a34', '#323744', '#424858'],rp:['#06080e', '#0c1018', '#141a26', '#1e2636', '#2a344a', '#3a4660', '#4e5c7a']},'Runway':{d:'mill',mood:'apron',hour:0.04,wx:'clear',gp:['#050c10', '#08121a', '#0c1a22', '#10222c', '#162c38', '#1e3846'],pp:['#0e1016', '#14161e', '#1c1f28', '#262a34', '#323744', '#424858'],rp:['#06080e', '#0c1018', '#141a26', '#1e2636', '#2a344a', '#3a4660', '#4e5c7a']},'Snow Day':{d:'old',mood:'cold',hour:.2,wx:'snow'},'Flood Zone':{d:'port',wx:'downpour'},'Cloverleaf':{d:'yard',mood:'predawn',hour:.7,wx:'clear'},'Shortcut':{d:'old'},'The Stack':{d:'yard',mood:'sunset',hour:0,wx:'clear'},'Game Night':{wx:'clear'},};
 const DROOF={old:['#140a0c','#22100f','#341816','#4a2420','#663228','#8a4634','#a85e44'],yard:['#0e0c10','#18151a','#26201f','#383028','#4e4232','#6a5a40','#86744e'],
   port:['#071014','#0c1a20','#13282e','#1d3a40','#2a5056','#3e6a6e','#58888a'],mill:['#0c0d0c','#151714','#20231e','#2e322a','#42473a','#5c624e','#787e66'],
   down:['#080a18','#0e1228','#161c3a','#222a52','#323e70','#4a5a94','#6a7ab8']};
@@ -4326,7 +4350,7 @@ function buildLayers(){
       for(let a=0;a<k;a++)for(let c=0;c<k;c++)setPx(Math.round(bx)+a,Math.round(by)+c,M_CURB,a+c===0?4:2);
       for(let a=0;a<k;a++)for(let c=0;c<k;c++)setPx(Math.round(hx)+a,Math.round(hy)+c,M_LAMP,0);
       light(hx,hy,.9*PPU,.6,amber)}};
-  if(!S.L?.space&&!S.L?.wild)for(const e of ground)lampsOn(e.pts,e.len);
+  if(!S.L?.space&&(!S.L?.wild||S.L?.plane||S.L?.bags||S.L?.carts))for(const e of ground)lampsOn(e.pts,e.len);
   for(const s of stubs)lampsOn(s.pts,Math.hypot(s.pts[2]-s.pts[0],s.pts[3]-s.pts[1]));
   // neon spill from signs and towns
   for(const b of blockVis)if(b.sign&&!b.fill){const[fx,fy]=toF(b.x+b.w/2,b.y+b.h);light(fx,fy+2,(b.sign.word.length*2+5)*Math.max(1,PPU/13),1,tintOf(NEONS[b.sign.col]))}
@@ -4592,7 +4616,8 @@ function drawTown(c,en){if(en.roof)return;
   // the name goes under the building where above it would sit out on the water
   // the name goes on whichever side of the building is clear: not over a road, not on the line an exit's road
   // will most likely take, not out on the water
-  const ring=Math.ceil(.85*OPU+4),hb=B/2+3;
+  // the terminal building is far wider than a badge: its name keeps clear of the whole building
+  const big=en.name==='Terminal'&&!S.L?.space?Math.max(1,Math.round(OPU/14))*16:0,ring=Math.max(Math.ceil(.85*OPU+4),big+2),hb=Math.max(B/2+3,big+3);
   const opts=en.tank?[[X,fy+Math.round(OPU*.5)+3],[fx+hb+4,fy-4],[fx-hb-w-4,fy-4]]:[[X,fy-ring-9],[X,fy+ring+4],[fx+hb,fy-4],[fx-hb-w,fy-4]];
   const roadsE=[...edges].filter(e=>!e.stub&&e.f!==2),lines=(S.gates||[]).map(g=>[g.bx,g.by,g.ux,g.uy]),[X0,Y0,X1,Y1]=S.L?.frame||[0,0,TW,TH];
   const bad=(x,y)=>inWater(x,y)||roadsE.some(e=>segD(x,y,e.pts)<RW*.75)||lines.some(([bx,by,ux,uy])=>{const k=(x-bx)*ux+(y-by)*uy;return k>0&&Math.abs((x-bx)*uy-(y-by)*ux)<.55});
@@ -5628,7 +5653,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='267';
+const BUILD='268';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
