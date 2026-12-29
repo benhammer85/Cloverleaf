@@ -415,10 +415,11 @@ const LEVELS=[
   routes:[[0,1],[1,0],[2,1],[1,2],[3,0],[0,3]],fly:1,tun:true,budget:180,goal:90,R:2.8,
   target:{a:68,c:1.5},
   noJ:true,},
- {name:'Swap Sides',mood:'neon',deco:[['roof',.6,.6,2.4,1.4,'HOTEL','pink'],['lot',20.8,12.1,2.6,1.3],['tower',22.9,1.1]],twist:'Halfway through, the rush swaps sides.',
-  towns:[],gates:[['W',4.5,1],['W',11.5,9],['E',4.5,9],['E',11.5,1],['N',14,12,2.6],['S',14,12,2.6]],frame:[0,0,28,16],
-  routes:[[0,3],[3,0],[1,2],[2,1],[4,5],[5,4]],rush:{home:[0,1],work:[2,3],period:60,first:8},fly:2,tun:false,budget:340,goal:90,R:2.4,
-  target:{a:220,c:1.3},},
+  {name:'Swap Sides',mood:'neon',deco:[['roof',10.6,5.1,2.8,3.8,'MILL','amber'],['tower',22.2,7]],twist:'Mornings, the suburbs pour downtown. Evenings, it all flows back. The old mill wall has two gaps.',
+   towns:[[3,4.4,'Elm'],[3,9.6,'Oak'],[21,4.4,'Bank'],[21,9.6,'Mall']],gates:[['N',17,5],['S',17,5]],frame:[1,1.5,23,12.5],
+   city:[[10.6,1.5,13.4,3.7],[10.6,5.1,13.4,8.9],[10.6,10.3,13.4,12.5]],
+   routes:[[0,3],[3,0],[1,2],[2,1],[4,5],[5,4]],rush:{home:[0,1],work:[2,3],period:60,first:8},fly:2,tun:false,budget:250,goal:90,R:2.4,
+   target:{a:175,c:1.3},},
  {name:'Cloverleaf',fin:1,mood:'sodium',deco:[['roof',1,1,2.6,1.2,'MOTEL','pink'],['lot',19.6,11.6,2.6,1.3],['tower',21.8,2.4]],twist:'Ramps only. Money is tight.',
   towns:[],gates:[['W',7,1,1.6],['E',7,2,1.6],['N',12,3,1.6],['S',12,4,1.6]],uniq:1,
   mway:[[0,1],[1,0],[2,3,1],[3,2,1]],
@@ -542,7 +543,7 @@ const LEVELS=[
 ];
 
 // gold: our own best plan, cost and speed together in one run. Shown once a stop has all three stars
-const GOLD={'Sunrunner':[30,30],'Red Canyon':[35,26],'Bypass':[150,30],'Baggage':[170,38],'Runway':[162,30],'Hot Tar':[236,30],'Pileup':[238,30],'Drawbridge':[132,25],'First Road':[42,37],'Crossroads':[79,38],'Ring Road':[49,27],'Four Corners':[82,28],'Main Drag':[123,31],'Swap Sides':[200,41],'Under the Tracks':[178,38],'Night Shift':[125,37],'Through Traffic':[62,33],'Railroad Crossing':[142,27],'The Piers':[311,24],'The Crossing':[149,23],'Freight':[140,39],'Siren':[213,40],'Game Night':[205,23],'Grid':[166,30],'No Left Turn':[101,21],'Parking Garage':[92,16],'Car Wash':[257,24],'Rush Downtown':[169,27],'Flood Zone':[179,32],'Black Ice':[235,39],'Demolition':[202,36],'Implosion':[176,30],'Snow Day':[171,39],'Terminus':[343,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'Last Call':[95,22],'Wider Road':[115,30],'Shortcut':[253,34],'Wildfire':[130,30],'Blackout':[196,30],'Marathon':[192,30],'Fault Line':[189,30],'Ice Road':[104,30],'Avalanche':[238,30],'Moon Base':[31,30]};
+const GOLD={'Sunrunner':[30,30],'Red Canyon':[35,26],'Bypass':[150,30],'Baggage':[170,38],'Runway':[162,30],'Hot Tar':[236,30],'Pileup':[238,30],'Drawbridge':[132,25],'First Road':[42,37],'Crossroads':[79,38],'Ring Road':[49,27],'Four Corners':[82,28],'Main Drag':[123,31],'Swap Sides':[158,30],'Under the Tracks':[178,38],'Night Shift':[125,37],'Through Traffic':[62,33],'Railroad Crossing':[142,27],'The Piers':[311,24],'The Crossing':[149,23],'Freight':[140,39],'Siren':[213,40],'Game Night':[205,23],'Grid':[166,30],'No Left Turn':[101,21],'Parking Garage':[92,16],'Car Wash':[257,24],'Rush Downtown':[169,27],'Flood Zone':[179,32],'Black Ice':[235,39],'Demolition':[202,36],'Implosion':[176,30],'Snow Day':[171,39],'Terminus':[343,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'Last Call':[95,22],'Wider Road':[115,30],'Shortcut':[253,34],'Wildfire':[130,30],'Blackout':[196,30],'Marathon':[192,30],'Fault Line':[189,30],'Ice Road':[104,30],'Avalanche':[238,30],'Moon Base':[31,30]};
 // hand-drawn roads wobble: speed by a mile an hour, cost by a thousand. Matching our best allows both
 LEVELS.forEach(L=>{const g=GOLD[L.name];if(g)L.gold={a:g[0],s:g[1]-1}});
 // every level is played upright on a phone, so a frame that is too thin or too square for the screen grows until
@@ -2244,7 +2245,7 @@ const STAR3={
   'Four Corners':W3('Busy pair barely stops','heavy',4.5,'The busy pair stopped for # s'),
   'Main Drag':W3('Avenue never stops','avn',1.5,'Avenue traffic stopped for # s'),
   'Wider Road':{lab:'No extra cars drawn in',val:()=>String(Math.floor(QS.ind)),ok:()=>QS.ind<1,miss:()=>'More road drew in more cars'},
-  'Swap Sides':B3('No overpasses',()=>![...edges].some(e=>e.f===1)),
+  'Swap Sides':W3('Waits under 4 s','any',4,'A car sat # s'),
   'Under the Tracks':W3('Waits under 14 s','any',14,'A car sat # s'),
   'Night Shift':W3('Waits under 8.5 s','any',8.5,'A car sat # s'),
   'Through Traffic':W3('Waits under 5 s','any',5,'A car sat # s'),
@@ -2286,7 +2287,7 @@ const STAR3={
   'Rooftop':B3('Ramp grade 8% or less',()=>hxMaxG()>0&&hxMaxG()<=.08,()=>hxMaxG()?(hxMaxG()*100).toFixed(1)+'%':'–'),
   'The Stack':W3('No car ever stops','any',1.5,'A car stopped for # s'),
 };
-const STAR3SH={'Baggage':'Bags lost','Corkscrew':'Gentle ramps','Water Works':'Grade 8%','Rooftop':'Grade 8%','Hot Tar':'Paved 15 s','Pileup':'Max wait 30 s','Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Avenue stops','Wider Road':'Extra cars','Swap Sides':'No overpasses','Under the Tracks':'Max wait 14 s','Night Shift':'Max wait 8.5 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Gate max 6 s','The Piers':'Piers used','Zipper':'Max wait 45 s','The Crossing':'Ferry load','Freight':'No cracks','Shortcut':'Max wait 15 s','Siren':'Siren max 5 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Car Wash':'Max wait 30 s','Last Call':'Club Row 8 s','Rush Downtown':'Bus max 10 s','Flood Zone':'Flood holds','Black Ice':'Spinouts','Demolition':'Max wait 10 s','Implosion':'Max wait 12 s','Wildfire':'No homes burn','Ice Road':'Off the ice','Moon Base':'No liftoffs','Sunrunner':'No stalls','Blackout':'Max wait 10 s','Marathon':'Max wait 8 s','Fault Line':'Max wait 10 s','Bypass':'Max wait 8 s','Runway':'Max wait 8 s','Avalanche':'Nobody buried','Snow Day':'Max wait 10 s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings','The Stack':'Car stops'};
+const STAR3SH={'Baggage':'Bags lost','Corkscrew':'Gentle ramps','Water Works':'Grade 8%','Rooftop':'Grade 8%','Hot Tar':'Paved 15 s','Pileup':'Max wait 30 s','Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Avenue stops','Wider Road':'Extra cars','Swap Sides':'Max wait 4 s','Under the Tracks':'Max wait 14 s','Night Shift':'Max wait 8.5 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Gate max 6 s','The Piers':'Piers used','Zipper':'Max wait 45 s','The Crossing':'Ferry load','Freight':'No cracks','Shortcut':'Max wait 15 s','Siren':'Siren max 5 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Car Wash':'Max wait 30 s','Last Call':'Club Row 8 s','Rush Downtown':'Bus max 10 s','Flood Zone':'Flood holds','Black Ice':'Spinouts','Demolition':'Max wait 10 s','Implosion':'Max wait 12 s','Wildfire':'No homes burn','Ice Road':'Off the ice','Moon Base':'No liftoffs','Sunrunner':'No stalls','Blackout':'Max wait 10 s','Marathon':'Max wait 8 s','Fault Line':'Max wait 10 s','Bypass':'Max wait 8 s','Runway':'Max wait 8 s','Avalanche':'Nobody buried','Snow Day':'Max wait 10 s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings','The Stack':'Car stops'};
 const star3=()=>S?.L&&!S.L.endless?STAR3[S.L.name]||null:null;
 const evNow=()=>Math.max(QS.ev,QS.evT!=null?t-QS.evT:0);
 function qsCar(c,e,dt,from){if(c.sp<.1&&!c.atStop&&!c.poW&&!c.yw&&!c.van&&!c.crash)c.qw=(c.qw||0)+dt;else{c.qw=0;c.hb=0}
@@ -2722,8 +2723,9 @@ function pick(n,dest,prev,truck){
     for(const e of n.adj){if(e.ow&&n!==e.a)continue;if(e.k==null){dirty=1;continue}if(!turnOK(prev,n,e))continue;const c=eCost(e,n)+DE[sid(e,other(e,n))];if(c<bm){bm=c;best=e}}
     return best}
   const D=(truck===2&&hasTun?distsH:truck&&hasLim?distsT:dists)[dest];if(!D)return null;let best=null,bm=Infinity;
-  for(const pass of[0,1]){
-    for(const e of n.adj){if(pass===0&&e===prev)continue;if(e.ow&&n!==e.a)continue;if(truck&&e.lim||truck===2&&e.f===2)continue;const c=eCost(e,n)+D[other(e,n).i];if(c<bm){bm=c;best=e}}
+  // a wrecked road is skipped while any other way is open, even back the way the car came
+  for(const pass of[0,1,2]){
+    for(const e of n.adj){if(pass===0&&e===prev)continue;if(pass<2&&e.wrk)continue;if(e.ow&&n!==e.a)continue;if(truck&&e.lim||truck===2&&e.f===2)continue;const c=eCost(e,n)+D[other(e,n).i];if(c<bm){bm=c;best=e}}
     if(best)return best;
   }
   return null;
@@ -5637,7 +5639,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='264';
+const BUILD='265';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
