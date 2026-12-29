@@ -3008,6 +3008,27 @@ function airGlow(now,L){if(!(L.plane||L.bags||L.planes||L.runway))return;g.save(
   // carts still carrying bags glow faintly as they go
   if(L.bags)for(const e of edges)for(const[ln,from]of[[e.A,e.a],[e.B,e.b]])for(const c of ln||[])if(c.bg>0){const[x,y]=at(e,from,c.pos),[fx,fy]=toF(x,y);halo(fx,fy,PPU*1.1,'rgba(150,200,255,',.5)}
   g.restore()}
+// the night's objective lights up, so the thing that decides the level is never lost in the dark
+function jobGlow(now,L){const boatsOn=L.boats&&boats.length,wr=wreck&&!wreck.done,doors=ends.some(en=>en.gt?.door);
+  if(!(L.emg||L.sbus||L.bus||boatsOn||wr||doors))return;g.save();g.globalCompositeOperation='lighter';
+  const halo=(fx,fy,r,c,a)=>{const q=g.createRadialGradient(fx,fy,0,fx,fy,r);q.addColorStop(0,c+a+')');q.addColorStop(1,c+'0)');g.fillStyle=q;g.fillRect(fx-r,fy-r,2*r,2*r)};
+  // ambulances: a red and blue light bar that alternates, and a wash on the road around them
+  if(L.emg)for(const e of edges)for(const[ln,from]of[[e.A,e.a],[e.B,e.b]])for(const c of ln||[])if(c.emg){const[x,y,ux,uy]=at(e,from,c.pos),[fx,fy]=toF(x,y),ph=(now*3+c.id*.37)%1<.5,o=PPU*.28;
+    halo(fx-uy*o,fy+ux*o,PPU*1.7,ph?'rgba(255,30,50,':'rgba(30,80,255,',1);halo(fx+uy*o,fy-ux*o,PPU*1.7,ph?'rgba(30,80,255,':'rgba(255,30,50,',1);halo(fx,fy,PPU*.6,'rgba(255,255,255,',.6)}
+  // buses: a warm glow from the windows, so the line you're timing stands out from the cars
+  if(L.sbus||L.bus)for(const e of edges)for(const[ln,from]of[[e.A,e.a],[e.B,e.b]])for(const c of ln||[])if(c.bus){const[x,y]=at(e,from,c.pos),[fx,fy]=toF(x,y);halo(fx,fy,PPU*1.05,'rgba(255,200,90,',.42);halo(fx,fy,PPU*.4,'rgba(255,240,200,',.2)}
+  // boats held at a bridge: amber, turning red as their patience runs out
+  if(boatsOn)for(const o of boats){const r=WORLD.rivers[o.ri];if(!r)continue;const[x,y]=riverAt(r,dpos(o)),[fx,fy]=toF(x,y);
+    if(o.wait>.5){const f=Math.min(1,o.wait/BOATW),pl=f>.7?.75+.25*Math.sin(now*10):1;halo(fx,fy,PPU*(1.1+f*.6),`rgba(255,${Math.round(180-150*f)},${Math.round(40-20*f)},`,(.45+.4*f)*pl)}
+    else{halo(fx,fy,PPU*.6,'rgba(200,230,255,',.25)}}
+  // the wreck: flashing amber at the crash, and the shut road dimly lit end to end
+  if(wr){const e=wreck.e,[fx,fy]=toF(wreck.x,wreck.y),fl=(now*2.5%1)<.5;halo(fx,fy,PPU*1.8,'rgba(255,120,40,',fl?.8:.45);halo(fx,fy,PPU*.6,'rgba(255,230,180,',fl?.5:.2);
+    if(e?.pts)for(let d=.4;d<e.len;d+=.7){const[x,y]=at(e,e.a,d),[qx,qy]=toF(x,y);halo(qx,qy,PPU*.55,'rgba(255,110,30,',.18)}}
+  // the garage: the entrance glows in its colour; the exit turns hot as cars back up behind it
+  if(doors)for(const en of ends){const dr=en.gt?.door;if(!dr)continue;const[fx,fy]=toF(en.x,en.y);
+    if(dr==='in')halo(fx,fy,PPU*(1.5+.15*Math.sin(now*2)),'rgba(120,255,200,',.45);
+    else{const n=Math.min(1,(en.q?.length||0)/8);halo(fx,fy,PPU*(1.1+n),`rgba(255,${Math.round(200-150*n)},60,`,.3+.45*n)}}
+  g.restore()}
 function closeReset(){planeInit();BAGS=[];MOONF=[];moonWarned=0;sunWarned=0;AVZ=[];avWarned=0;FIRE=null;quakeHit=false;if(darkWas){darkWas=false;computeMerges()}for(const e of edges)e.cls=0}
 let iceWater=null;
 function drawClose(now){const L=S.L;if(!L)return;const px=v=>Math.round(v);
@@ -3058,7 +3079,7 @@ function drawClose(now){const L=S.L;if(!L)return;const px=v=>Math.round(v);
       g.save();g.translate(px(fx),px(fy));g.rotate(a);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(-A.len*P_/2+2,-P_*.12+3,A.len*P_,P_*.26);
       g.fillStyle='#dfe4ee';g.fillRect(-A.len*P_/2,-P_*.13,A.len*P_,P_*.26);g.fillRect(-P_*.1,-A.w*P_,P_*.36,A.w*P_*2);g.fillRect(-A.len*P_/2,-P_*.42,P_*.22,P_*.84);
       g.fillStyle='#8a93a8';g.fillRect(A.len*P_/2-P_*.2,-P_*.08,P_*.16,P_*.16);const bl=(now*2|0)%2;g.fillStyle=bl?'#ff3040':'#401016';g.fillRect(-P_*.06,-A.w*P_,2,2);g.fillStyle=bl?'#40ff80':'#104020';g.fillRect(-P_*.06,A.w*P_-2,2,2);g.restore()}}
-  airGlow(now,L);
+  airGlow(now,L);jobGlow(now,L);
   // the fault: a hairline crack across the map; after the quake it gapes, and every road on it is cut
   if(L.quake){const P=L.quake.p;g.save();g.lineCap='round';g.lineJoin='round';const F_=P.map(q=>toF(...q));
     g.strokeStyle=quakeHit?'#0a0806':'rgba(20,14,10,.8)';g.lineWidth=quakeHit?Math.max(3,PPU*.35):1.5;g.beginPath();F_.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
@@ -5653,7 +5674,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='268';
+const BUILD='269';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
