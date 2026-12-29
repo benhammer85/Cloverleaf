@@ -3611,10 +3611,10 @@ function roofStyle(b,fx,fy,fw,fh){const D=LOOK.d;if(!D)return false;fx=Math.roun
     return true}
   if(D==='old'){// pitched roofs: a lit slope, a shaded slope, a ridge down the long side, and brick chimneys
     const mid=hz?fh/2:fw/2;for(let y=1;y<fh-1;y++)for(let x=1;x<fw-1;x++){const q=hz?y:x;px(x,y,M_ROOF,Math.abs(q-mid)<.6?5:q<mid?3:1)}
-    const nc=1+(R_()*2|0);for(let k=0;k<nc;k++){const at_=stampRoof(fx,fy,fw,fh,['chim'],R_,1);if(at_&&R_()<.5)puffs.push({x:b.x+(at_[0]+2)/PPU,y:b.y+(at_[1]+2)/PPU,k:'chim'})}
+    const nc=R_()<.45?1:0;for(let k=0;k<nc;k++){const at_=stampRoof(fx,fy,fw,fh,['chim'],R_,1);if(at_&&R_()<.5)puffs.push({x:b.x+(at_[0]+2)/PPU,y:b.y+(at_[1]+2)/PPU,k:'chim'})}
     return true}
   if(D==='yard'){// sawtooth workshop roofs: a strip of skylight glass, then a slope down to the next tooth
-    const st=Math.max(4,Math.round(PPU*.34));for(let y=1;y<fh-1;y++)for(let x=1;x<fw-1;x++){const q=(hz?x:y)%st;px(x,y,M_ROOF,q===0?0:q===1?5:q<st*.45?4:q<st*.75?2:1);if(q===1&&((hz?y:x)%3===1)&&R_()<.04)px(x,y,M_LAMP,0)}
+    const st=Math.max(4,Math.round(PPU*.34));for(let y=1;y<fh-1;y++)for(let x=1;x<fw-1;x++){const q=(hz?x:y)%st;px(x,y,M_ROOF,q===0?1:q===1?3:q<st*.5?2:1);if(q===1&&((hz?y:x)%3===1)&&R_()<.04)px(x,y,M_LAMP,0)}
     return true}
   if(D==='port'){if(!b.fill)return false;// a yard of shipping containers stacked in rows
     const CS=[[M_YEL,1],[M_YEL,2],[M_PARK,3],[M_ARROW,2],[M_BANK,3],[M_RED,0]],cl=Math.max(6,Math.round(PPU*.62)),cw=Math.max(3,Math.round(PPU*.26));
@@ -3622,7 +3622,7 @@ function roofStyle(b,fx,fy,fw,fh){const D=LOOK.d;if(!D)return false;fx=Math.roun
     for(let y=1;y+cw<fh;y+=cw+1)for(let x=1;x+cl<fw;x+=cl+1){if(R_()<.15)continue;const[m,l]=CS[R_()<.08?5:R_()*5|0];
       for(let yy=0;yy<cw;yy++)for(let xx=0;xx<cl;xx++)px(x+xx,y+yy,m,m===M_RED?0:(xx%2===0&&xx>0&&xx<cl-1)?Math.max(0,l-1):yy===0?l+1:l)}
     return true}
-  if(D==='mill'&&b.solid&&b.w>5){const left=b.x+b.w/2<(T.x0+T.x1)/2;
+  if(D==='mill'&&b.solid&&b.w>5&&S.L?.name!=='Pileup'){const left=b.x+b.w/2<(T.x0+T.x1)/2;
     for(let y=0;y<fh;y++)for(let x=0;x<fw;x++)px(x,y,M_BANK,(x*7+y*3)%9===0?0:1);
     for(let x=0;x<fw;x+=2){px(x,0,M_CURB,3);px(x,fh-1,M_CURB,3)}for(let y=0;y<fh;y+=2){px(0,y,M_CURB,3);px(fw-1,y,M_CURB,3)}
     if(left){// the power plant: two cooling towers breathing steam, and the turbine hall beside them
@@ -3657,14 +3657,13 @@ function roofStyle(b,fx,fy,fw,fh){const D=LOOK.d;if(!D)return false;fx=Math.roun
     let spI=-1,spK=null;if(b.solid){let bm=PPU*1.3;parts.forEach((q,i)=>{const m=Math.min(q[2],q[3]);if(m>bm){bm=m;spI=i}});
       if(spI>=0)spK=['dome','pool','deck','garden'][(Math.round(b.x*3+b.y*7)+(T?.id||0))%4]}
     parts.forEach((q,i)=>q.sp=i===spI?spK:null);
-    for(const pq of parts){const[x,y,w,h]=pq;const ht=R_(),QB=true,lv=QB?1:ht>.66?3:ht>.33?2:1,fb=QB?0:Math.max(3,Math.round(PPU*(.22+ht*.3)));if(ht>th){th=ht;top=[x,y,w,h]}
+    for(const pq of parts){const[x,y,w,h]=pq;const ht=R_(),QB=true,lv=QB?(ht>.6?2:1):ht>.66?3:ht>.33?2:1,fb=QB?0:Math.max(3,Math.round(PPU*(.22+ht*.3)));if(ht>th){th=ht;top=[x,y,w,h]}
       for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){const X=x+xx,Y=y+yy;
         if(yy>=h-fb){const wl=xx%3===1&&(h-yy)%3===1&&xx<w-1;px(X,Y,wl&&h3(X+fx,Y+fy)<.22?M_LAMP:M_ROOF,yy===h-fb?lv+1:0);continue}
         const sb=ht>.5&&xx>2&&yy>2&&xx<w-3&&yy<h-fb-3&&(xx===3||yy===3||xx===w-4||yy===h-fb-4);
-        px(X,Y,M_ROOF,QB?((xx===0||yy===0)?3:1):(xx===0||yy===0||xx===w-1||yy===h-fb-1)?lv+3:sb?lv+2:lv)}
-      if(QB)continue;
+        px(X,Y,M_ROOF,QB?((xx===0||yy===0)?lv+2:lv):(xx===0||yy===0||xx===w-1||yy===h-fb-1)?lv+3:sb?lv+2:lv)}
       if(pq.sp){roofSpecial(pq.sp,x,y,w,h-fb,lv,px,R_,b,fx,fy);continue}
-      if(w>PPU*.7&&h>PPU*.7&&R_()<.8){const put_=stampRoof(fx+x,fy+y,w,h-fb,['ac','door','vent','solar','garden','chim','tank','solar'],R_,1+(R_()*2|0),lv-2);if(put_){const P_={x:b.x+(x+put_[0]+2)/PPU,y:b.y+(y+put_[1]+2)/PPU};if(R_()<.5)puffs.push({...P_,k:'steam'})}}}
+      if(w>PPU*.9&&h>PPU*.9&&R_()<.3){const put_=stampRoof(fx+x,fy+y,w,h-fb,['ac','solar','garden','tank','solar'],R_,1,lv-2);if(put_){const P_={x:b.x+(x+put_[0]+2)/PPU,y:b.y+(y+put_[1]+2)/PPU};if(R_()<.5)puffs.push({...P_,k:'steam'})}}}
     if(0&&top){const[x,y,w,h]=top;if(b.fill&&w>PPU*1.2&&h>PPU*1.2&&R_()<.5){const r=Math.round(Math.min(w,h)*.26),cx=x+(w/2|0),cy=y+(h/2|0)-2;
         for(let yy=-r;yy<=r;yy++)for(let xx=-r;xx<=r;xx++){const d=Math.hypot(xx,yy);if(Math.abs(d-r)<.6)px(cx+xx,cy+yy,M_WHT,1)}
         const hh=Math.max(2,r*.5|0);for(let yy=-hh;yy<=hh;yy++){px(cx-hh+1,cy+yy,M_WHT,2);px(cx+hh-1,cy+yy,M_WHT,2)}for(let xx=-hh+1;xx<=hh-1;xx++)px(cx+xx,cy,M_WHT,2)}
@@ -4226,20 +4225,16 @@ function buildLayers(){
   // rooftops: light top-left edge, dark bottom-right edge, vents and warning lights
   const roofM=M(c=>{for(const b of blockVis)c.fillRect(b.x,b.y,b.w,b.h)});
   for(let i=0;i<N;i++)if(roofM[i]){const x=i%W,y=i/W|0;const L_=x>0&&roofM[i-1],U=y>0&&roofM[i-W],R_=x<W-1&&roofM[i+1],D_=y<H-1&&roofM[i+W];MAT[i]=M_ROOF;const L2=x>1&&roofM[i-2],U2=y>1&&roofM[i-2*W];LVL[i]=(!L_||!U)?3:(!R_||!D_)?1:(!L2||!U2)?1:2}
-  {const sh=0;for(let i=0;i<N;i++)if(roofM[i])for(let k=1;k<=sh;k++){const j=i+k*W+k;if(j<N&&!roofM[j]&&MAT[j]===M_GROUND)LVL[j]=0}}
+  {const sh=Math.max(2,Math.round(PPU*.12));for(let i=0;i<N;i++)if(roofM[i])for(let k=1;k<=sh;k++){const j=i+k*W+k;if(j<N&&!roofM[j]&&MAT[j]===M_GROUND)LVL[j]=0}}
   puffs=[];
   for(const b of blockVis){
     const[fx,fy]=toF(b.x,b.y),fw=b.w*PPU,fh=b.h*PPU,n=1+(b.s*3|0);
     if(b.site!=null&&b.site<3){drawSite(b,fx,fy,fw,fh);continue}
     if(b.sign?.word==='QUARRY'){drawQuarry(b,fx,fy,fw,fh);continue}
     // quiet blocks: every building is one flat dark shape with a single lit edge, so the roads are what you see
-    if(!(S.L?.desert||LOOK.g==='sand'||S.L?.stack)){const X0=Math.round(fx),Y0=Math.round(fy),w=Math.round(fw),h=Math.round(fh);
-      for(let y=0;y<h;y++)for(let x=0;x<w;x++)setPx(X0+x,Y0+y,M_ROOF,(x===0||y===0)?4:2);continue}
+    // roofs are back, held to one piece of gear each: the shadow and the roof shape carry the block, the gear just says what it is
     if(roofStyle(b,fx,fy,fw,fh))continue;
-    stampRoof(fx,fy,fw,fh,b.fill?['tank','door','ac','vent','sky','solar','garden','chim']:['ac','vent','sky','fan','solar','beds','chim'],rng(Math.round(b.x*53+b.y*91)),b.fill?2:1+(b.s*3|0));
-    if(b.s>.55&&!b.fill)setPx(fx+fw-3,fy+2,M_RED,0);
-    if(b.fill){
-      if(b.s>.45&&b.s<.6)setPx(fx+2,fy+fh-3,M_RED,0)}
+    if(b.s>.6&&fw>PPU*.9&&fh>PPU*.9)stampRoof(fx,fy,fw,fh,['tank','ac','sky','solar'],rng(Math.round(b.x*53+b.y*91)),1);
   }
   // roads
   const ground=[...edges].filter(e=>!e.f&&!e.stub),slabs=ends.filter(en=>en.gt?.lane).map(en=>{const g=en.gt,h=LANEW+RW/2,a0=g.door?0:-.8,a1=STUB,l0=g.door==='out'?LANEW-RW/2:-h,l1=g.door==='in'?-LANEW+RW/2:h;return{g,P:[[a0,l0],[a1,l0],[a1,l1],[a0,l1]].map(([a,b])=>[g.bx+g.ux*a+g.rx*b,g.by+g.uy*a+g.ry*b])}}),stubs=ends.filter(en=>en.kind==='gate'&&!en.gt.lane).map(en=>({pts:[en.gt.x,en.gt.y,en.gt.ex,en.gt.ey],arrows:[]}));
@@ -5764,7 +5759,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='274';
+const BUILD='275';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
