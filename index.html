@@ -5828,7 +5828,7 @@ const BUILD='283';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
-  fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='283'/);if(m&&m[1]!==BUILD&&(!T||state==='build'))location.reload()/* roads are saved as you draw, so a stop that hasn't started reloads safely */}).catch(()=>{})}
+  fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&(!T||state==='build'))location.reload()/* roads are saved as you draw, so a stop that hasn't started reloads safely */}).catch(()=>{})}
 // works offline once opened: only on the real site, never inside a frame
 if('serviceWorker'in navigator&&location.protocol==='https:'&&window.top===window.self)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 freshen();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')freshen()});
