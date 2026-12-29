@@ -1234,8 +1234,8 @@ function lifeStep(dt){const wx=T.x0,wy=T.y0,W=Fw/PPU,H=Fh/PPU;
     // a road was just built under them: keep walking till they're off it
     if(!LIFE_OK(matAt(A.x,A.y))){A.x=nx;A.y=ny;A.st=0;A.tm=1;continue}
     if(LIFE_OK(matAt(nx,ny))&&LIFE_OK(matAt(nx+Math.cos(A.a)*.12,ny+Math.sin(A.a)*.12))){A.x=nx;A.y=ny}else{A.a+=Math.PI+(Math.random()-.5)*1.2;A.st=1;A.tm=.4+Math.random()}}}
-function drawLife(now){if(!S?.L||!MAT||PPU<9)return;const key=[T.id,Fw,Fh,PPU,LOOK.d,LOOK.g,(typeof taken!=='undefined'&&taken.length)?1:0].join('|');if(key!==lifeKey){lifeKey=key;lifeInit()}
-  const dt=Math.min(.1,Math.max(0,now-(lifeLast||now)));lifeLast=now;lifeStep(paused&&state==='run'?0:dt);
+let lifeClk=0;function drawLife(now0){if(!S?.L||!MAT||PPU<9)return;const key=[T.id,Fw,Fh,PPU,LOOK.d,LOOK.g,(typeof taken!=='undefined'&&taken.length)?1:0].join('|');if(key!==lifeKey){lifeKey=key;lifeInit()}
+  const frz=(paused&&state==='run')||replay||expoCard,dt=Math.min(.1,Math.max(0,now0-(lifeLast||now0)));lifeLast=now0;lifeStep(frz?0:dt);if(!frz)lifeClk+=dt;const now=lifeClk; // the city holds still while a run is paused or played back
   g.save();g.setTransform(...FM);g.globalAlpha=.9;g.globalCompositeOperation='source-over';
   const u=PPU>=26?2:1,thin=speed===3;g.globalAlpha=1;
   // draw each sprite upright on the screen, whichever way the map is turned
@@ -3736,7 +3736,7 @@ function drawWeather(d,now,wx){
 /* now and then something passes over the city: a helicopter with its searchlight, a plane's lights, a crane turning on the building site */
 // the city's own clock: helicopters, planes and cranes hold still while the game is paused
 let lifeOff=0,lifeHeld=null;
-function lifeNow(now){if(paused){if(lifeHeld===null)lifeHeld=now;return lifeHeld-lifeOff}if(lifeHeld!==null){lifeOff+=now-lifeHeld;lifeHeld=null}return now-lifeOff}
+function lifeNow(now){if(paused||replay||expoCard){if(lifeHeld===null)lifeHeld=now;return lifeHeld-lifeOff}if(lifeHeld!==null){lifeOff+=now-lifeHeld;lifeHeld=null}return now-lifeOff}
 function drawCityLife(d,now){if(!T||S?.L?.space)return;const dk=1-dawn;
   for(const b of blockVis)if(b.site===1||b.site===2){const[mx,my]=toO(b.x+b.w*.3,b.y+b.h*.35),L=Math.max(14,OPU*1.4),a=now*.05+b.x+.5*Math.sin(now*.13+b.y);const ca=Math.cos(a),sa=Math.sin(a);
     for(let s_=-L*.32;s_<=L;s_+=1){const x=Math.round(mx+ca*s_),y=Math.round(my+sa*s_);d.fillStyle=P.ink;d.fillRect(x-1,y-1,3,3)}
@@ -3765,7 +3765,7 @@ const h3=(a,b)=>{let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263);h=Math.
 const hsh=(a,b)=>{let h=a*374761393+b*668265263;h=(h^(h>>13))*1274126177;return((h^(h>>16))>>>0)/4294967296};
 // decks stand up off the map: a point at height lifts straight up the screen, its shadow stays where it is
 const LIFTW=z=>.3*(z+.4),upDN=()=>rot?[1,0]:[0,1];
-const rampKg=(e,d)=>{const lift=nd=>nd.adj.some(f=>f!==e&&f.f===1)?1:0,ka=lift(e.a),kb=lift(e.b),Ra=e.ca||rampL(e),Rb=e.cb||rampL(e);return Math.min(1,Math.max(ka,d/Ra),Math.max(kb,(e.len-d)/Rb))};
+const rampKg=(e,d)=>{const lift=nd=>nd.adj.some(f=>f!==e&&f.f===1)?1:0,ka=lift(e.a),kb=lift(e.b),Ra=e.ca||rampL(e),Rb=e.cb||rampL(e);const r=Math.max(0,Math.min(1,Math.max(ka,d/Ra),Math.max(kb,(e.len-d)/Rb)));return r*r*(3-2*r)};
 const dAlong=(e,x,y)=>{const P_=e.pts;let best=1e9,bd=0,acc=0;for(let i=0;i<P_.length/2-1;i++){const ax=P_[2*i],ay=P_[2*i+1],bx=P_[2*i+2],by=P_[2*i+3],l=Math.hypot(bx-ax,by-ay)||1e-6;const u=Math.max(0,Math.min(1,((x-ax)*(bx-ax)+(y-ay)*(by-ay))/(l*l)));const d=Math.hypot(ax+(bx-ax)*u-x,ay+(by-ay)*u-y);if(d<best){best=d;bd=acc+u*l}acc+=l}return bd};
 const liftPts=e=>{if(e.hx)return e.pts;const P_=e.pts,o=[],DN=upDN(),z=e.z||1;let acc=0;for(let i=0;i<P_.length/2;i++){if(i)acc+=Math.hypot(P_[2*i]-P_[2*i-2],P_[2*i+1]-P_[2*i-1]);const k=rampKg(e,Math.min(acc,e.len))*LIFTW(z);o.push(P_[2*i]-DN[0]*k,P_[2*i+1]-DN[1]*k)}return o};
 const deckUp=(e,d)=>e.f===1?rampKg(e,d)*LIFTW(e.z||1):0;
@@ -3995,11 +3995,11 @@ function drawQuarry(b,fx,fy,fw,fh){fx=Math.round(fx);fy=Math.round(fy);fw=Math.r
   const gx=fx+Math.round(fw*.62),gy=fy+Math.round(fh*.52);for(let j=0;j<5;j++)for(let i=-j;i<=j;i++)setPx(gx+i,gy-4+j,M_CURB,j<2?4:i<0?3:2);
   const lx=fx+Math.round(fw*.36),ly=fy+Math.round(fh*.5);for(let j=0;j<3;j++)for(let i=0;i<4;i++)setPx(lx+i,ly+j,M_YEL,j===0?2:i===3?0:1);setPx(lx-1,ly+1,M_YEL,2);setPx(lx-1,ly+2,M_YEL,2)}
 // a parked car: dark roof, a lighter windscreen and back window
-// parking lots fill up as the job goes on: the stalls are found once the roads are drawn
+// parking lots: cars already parked, the same all job (nothing pops in); the stalls are found once the roads are drawn
 let lotSt=[],lotK=-1,curbCars=[];
 // parked cars are in quiet colors, so they never read as traffic bound for an exit
 const PARKC=['#6a6478','#4a5468','#7a5a50','#3e4a44','#8a8478','#5a4a6a','#6a5040'];
-function drawParked(){g.setTransform(...FM);const f=S?.goal?Math.min(1,delivered/S.goal):0,k=Math.round(lotSt.length*(.2+.75*f));for(let n=0;n<k;n++){const c=lotSt[n],sp=carSpr(c.ty,c.col,false,c.dir);g.drawImage(sp,c.X-sp.R,c.Y-sp.R)}for(const c of curbCars){const sp=carSpr(c.ty,c.col,false,c.dir);g.drawImage(sp,c.X-sp.R,c.Y-sp.R)}}
+function drawParked(){g.setTransform(...FM);const k=Math.round(lotSt.length*.6);for(let n=0;n<k;n++){const c=lotSt[n],sp=carSpr(c.ty,c.col,false,c.dir);g.drawImage(sp,c.X-sp.R,c.Y-sp.R)}for(const c of curbCars){const sp=carSpr(c.ty,c.col,false,c.dir);g.drawImage(sp,c.X-sp.R,c.Y-sp.R)}}
 // a lot's layout: one or two rows of stalls sized to the parked cars, nose in toward the curb
 function lotGeom(a,b,w,h){const[fx_,fy_]=toF(a,b),fx=Math.round(fx_),fy=Math.round(fy_),fw=Math.round(w*PPU),fh=Math.round(h*PPU),t=carSpr(0,'#808080',false,4),sw=t.wid*t.s+3,sd=t.len*t.s+3,n=Math.max(1,Math.floor((fw-4)/sw)),x0=fx+Math.round((fw-n*sw)/2);
   return{fx,fy,fw,fh,sw,sd,n,x0,rows:fh>=2*sd+7?[[fy+1,12],[fy+fh-1-sd,4]]:[[fy+1,12]]}}
@@ -4443,7 +4443,7 @@ function buildLayers(){
     const fly=[...edges].filter(e=>e.f===1&&(e.z||1)===z);if(!fly.length)continue;
     const fi=new ImageData(W,H),fb=new Uint32Array(fi.data.buffer),pt=(m,c)=>{for(let i=0;i<N;i++)if(m[i])fb[i]=c},so=.3*z;for(const e of fly)e.lp=liftPts(e);
     // the shadow grows as the ramp climbs away from the ground
-    const rampK=(e,d)=>{const lift=nd=>nd.adj.some(f=>f!==e&&f.f===1)?1:0,ka=lift(e.a),kb=lift(e.b),Ra=e.ca||rampL(e),Rb=e.cb||rampL(e);return Math.min(1,Math.max(ka,d/Ra),Math.max(kb,(e.len-d)/Rb))};
+    const rampK=(e,d)=>{const lift=nd=>nd.adj.some(f=>f!==e&&f.f===1)?1:0,ka=lift(e.a),kb=lift(e.b),Ra=e.ca||rampL(e),Rb=e.cb||rampL(e);const r=Math.max(0,Math.min(1,Math.max(ka,d/Ra),Math.max(kb,(e.len-d)/Rb)));return r*r*(3-2*r)};
     pt(M(c=>{c.lineWidth=rw+2*px;for(const e of fly){const P_=e.pts;let acc=0;for(let i=0;i<P_.length/2-1;i++){const l=Math.hypot(P_[2*i+2]-P_[2*i],P_[2*i+3]-P_[2*i+1]),k0=rampK(e,acc)*so,k1=rampK(e,acc+l)*so;acc+=l;c.beginPath();c.moveTo(P_[2*i]+k0,P_[2*i+1]+k0);c.lineTo(P_[2*i+2]+k1,P_[2*i+3]+k1);c.stroke()}}}),((120+z*15)<<24|0x0a0405)>>>0);
     // single round columns, seen a little from the south: each hangs straight down the screen from the deck's middle,
     // longer for each level up, lit on its left. Screen directions in the city frame, which may be turned on a phone
@@ -5087,7 +5087,7 @@ function drawCars(list){
     let hd=null;if(e.hx&&hxSide==='z'&&garZ){const DN0=upDN(),G_=GAR(),h=hxH(e,from===e.a?c.pos:e.len-c.pos);hd=(px-G_.x)*DN0[0]+(py-G_.y)*DN0[1]+h}const[fx,fy]=toF(...(e.hx?hxLift(e,c,from,px-uy*lo,py+ux*lo):liftXY(e,px-uy*lo,py+ux*lo)));
     if(window.__rec)__rec(c,px-uy*lo,py+ux*lo,ux,uy,e);
     // on a deck the car rides the arch it's drawn on: point it along the lifted path, not the flat road under it
-    if(e.f===1&&!e.hx){const a_=liftXY(e,px-ux*.12,py-uy*.12),b_=liftXY(e,px+ux*.12,py+uy*.12),vx=b_[0]-a_[0],vy=b_[1]-a_[1],m_=Math.hypot(vx,vy);if(m_>1e-6){ux=vx/m_;uy=vy/m_}}
+    if(e.f===1&&!e.hx){const a_=liftXY(e,px-ux*.12,py-uy*.12),b_=liftXY(e,px+ux*.12,py+uy*.12),vx=b_[0]-a_[0],vy=b_[1]-a_[1],m_=Math.hypot(vx,vy);if(m_>1e-6){const bx=(ux+vx/m_)/2,by=(uy+vy/m_)/2,bm=Math.hypot(bx,by)||1;ux=bx/bm;uy=by/bm}}
     if(c.spin>0){const k=Math.min(1,(SPINT-c.spin)/.5),ag=c.spd*(1.35*k+.06*Math.sin(k*9)),ca=Math.cos(ag),sa=Math.sin(ag);[ux,uy]=[ux*ca-uy*sa,ux*sa+uy*ca]}
     else if(c.crash){const ag=c.id%2?.3:-.3,ca=Math.cos(ag),sa=Math.sin(ag);[ux,uy]=[ux*ca-uy*sa,ux*sa+uy*ca]}
     else if(c.yaw){const ag=c.yaw*(.25+(c.stop||0)),ca=Math.cos(ag),sa=Math.sin(ag);[ux,uy]=[ux*ca-uy*sa,ux*sa+uy*ca]}
@@ -5767,7 +5767,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='276';
+const BUILD='277';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
