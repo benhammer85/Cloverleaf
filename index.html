@@ -3218,7 +3218,7 @@ function standTake(en,c){if(S.L.bay!=='stand'||en.gt?.door!=='out')return false;
   if(!best)return false;const e=best.e;let from=(D[e.a.i]??1e9)<(D[e.b.i]??1e9)?e.b:e.a;if(e.ow)from=e.a;
   best.q.push({c,e,from,d:from===e.a?best.d:e.len-best.d,walk:Math.hypot(best.x-en.x,best.y-en.y)/1.3,w0:t,sx:en.x,sy:en.y});if(state==='run')QS.bay=(QS.bay||0)+1;return true}
 function shedStep(dt){
-  if(S.L.closing&&state==='run'&&!closeOn&&t>=S.L.closing.at){closeOn=1;const D_=clubDoor();if(D_){D_.burst=(D_.burst||0)+S.L.closing.n;toast(SHEDS.length?'Last call. Everybody out. Riders are walking to the cab stands':'Last call. Everybody out, and there's nowhere to catch a cab','#ff4f9a');fx.push({ring:1,x:D_.x,y:D_.y,col:'#ff4f9a',t:0});sfx.crowd?.()}}
+  if(S.L.closing&&state==='run'&&!closeOn&&t>=S.L.closing.at){closeOn=1;const D_=clubDoor();if(D_){D_.burst=(D_.burst||0)+S.L.closing.n;toast(SHEDS.length?'Last call. Everybody out. Riders are walking to the cab stands':'Last call. Everybody out, and nowhere to catch a cab','#ff4f9a');fx.push({ring:1,x:D_.x,y:D_.y,col:'#ff4f9a',t:0});sfx.crowd?.()}}
   if(SHEDS.length&&S.L.bay){
     // pull back out once the road ahead opens, one at a time, into the first gap in the lane
     for(const s_ of SHEDS){s_.rt-=dt;if(s_.rt>0||!s_.q.length)continue;const r=s_.q[0];if(!edges.has(r.e)){s_.q.shift();continue}
