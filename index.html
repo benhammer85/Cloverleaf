@@ -544,17 +544,17 @@ const LEVELS=[
  {name:'Moon Base',space:'moon',mood:'lunar',deco:[],twist:'One road, flag to lander. Long straights launch buggies into orbit. Weave.',
   towns:[[3.6,7,'Flag'],[20.4,7,'Lander']],gates:[],frame:[1,1.5,23,12.5],
   moon:{lift:6},craters:[[7.6,7,1.3],[11.6,4.5,1.25],[11.6,9.6,1.25],[15.6,7,1.3],[18.4,3.4,1.1],[18.4,10.6,1.1],[6.4,3.2,.9],[6.4,10.9,.9]],
-  routes:[[0,1],[1,0]],fly:0,tun:false,budget:60,goal:45,R:1.9,target:{a:46,c:1.5}},
+  routes:[[0,1],[1,0]],fly:0,tun:false,budget:60,goal:45,R:1.1,target:{a:46,c:1.5}},
  {name:'Red Canyon',space:'mars',mood:'mars',deco:[],twist:'Two crews, one canyon. Bridge it where it narrows, or wind down and up.',
   towns:[[3.6,7,'Base'],[20.4,7,'Pad'],[5.4,2.6,'Mine'],[18.6,2.6,'Rig']],gates:[],frame:[1,1.5,23,12.5],
   hill:{canyon:{x:12,necks:[[2.7,1.1],[11.4,1.0]],slides:[[4.6,-1,4.6],[9.6,1,4.6]]},H:.5},
   routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:false,budget:80,goal:40,R:1.6,target:{a:70,c:1.5}},
- {name:'Sunrunner',space:'sun',mood:'sun',deco:[],twist:'Solar buggies charge in the sun. Too long in shadow and they die after dark.',
+ {name:'Sunrunner',space:'sun',mood:'sun',deco:[],twist:'Buggies die in the dark. Build sheds along the road so every one can hide by sundown.',
   towns:[[3.6,7,'Dome'],[20.4,7,'Array']],gates:[],frame:[1,1.5,23,12.5],
   mesas:[[[6.6,9.3],[7.0,8.6],[7.9,8.1],[8.6,7.6],[9.5,7.2],[10.2,7.3],[10.4,7.9],[9.8,8.4],[9.0,8.7],[8.6,9.3],[7.8,9.7],[7.0,9.9]],
     [[11.3,7.7],[12.0,7.3],[12.9,7.4],[13.5,8.0],[13.6,8.9],[13.1,9.3],[13.3,9.8],[12.6,10.1],[11.8,9.9],[11.2,9.3],[11.5,8.6]],
-    [[15.4,7.6],[16.2,7.4],[16.8,7.9],[16.9,8.6],[16.4,9.1],[15.7,9.0],[15.2,8.5]]],sun:{P:24,ph0:.12,day:.75,k:1.8,lmax:9,drain:2.5,nightDrain:8,max:8},
-  routes:[[0,1],[1,0]],fly:0,tun:false,budget:60,goal:40,R:1.8,target:{a:35,c:2}}
+    [[15.4,7.6],[16.2,7.4],[16.8,7.9],[16.9,8.6],[16.4,9.1],[15.7,9.0],[15.2,8.5]]],sun:{P:54,ph0:.12,day:.7,k:1.8,lmax:9,drain:4.5,nightDrain:3,max:4,warn:6,tow:3.5,dawn:4},
+  routes:[[0,1],[1,0]],fly:0,tun:false,budget:60,goal:30,R:.6,target:{a:52,c:2}}
 ];
 
 // gold: our own best plan, cost and speed together in one run. Shown once a stop has all three stars
@@ -894,14 +894,14 @@ function ser(){
   const ids=new Map();
   const N=nodes.filter(n=>!(n.src||n.sink)).map((n,i)=>{ids.set(n,i);return[r2(n.x),r2(n.y),n.end,r2(n.round),n.usig||0]});
   const E=[...edges].filter(e=>!e.stub).map(e=>[ids.get(e.a),ids.get(e.b),+e.f||0,e.pts.map(r2),e.ow,e.demo,e.pre,e.z,e.ring?1:0,e.lift||0,e.grav?1:0,e.wide?1:0,e.hx?JSON.stringify(e.hx):0]);
-  return{N,E,SW:sweepN,GO:GONE,MT:METER};
+  return{N,E,SW:sweepN,GO:GONE,MT:METER,SH:SHEDS.map(q=>[r2(q.x),r2(q.y),r2(q.ox),r2(q.oy)])};
 }
 function deser(o){
   nodes=[];edges=new Set();spent=0;
   const ns=(o?.N||[]).map(([x,y,en,r,ul])=>{const n=mkNode(x,y,en,r);if(ul){n.usig=ul;if(ul===2)spent+=4}return n});
   for(const[a,b,f,P,w,dm,pr,z,rg,lf,gv,wd,hx]of o?.E||[])if(ns[a]&&ns[b]&&ns[a]!==ns[b]){gravNow=!!gv;wideNow=!!wd;const e=mkEdge(ns[a],ns[b],+f||0,P,w,dm||0,pr||0,z||0);gravNow=false;wideNow=false;if(rg)e.ring=1;if(lf)e.lift=lf;if(hx)finishHx(e,JSON.parse(hx))}
   for(const n of nodes)if(n.round)spent+=8;
-  sweepN=+o?.SW||0;spent+=sweepN*swC();sweepers=[];GONE=+o?.GO||0;METER=+o?.MT||0;if(GONE)spent+=S?.L?.rmCost||0;
+  SHEDS=(o?.SH||[]).map(([x,y,ox,oy])=>({x,y,ox,oy,q:[],rt:0}));spent+=SHEDS.length*SHEDC;sweepN=+o?.SW||0;spent+=sweepN*swC();sweepers=[];GONE=+o?.GO||0;METER=+o?.MT||0;if(GONE)spent+=S?.L?.rmCost||0;
   dirty=1;
 }
 function mwayBuild(){const M=S?.L?.mway;if(!M)return;const had=[...edges].filter(e=>e.pre===2);if(had.length){had.forEach(e=>e.mway=1);return}
@@ -2149,6 +2149,7 @@ cv.addEventListener('pointerdown',e=>{
   {const w0=toW(...p),[X0,Y0,X1,Y1]=T.fr;if(Math.max(X0-w0[0],w0[0]-X1,Y0-w0[1],w0[1]-Y1)>.6)return}
   if(depotOf()&&inDepot(...toW(...p))){if(state==='build')buySweeper();else toast(sweepStat());return}
   if(tool==='light'&&e.button!==2){lightTap(...toW(...p));return}
+  if(tool==='shed'&&e.button!==2){shedTap(...toW(...p));return}
   drag={pid:e.pointerId,t:performance.now(),tool:tl,scr:[p],w:[toW(...p)],eff:null,erased:false,acc:0,cut:null,hit:new Set(),circ:null,sp0:spent};drag.sn=tl==='erase'?null:findSnap(...drag.w[0])?.n||null;
   if(tl==='erase')pushHist();
 });
@@ -2292,7 +2293,7 @@ const STAR3={
   'Rush Downtown':W3('Bus waits under 12 s','bus',12,'A bus sat # s'),
   'Flood Zone':W3('No car held by floods','shut',3,'A car was held up by the flood'),
   'Ice Road':{lab:'No road on the ice',val:()=>String([...edges].filter(e=>e.icy&&!e.f).length),ok:()=>![...edges].some(e=>e.icy&&!e.f),miss:()=>'A road crossed the ice'},
-  'Sunrunner':{lab:'No stalls',val:()=>String(QS.stall||0),ok:()=>!QS.stall,miss:()=>'Buggies stalled in the shade'},
+  'Sunrunner':{lab:'Buggies lost',val:()=>String(QS.stall||0),ok:()=>(QS.stall||0)<=1,miss:()=>'More than one buggy died in the dark'},
   'Moon Base':{lab:'No liftoffs',val:()=>String(QS.flo||0),ok:()=>!QS.flo,miss:()=>'Buggies floated off'},
   'Wildfire':{lab:'No homes burn',val:()=>String(QS.homes||0),ok:()=>!(QS.homes>0),miss:()=>'The fire reached the houses'},
   'Bypass':W3('Waits under 8 s','any',8,'A car sat # s'),'Runway':W3('Waits under 8 s','any',8,'A car sat # s'),
@@ -2304,7 +2305,7 @@ const STAR3={
   'Rooftop':B3('Ramp grade 8% or less',()=>hxMaxG()>0&&hxMaxG()<=.08,()=>hxMaxG()?(hxMaxG()*100).toFixed(1)+'%':'–'),
   'The Stack':W3('No car ever stops','any',1.5,'A car stopped for # s'),
 };
-const STAR3SH={'Hot Tar':'Paved 15 s','Fault Line':'Max wait 10 s','Baggage':'Bags lost','Water Works':'Grade 8%','Rooftop':'Grade 8%','Pileup':'Max wait 30 s','Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Avenue stops','Wider Road':'Extra cars','Swap Sides':'Max wait 4 s','Under the Tracks':'Max wait 14 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Gate max 6 s','The Piers':'Piers used','Zipper':'Max wait 45 s','The Crossing':'Ferry load','Freight':'No cracks','Shortcut':'Max wait 15 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Last Call':'Club Row 8 s','Rush Downtown':'Bus max 12 s','Flood Zone':'Flood holds','Wildfire':'No homes burn','Ice Road':'Off the ice','Moon Base':'No liftoffs','Sunrunner':'No stalls','Bypass':'Max wait 8 s','Runway':'Max wait 8 s','Snow Day':'Max wait 10 s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings','The Stack':'Car stops'};
+const STAR3SH={'Hot Tar':'Paved 15 s','Fault Line':'Max wait 10 s','Baggage':'Bags lost','Water Works':'Grade 8%','Rooftop':'Grade 8%','Pileup':'Max wait 30 s','Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Avenue stops','Wider Road':'Extra cars','Swap Sides':'Max wait 4 s','Under the Tracks':'Max wait 14 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Gate max 6 s','The Piers':'Piers used','Zipper':'Max wait 45 s','The Crossing':'Ferry load','Freight':'No cracks','Shortcut':'Max wait 15 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Last Call':'Club Row 8 s','Rush Downtown':'Bus max 12 s','Flood Zone':'Flood holds','Wildfire':'No homes burn','Ice Road':'Off the ice','Moon Base':'No liftoffs','Sunrunner':'Lose 1 or less','Bypass':'Max wait 8 s','Runway':'Max wait 8 s','Snow Day':'Max wait 10 s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings','The Stack':'Car stops'};
 const star3=()=>S?.L&&!S.L.endless?STAR3[S.L.name]||null:null;
 const evNow=()=>Math.max(QS.ev,QS.evT!=null?t-QS.evT:0);
 function qsCar(c,e,dt,from){if(c.sp<.1&&!c.atStop&&!c.poW&&!c.yw&&!c.van&&!c.crash)c.qw=(c.qw||0)+dt;else{c.qw=0;c.hb=0}
@@ -2643,7 +2644,7 @@ function mkCar(en,o={}){const rr=en.rr||Math.random;
   let dest=o.dest??en.out[rr()*en.out.length|0];{const G=grp(dest);if(G.length>1){const c=j=>(dists[j]?.[en.n.i]??Infinity)+rr()*1.2;dest=G.reduce((b,j)=>c(j)<c(b)?j:b,dest)}}
   tp=S.L.planes?.includes(en.i)?1:S.L.freight?.includes(en.i)?(S.L.convoy?.1:.65):S.trucks,truck=!o.emg&&(!!o.truck||rr()<tp),tall=truck&&(S.L.planes?.includes(en.i)||rr()<(S.L.tall??(S.L.endless?.3:0))&&!(hasTun&&!(distsH[dest]?.[en.n.i]<Infinity)&&dists[dest]?.[en.n.i]<Infinity)),bus=!truck&&!o.emg&&!o.dest&&!(WASH&&dest===WASH.i)&&!ends[dest]?.gt?.door&&!ends[dest]?.roof&&!en.roof&&rr()<(S.bus||0),moto=!truck&&!bus&&!o.emg&&rr()<(S.L.moto??(T?.id>0?.1:0));
   let fin;if(WASH&&dest===WASH.i){const O=ends[WASH.o].out;fin=O[rr()*O.length|0]}
-  const D_=ends[dest]?.m,ideal=D_?Math.hypot(D_.x-en.n.x,D_.y-en.n.y)/((truck?1.5:bus?1.9:o.emg?3:moto?3:2.4)*.98)+(bus?DWELL:0):1;
+  const D_=ends[dest]?.m,ideal=D_?Math.hypot(D_.x-en.n.x,D_.y-en.n.y)/((truck?1.5:bus?1.9:o.emg?3:moto?3:2.4)*.98*(S.L.space?S.L.slow||.5:1))+(bus?DWELL:0):1;
   const thru=!!S.L.local&&!S.L.local.ends.includes(en.i)&&!S.L.local.ends.includes(dest);
   return{thru,id:++carSeq,hk:o.emg?1:(()=>{const q=rr();return q<.68?1:q<.9?3:4})(),t0:t,ideal,dest,fin,src:en.i,truck,tall,bus,moto,emg:o.emg?1:0,bold:!truck&&!bus&&!o.emg&&Math.random()<.2?1:0,phone:0,taxi:!truck&&!bus&&!moto&&!o.emg&&Math.random()<.05?1:0,ln:truck?.78:bus?.9:o.emg?.5:moto?.3:.44,v:truck?1.5:bus?1.9:o.emg?3:moto?3:2.4,pos:0,f:0,stuck:0,stop:0,gap:GAP*(moto?.3+rr()*.5:.5+rr()*1.7),vk:o.emg?1:moto?.95+rr()*.15:.86+rr()*.24,react:o.emg?.08:moto?.06+rr()*.15:.12+rr()*.45,sp:1,wt:0,lat:(rr()-.5)*.08,yaw:o.emg?0:(rr()-.5)*.16}}
 /* ---- structures under load ----
@@ -3062,6 +3063,7 @@ function jobGlow(now,L){const boatsOn=L.boats&&boats.length,wr=wreck&&!wreck.don
   // the ferry: running lights on the boat, and a glow on the landing it is loading at
   if(FERRY?.e){const F_=FERRY,[x,y]=at(F_.e,F_.e.a,F_.x),[fx,fy]=toF(x,y);halo(fx,fy,PPU*1.8,'rgba(120,220,255,',.75);halo(fx,fy,PPU*.7,'rgba(255,255,255,',.45);
     if(F_.st==='load'){const[lx,ly]=at(F_.e,F_.e.a,F_.side?F_.s1:F_.s0),[gx,gy]=toF(lx,ly);halo(gx,gy,PPU*(1.4+.2*Math.sin(now*3)),'rgba(80,230,255,',.65)}}
+  if(L.sun)for(const s_ of SHEDS)if(s_.q.length){const[fx,fy]=toF(s_.ox,s_.oy);halo(fx,fy,PPU*(.7+.25*s_.q.length),'rgba(255,190,80,',.35+.12*s_.q.length)}
   // solar buggies: each carries its charge as a glow, green when full, red and blinking when nearly flat
   if(L.sun)for(const e of edges)for(const[ln,from]of[[e.A,e.a],[e.B,e.b]])for(const c of ln||[]){if(c.bat==null)continue;const b_=c.bat,[x,y]=at(e,from,c.pos),[fx,fy]=toF(x,y);if(b_<.3&&(now*4+c.id)%1<.4)continue;
     halo(fx,fy,PPU*(.45+.3*b_),`rgba(${Math.round(255-180*b_)},${Math.round(60+195*b_)},70,`,b_<.3?.8:.3)}
@@ -3075,7 +3077,7 @@ function jobGlow(now,L){const boatsOn=L.boats&&boats.length,wr=wreck&&!wreck.don
   if(L.quake&&!quakeHit){const P=L.quake.p,warn=state==='run'&&L.quake.at-t<6,a=warn?((now*3%1)<.5?.65:.25):.24;for(let i=0;i<P.length-1;i++){const[ax,ay]=P[i],[bx,by]=P[i+1],n=Math.ceil(Math.hypot(bx-ax,by-ay)/.6);
     for(let k=0;k<n;k++){const u=k/n,[fx,fy]=toF(ax+(bx-ax)*u,ay+(by-ay)*u);halo(fx,fy,PPU*.75,'rgba(255,90,40,',a)}}}
   g.restore()}
-function closeReset(){planeInit();BAGS=[];MOONF=[];moonWarned=0;sunWarned=0;AVZ=[];avWarned=0;FIRE=null;quakeHit=false;if(darkWas){darkWas=false;computeMerges()}for(const e of edges)e.cls=0}
+function closeReset(){planeInit();BAGS=[];MOONF=[];moonWarned=0;sunWarned=0;duskOn=0;for(const s_ of SHEDS){s_.q=[];s_.rt=0}AVZ=[];avWarned=0;FIRE=null;quakeHit=false;if(darkWas){darkWas=false;computeMerges()}for(const e of edges)e.cls=0}
 let iceWater=null;
 function drawClose(now){const L=S.L;if(!L)return;const px=v=>Math.round(v);
   // brush and fire: dry grass in dots, flames that flicker, black ash behind them
@@ -3179,6 +3181,31 @@ function moonFloat(c,e,from){const[x,y,ux,uy]=at(e,from,c.pos);lost++;trips.push
 // the solar planet: each mesa throws a long shadow that swings round as the sun crosses the sky. A buggy in shade runs on
 // its battery: it slows, and if it stays dark too long it stalls and has to be towed. Back in the sun it charges up again
 const SUN=()=>S?.L?.sun||null;let sunWarned=0;
+// solar sheds: a pull-off with three bays and a battery that charged all day. When sundown is close, a buggy passing a shed
+// with a free bay pulls in and waits out the night; at sunrise they pull out one by one, as soon as there's a gap
+let SHEDS=[],duskOn=0;const SHEDC=8,SHEDCAP=3;
+function duskNow(tt){const U=SUN();if(!U?.warn)return false;const ph=((tt/U.P+U.ph0)%1+1)%1;return ph>=U.day-U.warn/U.P}
+// the stops wait a moment after sunrise so the buggies coming out of the sheds can merge first
+function sunHold(tt){const U=SUN();if(!U?.warn)return false;const ph=((tt/U.P+U.ph0)%1+1)%1;return ph>=U.day-U.warn/U.P||ph<(U.dawn||0)/U.P}
+function shedTap(x,y){const old=SHEDS.find(q=>Math.hypot(q.x-x,q.y-y)<.9||Math.hypot(q.ox-x,q.oy-y)<.7);
+  if(old){pushHist();SHEDS=SHEDS.filter(q=>q!==old);spent-=SHEDC;sfx.snap?.();recompute();saveTile();hud();return}
+  let best=null,bd=.9;for(const e of edges){if(e.stub||e.f)continue;for(let d=.3;d<e.len-.3;d+=.15){const[px,py]=at(e,e.a,d),dd=Math.hypot(px-x,py-y);if(dd<bd){bd=dd;best={e,d,px,py}}}}
+  if(!best){toast('Tap a road to put a shed beside it');return}
+  if(SHEDS.some(q=>Math.hypot(q.x-best.px,q.y-best.py)<1.6)){toast('Too close to another shed');return}
+  if(budgetLeft()<SHEDC){outFlash();sfx.deny?.();return}
+  const[ax,ay]=at(best.e,best.e.a,best.d-.2),[bx,by]=at(best.e,best.e.a,best.d+.2),l=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/l,ny=(bx-ax)/l;
+  // the side with more room: away from other roads and off the mesas
+  const room=sg=>{const ox=best.px+nx*sg*1.05,oy=best.py+ny*sg*1.05;if(S.L.mesas?.some(P=>inPoly(ox,oy,P)))return -1;let m=9;for(const e of edges){if(e.stub)continue;for(let d=0;d<e.len;d+=.3){const[qx,qy]=at(e,e.a,d);m=Math.min(m,Math.hypot(qx-ox,qy-oy))}}return m};
+  const sg=room(1)>=room(-1)?1:-1;pushHist();SHEDS.push({x:best.px,y:best.py,ox:best.px+nx*sg*1.05,oy:best.py+ny*sg*1.05,q:[],rt:0});spent+=SHEDC;sfx.snap?.();recompute();saveTile();hud()}
+function shedStep(dt){const U=SUN();if(!U?.warn)return;const dk=duskNow(t);
+  if(dk&&!duskOn&&state==='run'){toast(SHEDS.length?'Sundown soon. Buggies are heading for the sheds':'Sundown soon, and no sheds to hide in','#ff9a3c');fx.push({ring:1,x:(T.x0+T.x1)/2,y:(T.y0+T.y1)/2,col:'#ff9a3c',t:0})}duskOn=dk;
+  if(sunAt(t).night)return;
+  // daylight: everyone parked pulls back out, one at a time, into the first gap in their lane
+  for(const s_ of SHEDS){s_.rt-=dt;if(s_.rt>0||!s_.q.length)continue;const r=s_.q[0];if(!edges.has(r.e)){s_.q.shift();continue}
+    const ln=r.from===r.e.a?r.e.A:r.e.B;if(ln.some(q=>Math.abs(q.pos-r.d)<1.05))continue;
+    s_.q.shift();const c=r.c;c.pos=r.d;c.sp=0;c.bat=1;c.wt=0;c.f=frame;const k=ln.findIndex(q=>q.pos<r.d);if(k<0)ln.push(c);else ln.splice(k,0,c);s_.rt=.55}}
+function shedPark(c,e,from,ln,i,x,y){if(!SHEDS.length||!duskNow(t))return false;
+  for(const s_ of SHEDS)if(s_.q.length<SHEDCAP&&Math.hypot(x-s_.x,y-s_.y)<.5){s_.q.push({c,e,from,d:c.pos});ln.splice(i,1);return true}return false}
 // the sun is close and the planet turns fast: a day lasts seconds. It rises, crosses, sets, and after a short night comes up again.
 // Shadows point away from it, short at noon and stretching long toward dusk; at night everything is dark
 function sunAt(tt){const U=SUN(),ph=((tt/U.P+U.ph0)%1+1)%1,day=U.day;
@@ -3189,8 +3216,8 @@ function inShade(x,y,tt){const U=SUN();if(!U)return false;const Z=sunAt(tt);if(Z
   // in shade when a mesa stands between this spot and the sun, within the shadow's length
   for(let k=0;k<=Z.len;k+=.2)if(S.L.mesas.some(P=>inPoly(x-dx*k,y-dy*k,P)))return true;return false}
 function sunStall(x,y){lost++;trips.push(3);QS.stall=(QS.stall||0)+1;fx.push({ring:1,x,y,col:'#ffb43c',t:0});
-  if(!sunWarned&&state==='run'){sunWarned=1;toast('Stalled in the shade. Keep the road in the sun','#ffb43c')}
-  if(QS.stall>=(S.L.sun.max||8)&&state==='run')fail(null,'Too many buggies stalled in the shade. Route the road where the shadows don\'t reach.')}
+  if(!sunWarned&&state==='run'){sunWarned=1;toast(sunAt(t).night?'Caught in the dark. Put sheds closer together':'Stalled in the shade. Keep the road in the sun','#ffb43c')}
+  if(QS.stall>=(S.L.sun.max||8)&&state==='run')fail(null,S.L.sun.warn?'Too many buggies died in the dark. Every buggy needs a shed it can reach by sundown.':'Too many buggies stalled in the shade. Route the road where the shadows don\'t reach.')}
 // shadows: while you build they sweep through the whole shift on a loop, so you can see where they will fall
 function drawShade(now){const U=SUN();if(!U)return;const G=g;G.setTransform(...FM);
   // while you build, a whole day plays on a loop so you can see where the shadows will fall, and when night comes
@@ -3203,7 +3230,15 @@ function drawShade(now){const U=SUN();if(!U)return;const G=g;G.setTransform(...F
   G.drawImage(mesaArt(),0,0);
   // low sun turns the light orange; then night: the whole plain goes dark and the buggies run on what they stored
   if(Z.low>.5&&!Z.night){G.fillStyle=`rgba(255,110,40,${(.16*(Z.low-.5)/.5).toFixed(3)})`;G.fillRect(0,0,Fw,Fh)}
+  drawSheds(G);
   if(Z.dark>0){G.fillStyle=`rgba(6,6,26,${(.72*Z.dark).toFixed(3)})`;G.fillRect(0,0,Fw,Fh)}}
+// a shed: a short gravel drive off the road, a low hut with a solar roof, and three bay windows that light up as buggies park
+function drawSheds(G){if(!SHEDS.length)return;const u=Math.max(1,Math.round(PPU/14));
+  for(const s_ of SHEDS){const[rx,ry]=toF(s_.x,s_.y),[fx,fy]=toF(s_.ox,s_.oy);G.strokeStyle='#8a7a5a';G.lineWidth=3*u;G.beginPath();G.moveTo(rx,ry);G.lineTo(fx,fy);G.stroke();
+    const w=Math.round(PPU*.95),h=Math.round(PPU*.62),x0=Math.round(fx-w/2),y0=Math.round(fy-h/2);
+    G.fillStyle='rgba(0,0,0,.35)';G.fillRect(x0+2*u,y0+2*u,w,h);G.fillStyle='#3a3448';G.fillRect(x0,y0,w,h);
+    G.fillStyle='#1c3a78';G.fillRect(x0+u,y0+u,w-2*u,Math.round(h*.45));G.fillStyle='#4a7ad8';for(let k=x0+u;k<x0+w-u;k+=3*u)G.fillRect(k,y0+u,u,Math.round(h*.45));
+    const bw=Math.floor((w-4*u)/3);for(let k=0;k<SHEDCAP;k++){G.fillStyle=k<s_.q.length?'#ffc457':'#14101e';G.fillRect(x0+u+k*(bw+u),y0+Math.round(h*.55),bw,Math.round(h*.3))}}}
 // the mesas, painted once per layout: a cliff face stepping up, then a flat top with its rim lit and a few cracks
 let mesaC=null,mesaK='';
 function mesaArt(){const k=[T?.id,PPU,rot,Fw,Fh].join('|');if(mesaC&&mesaK===k)return mesaC;mesaK=k;
@@ -3249,13 +3284,13 @@ function update(dt){
   const W=ends.reduce((s,e)=>s+(e.out.length&&!e.gt?.wash?e.w:0),0)||1;
   const EL=S.L.endless;if(EL&&state==='run'){if(!pending&&t>=nextPair-15){pending=pickPair(S.L,S.L.rand||Math.random);if(pending)sfx.unjoin()}if(t>=nextPair)addPair()}
   if(state==='run')eventsStep(dt);
-  lotStep(dt);tideStep();mktStep();rushStep();stormStep();snowStep(dt);sweepStep(dt);roadStep(dt);ctlStep(dt);xwStep(dt);crowdStep(dt);xtStep(dt);tipStep();owStep();
+  lotStep(dt);shedStep(dt);tideStep();mktStep();rushStep();stormStep();snowStep(dt);sweepStep(dt);roadStep(dt);ctlStep(dt);xwStep(dt);crowdStep(dt);xtStep(dt);tipStep();owStep();
   const indu=(S.L.induce?1+S.L.induce*Math.max(0,laneLen()/S.L.induceBase-1):1)*(S.L.cutThru&&cutLive()?S.L.cutThru:1);
   const per=indu*(EL?S.R*pairList.length*(1+Math.max(0,t-ease)/140)*swell()/W:S.R*(keepGoing?(1+t/150)/(1+t/60):1)*(1+t/60)/W);
   for(const en of ends){
     // after the goal, each exit surges and lulls on its own slow wave, so the traffic breathes instead of pouring
     const kw=keepGoing&&!EL?(k=>Math.max(.15,1+.55*Math.sin(t*.19+k*2.4)+.3*Math.sin(t*.47+k*1.3)))(ends.indexOf(en)):1;
-    if(en.out.length&&!en.gt?.wash&&!(EL&&holding(en))&&!(en.roof&&LOT))en.tm-=dt*per*en.w*rushMul(en)*kw;
+    if(en.out.length&&!en.gt?.wash&&!(EL&&holding(en))&&!(en.roof&&LOT)&&!sunHold(t))en.tm-=dt*per*en.w*rushMul(en)*kw;
     if(en.tm<=0){
       en.tm+=.6+(en.rr||Math.random)()*.8;
       en.q.push(mkCar(en));if(state==='run')QS.ind+=1-1/indu;
@@ -3296,8 +3331,11 @@ function update(dt){
         let v=c.v*(c.vk||1)*(e.f===1?FLYV()*(e.sv||1)*rampV(e,from,c.pos):e.f===2?(e.sv||1):1)*(e.crk?.8:1)*snowV(e)*(e.wv||1)*wxK*sfAt(e,from,c.pos)*(c.truck||c.bus?tkAt(e,from,c.pos)*(e.f?grade(e,from,c.pos):e.hg&&!e.hx?hillV(hxG(e,from,c.pos)):1):e.hg?(e.hx?Math.max(.35,Math.min(1,1-(hxG(e,from,c.pos)-.05)*8)):hillV(hxG(e,from,c.pos))):1);
         if(e.ring&&e.rv)v=Math.min(v,c.v*(c.vk||1)*e.rv);
         if(S.L.moon)v*=1+.8*Math.min(1,(c.run||0)/S.L.moon.lift);
+        // off-world buggies crawl: low gravity, loose ground, nobody's in a hurry to flip one
+        if(S.L.space)v*=S.L.slow||.5;
+        if(S.L.sun&&!c.emg&&(()=>{const[x,y]=at(e,from,c.pos);return shedPark(c,e,from,ln,i,x,y)})()){i--;continue}
         if(S.L.sun&&!c.emg){const[x,y]=at(e,from,c.pos),sh=e.f===2||inShade(x,y,t),nt=sunAt(t).night;c.dark=sh;c.bat=Math.max(0,Math.min(1,(c.bat??1)+(sh?-dt/(nt?S.L.sun.nightDrain:S.L.sun.drain):dt*.7)));v*=.3+.7*Math.min(1,c.bat*2.5);
-          if(c.bat<=0&&c.stallT==null){c.stallT=1.4;sunStall(x,y)}}
+          if(c.bat<=0&&c.stallT==null){c.stallT=S.L.sun.tow||1.4;sunStall(x,y)}}
         let lim=Math.min(leadLim(e,ln,i,c,e.icy?ICEGAP:c.gap||GAP),deckStop(e,from,c),ferryStop(e,from,c));
         if(c.poW)lim=Math.min(lim,c.pos+.12*(1-c.po));
         if(c.stallT!=null){lim=c.pos;c.stallT-=dt}
@@ -5690,6 +5728,7 @@ let t2;function toast2(m){$('ovmsg').textContent=m;clearTimeout(t2);t2=setTimeou
 
 /* ================= ui ================= */
 const ICO={
+ shed:['..........','..######..','.#.#.#.##.','##########','.#......#.','.#.##.#.#.','.#.##.#.#.','.#......#.','.########.','..........'],
  light:['...####...','..#....#..','..#.##.#..','..#....#..','..#.##.#..','..#....#..','..#.##.#..','..#....#..','...####...','....##....'],
  road:['......####','.....##...','....##....','....##....','...##.....','...##.....','..##......','.##.......','##........','#.........'],
  fly:['..........','...####...','.##....##.','#........#','#........#','..........','##########','#........#','..........','..........'],
@@ -5776,30 +5815,31 @@ function tape(){forecast();
 // one Road button for every road type: tap it again for a tray of types and prices
 const LVN=['Road','Overpass','Level 2','Level 3'];
 const wideOK=()=>!!S?.L&&(S.L.endless||(T?.id??0)>=4);
-function levels(){const a=[0];if(T?.id>0&&!T?.L?.endless||T?.L?.endless)a.push(-4);if(wideOK())a.push(-3);if(S?.L?.gravel)a.push(-2);for(let k=1;k<=(S?.fly||0);k++)a.push(k);if(S?.tun)a.push(-1);return a}
-function setTool(x){tool=x;const lifted=x==='fly'||x==='tun'||x==='grav'||x==='wide'||x==='light';
+function levels(){const a=[0];if(S?.L?.sun?.warn)a.push(-5);if(T?.id>0&&!T?.L?.endless||T?.L?.endless)a.push(-4);if(wideOK())a.push(-3);if(S?.L?.gravel)a.push(-2);for(let k=1;k<=(S?.fly||0);k++)a.push(k);if(S?.tun)a.push(-1);return a}
+function setTool(x){tool=x;const lifted=x==='fly'||x==='tun'||x==='grav'||x==='wide'||x==='light'||x==='shed';
   document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===x||(lifted&&b.dataset.tool==='road')));
-  const rb=document.querySelector('[data-tool=road]'),ic=x==='fly'?'fly':x==='tun'?'tun':x==='light'?'light':'road',i_=rb.querySelector('[data-ico]');
+  const rb=document.querySelector('[data-tool=road]'),ic=x==='fly'?'fly':x==='tun'?'tun':x==='light'?'light':x==='shed'?'shed':'road',i_=rb.querySelector('[data-ico]');
   if(i_.dataset.ico!==ic){i_.dataset.ico=ic;i_.innerHTML=ico(ic)}
   rb.classList.toggle('more',levels().length>1);
   rb.querySelector('.lv').textContent=x==='fly'?'↑'+bz:x==='tun'?'↓':x==='grav'?'½':x==='wide'?'2':'';
-  rb.querySelector('.lab').textContent=x==='fly'?LVN[bz]||'Overpass':x==='tun'?'Tunnel':x==='grav'?'Gravel':x==='wide'?'Wide':'Road'}
-const LVPRICE={'-4':'$4k',0:'1×','-3':'2×','-2':'½×','-1':'2×',1:'3×',2:'4×',3:'5×'};
+  rb.querySelector('.lab').textContent=x==='shed'?'Shed':x==='fly'?LVN[bz]||'Overpass':x==='tun'?'Tunnel':x==='grav'?'Gravel':x==='wide'?'Wide':'Road'}
+const LVPRICE={'-5':'$8k','-4':'$4k',0:'1×','-3':'2×','-2':'½×','-1':'2×',1:'3×',2:'4×',3:'5×'};
 function trayClose(){$('tray').hidden=true}
-function trayOpen(){const L=levels(),T_=$('tray'),cur=tool==='light'?-4:tool==='fly'?bz:tool==='tun'?-1:tool==='grav'?-2:tool==='wide'?-3:0;
-  T_.innerHTML=L.map(v=>{const nm=v===-4?'Traffic light':v===0?'Road':v===-3?'Wide road':v===-2?'Gravel track':v===-1?'Tunnel':LVN[v]||'Overpass',ic=v===-4?'light':v===-1?'tun':v>0?'fly':'road',sub=v===0?'cost':v===-3?'':v===-2?'slow':v===-1?'':'';
+function trayOpen(){const L=levels(),T_=$('tray'),cur=tool==='shed'?-5:tool==='light'?-4:tool==='fly'?bz:tool==='tun'?-1:tool==='grav'?-2:tool==='wide'?-3:0;
+  T_.innerHTML=L.map(v=>{const nm=v===-5?'Solar shed':v===-4?'Traffic light':v===0?'Road':v===-3?'Wide road':v===-2?'Gravel track':v===-1?'Tunnel':LVN[v]||'Overpass',ic=v===-5?'shed':v===-4?'light':v===-1?'tun':v>0?'fly':'road',sub=v===0?'cost':v===-3?'':v===-2?'slow':v===-1?'':'';
     return`<button role="menuitemradio" aria-pressed="${v===cur}" data-v="${v}"${v===-1&&demoSteps()?.some(s=>s.tool)?' class="cue"':''}><i data-ico="${ic}">${ico(ic)}</i><span>${nm}</span><span class="px">${LVPRICE[v]} cost</span></button>`}).join('')+(WORLD.rivers.length||WORLD.lakes.length?'<small style="color:var(--dim);font-size:16px;line-height:20px;padding:2px 4px">Roads across water cost 3×</small>':'');
   T_.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();pickLevel(+b.dataset.v);trayClose()});
   T_.hidden=false;const r=document.querySelector('[data-tool=road]').getBoundingClientRect(),w=T_.offsetWidth;
   const bx=document.body.getBoundingClientRect();T_.style.left=Math.max(6,Math.min(bx.width-w-6,r.left-bx.left))+'px';T_.style.bottom=(bx.bottom-r.top+6)+'px'}
 addEventListener('pointerdown',e=>{if(!$('tray').hidden&&!e.target.closest('#tray')&&!e.target.closest('[data-tool=road]'))trayClose()},true);
-function roadTap(){const L=levels(),cur=tool==='light'?-4:tool==='fly'?bz:tool==='tun'?-1:tool==='grav'?-2:tool==='wide'?-3:tool==='road'?0:null;
+function roadTap(){const L=levels(),cur=tool==='shed'?-5:tool==='light'?-4:tool==='fly'?bz:tool==='tun'?-1:tool==='grav'?-2:tool==='wide'?-3:tool==='road'?0:null;
   if(cur===null||L.length<2){setTool('road');return}
   if(!$('tray').hidden){trayClose();return}
   trayOpen()}
 function pickLevel(nx){
   if(nx>0){bz=nx;setTool('fly');toolNote('fly'+nx,nx===1?'Overpass':`Overpass, level ${nx}`,'#c8b8e8')}
   else if(nx===-3){setTool('wide');toolNote('wide','Wide road: 2× lanes, 2× cost','#c8b8e8')}
+  else if(nx===-5){setTool('shed');toast('Tap a road to put a shed beside it. Three bays, $8k','#ffc457')}
   else if(nx===-4){setTool('light');toast('Tap a crossing for a light','#c8b8e8')}
   else if(nx===-2){setTool('grav');toolNote('grav','Gravel: half price, slow','#c08a8a')}
   else if(nx<0){setTool('tun');toolNote('tun','Tunnel','#b8b2d0')}
@@ -5824,7 +5864,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='284';
+const BUILD='285';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
