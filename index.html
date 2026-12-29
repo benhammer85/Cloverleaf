@@ -106,7 +106,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 #cradio:empty{display:none}#cradio{position:absolute;left:16px;bottom:16px;max-width:min(620px,calc(100% - 32px));background:rgba(8,6,14,.92);border:2px solid #3a3456;padding:8px 14px;color:#e8e0ff;pointer-events:none}#cradio i{font-style:normal;color:#ffc457}
 .ovhead{display:flex;align-items:center;gap:20px;padding:12px 18px;border-bottom:2px solid var(--line);flex-wrap:wrap}
 .logo.big{font-size:40px;line-height:40px}.logo.big::before{width:48px;height:48px;margin-right:14px;vertical-align:-8px}
-.prog{color:var(--dim)}.prog b{font-weight:400;color:var(--bone)}
+.prog{color:var(--dim)}#city .ovhead{flex-wrap:nowrap;gap:12px}.prog b{font-weight:400;color:var(--bone)}
 .atlas{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:26px;padding:24px;align-content:start}
 .card{--edge:var(--line);background:var(--panel);padding:10px 10px 8px;cursor:pointer;position:relative;margin:2px;
   box-shadow:0 -2px 0 0 var(--edge),0 2px 0 0 var(--edge),-2px 0 0 0 var(--edge),2px 0 0 0 var(--edge),8px 10px 0 0 #000}
@@ -5824,7 +5824,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='281';
+const BUILD='282';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -5930,77 +5930,63 @@ function cityRiv(L){const f=L.frame||[0,0,TW,TH],w=f[2]-f[0],h=f[3]-f[1];
     const end=q=>{const x=q[0]-f[0],y=q[1]-f[1],d=[[x,'W'],[w-x,'E'],[y,'N'],[h-y,'S']].sort((m,n)=>m[0]-n[0])[0][1];
       return{x:d==='W'?0:d==='E'?w:x,y:d==='N'?0:d==='S'?h:y,s:d}};
     return{A:end(P[a]),B:end(P[b]),w:r.w}}).filter(Boolean)}
+// the metropolis: every job is a block on one street grid, in job order, snaking row by row so each job sits beside the one
+// before it. Between the blocks run the avenues. Each block slides inside its cell until as many of its exits as possible face
+// a neighbor's; those streets run straight across the avenue into the next job. Every other exit meets the avenue beside it,
+// so every road a job has joins the city's network. The river runs down the middle in a wide gap with an avenue on each bank
 function cityLayout(){
   const dim=i=>{const f=LEVELS[i].frame||[0,0,TW,TH];return{fx:f[0],fy:f[1],w:f[2]-f[0],h:f[3]-f[1]}};
-  const gl=i=>levelGates(LEVELS[i]).filter(g=>!g.door&&(g.ox||g.oy)).map(g=>{const d=dim(i);return{lx:g.bx-d.fx,ly:g.by-d.fy,ox:g.ox,oy:g.oy}});
-  const D=[],rows=[];
-  // across: river line at x=0 for now
-  // a job only sits on the river if its river runs top to bottom through it; any job left out of the rows joins the last one
-  const vRiv=i=>{const r=cityRiv(LEVELS[i])[0];return r&&'NS'.includes(r.A.s)&&'NS'.includes(r.B.s)&&r.A.s!==r.B.s?r:null};
-  const RWS=CROWS.map(r=>r.C!=null&&!vRiv(r.C)?{L:r.L,R:[r.C,...(r.R||[])]}:r),seen=new Set(RWS.flatMap(r=>[...r.L,...(r.R||[]),...(r.C!=null?[r.C]:[])]));
-  for(let i=0;i<LEVELS.length;i++)if(!seen.has(i)&&!LEVELS[i].endless){const r=RWS[RWS.length-1];r.R=[...(r.R||[]),i]}
-  for(const row of RWS){const ms=[];let h=0;
-    const put=(i,x)=>{const d=dim(i);h=Math.max(h,d.h);const m={i,x,...d,g:gl(i)};ms.push(m);return m};
-    let lEdge=-RG/2,rEdge=RG/2,cM=null;
-    if(row.C!=null){const rv=vRiv(row.C),rx=(rv.A.x+rv.B.x)/2;cM=put(row.C,-rx);cM.riv=rv;lEdge=cM.x-CG;rEdge=cM.x+cM.w+CG}
-    const left=[];for(const i of[...row.L].reverse()){const d=dim(i),m=put(i,lEdge-d.w);left.unshift(m);lEdge=m.x-CG}
-    const right=[];for(const i of row.R||[]){const m=put(i,rEdge);right.push(m);rEdge=m.x+m.w+CG}
-    for(const m of left)m.side='L';for(const m of right)m.side='R';if(cM)cM.side='C';
-    rows.push({ms:left.concat(cM?[cM]:[],right),h,C:cM,lEnd:left.length?left[left.length-1]:null,rStart:right.length&&!cM?right[0]:null,min:lEdge+CG,max:rEdge-CG})}
-  const minX=Math.min(...rows.map(r=>r.min)),maxX=Math.max(...rows.map(r=>r.max)),sx=CG-minX,W=maxX+sx+CG,XR=sx;
-  // the two banks stack their neighborhoods separately, so blocks on one side don't line up with the other.
-  // They meet again only at the districts that span the river
-  let curL=CG,curR=CG+4.5,flip=0;const conns=[],stubs=[];
-  for(const r of rows){for(const m of r.ms){m.x+=sx}
-    const Ls=r.ms.filter(m=>m.side==='L'),Rs=r.ms.filter(m=>m.side==='R'),hL=Ls.length?Math.max(...Ls.map(m=>m.h)):0,hR=Rs.length?Math.max(...Rs.map(m=>m.h)):0;
-    if(r.C){const y0=Math.max(curL,curR);r.yL=r.yR=y0;r.hL=r.hR=r.h}else{r.yL=curL;r.yR=curR;r.hL=hL;r.hR=hR}
-    r.y=Math.min(r.yL,r.yR);
-    const band=m=>r.C?[r.yL,r.h]:m.side==='R'?[r.yR,r.hR]:[r.yL,r.hL];
-    // each district slides up or down so its exits meet the one before it
-    r.ms.forEach((m,k)=>{const[y0,hh]=band(m),slack=hh-m.h;let dy=Math.round(slack/2);
-      const p=k?r.ms[k-1]:null;if(p&&band(p)[0]===y0){const E=p.g.filter(g=>g.ox>0),Wg=m.g.filter(g=>g.ox<0);let best=null;
-        for(const e of E)for(const w of Wg){const c=p.dy+e.ly-w.ly;if(c<-.01||c>slack+.01)continue;const n=E.filter(e2=>Wg.some(w2=>Math.abs(p.dy+e2.ly-(c+w2.ly))<.3)).length,sc=n*10-Math.abs(c-slack/2)*.1;if(!best||sc>best.sc)best={c,sc}}
-        if(best)dy=best.c}
-      m.dy=dy;m.y=y0+dy;D.push(m)});
-    if(r.C){curL=curR=r.yL+r.h+CG;if(flip)curL+=4.5;else curR+=4.5;flip=!flip}else{curL=r.yL+r.hL+CG;curR=r.yR+r.hR+CG}}
-  const y=Math.max(curL,curR);
-  const H=y,G=m=>m.g.map(g=>({...g,x:m.x+g.lx,y:m.y+g.ly,m}));
-  // exits that face each other across a gap join directly; the rest run out to the nearest street
-  const used=new Set(),pair=(A,B,tol,ax)=>{const P=[];for(const a of A)for(const b of B){const d=Math.abs(ax?a.x-b.x:a.y-b.y);if(d<=tol)P.push([d,a,b])}P.sort((p,q)=>p[0]-q[0]);
+  const gl=i=>levelGates(LEVELS[i]).filter(g=>!g.door&&(g.ox||g.oy)).map(g=>{const d=dim(i);return{lx:g.bx-d.fx,ly:g.by-d.fy,ox:Math.sign(g.ox),oy:Math.sign(g.oy)}});
+  const ids=LEVELS.map((_,i)=>i).filter(i=>!LEVELS[i].endless),COLS=7,NR=Math.ceil(ids.length/COLS),GAP=3.4,RIVG=7.4,RC=Math.floor(COLS/2);
+  const grid=[];for(let r=0;r<NR;r++){const row=ids.slice(r*COLS,(r+1)*COLS);while(row.length<COLS)row.push(-1);grid.push(r%2?row.reverse():row)}
+  const colW=[...Array(COLS)].map((_,c)=>Math.max(4,...grid.map(r=>r[c]>=0?dim(r[c]).w:0))),rowH=grid.map(r=>Math.max(4,...r.map(i=>i>=0?dim(i).h:0)));
+  const gx=[...Array(COLS+1)].map((_,k)=>k===RC?RIVG:GAP),gy=[...Array(NR+1)].map(()=>GAP);
+  const X0=[],Y0=[];{let x=0;for(let c=0;c<COLS;c++){x+=gx[c];X0.push(x);x+=colW[c]}var W=x+gx[COLS]}{let y=0;for(let r=0;r<NR;r++){y+=gy[r];Y0.push(y);y+=rowH[r]}var H=y+gy[NR]}
+  const XR=X0[RC]-RIVG/2,AVX=[...Array(COLS+1)].map((_,k)=>k===0?gx[0]/2:k===COLS?W-gx[COLS]/2:X0[k]-gx[k]/2),AVY=[...Array(NR+1)].map((_,k)=>k===0?gy[0]/2:k===NR?H-gy[NR]/2:Y0[k]-gy[k]/2);
+  // slide each block so its exits meet the blocks already placed to its left and above
+  const D=[],at={},G=m=>m.g.map(g=>({...g,x:m.x+g.lx,y:m.y+g.ly,m}));
+  for(let r=0;r<NR;r++)for(let c=0;c<COLS;c++){const i=grid[r][c];if(i<0)continue;const d=dim(i),m={i,...d,g:gl(i),r,c},sx=colW[c]-d.w,sy=rowH[r]-d.h,L_=at[r+','+(c-1)],U_=at[(r-1)+','+c];
+    const cx=new Set([sx/2,0,sx]),cy=new Set([sy/2,0,sy]);
+    if(L_)for(const e of G(L_).filter(g=>g.ox>0))for(const w of m.g.filter(g=>g.ox<0)){const v=e.y-Y0[r]-w.ly;if(v>-.01&&v<sy+.01)cy.add(v)}
+    if(U_)for(const e of G(U_).filter(g=>g.oy>0))for(const n of m.g.filter(g=>g.oy<0)){const v=e.x-X0[c]-n.lx;if(v>-.01&&v<sx+.01)cx.add(v)}
+    let best=null;for(const dx of cx)for(const dy of cy){let sc=0;
+      if(L_){const E=G(L_).filter(g=>g.ox>0);for(const w of m.g.filter(g=>g.ox<0)){const y=Y0[r]+dy+w.ly,dd=Math.min(9,...E.map(e=>Math.abs(e.y-y)));sc+=dd<.3?10:dd<2.2?4:0}}
+      if(U_){const S_=G(U_).filter(g=>g.oy>0);for(const n of m.g.filter(g=>g.oy<0)){const x=X0[c]+dx+n.lx,dd=Math.min(9,...S_.map(e=>Math.abs(e.x-x)));sc+=dd<.3?10:dd<2.2?4:0}}
+      sc-=(Math.abs(dx-sx/2)+Math.abs(dy-sy/2))*.05;if(!best||sc>best.sc)best={sc,dx,dy}}
+    m.x=X0[c]+best.dx;m.y=Y0[r]+best.dy;at[r+','+c]=m;D.push(m)}
+  // then a few passes where each block looks at all four neighbors, not just the ones placed before it
+  for(let it=0;it<4;it++)for(const m of D){const r=m.r,c=m.c,sx=colW[c]-m.w,sy=rowH[r]-m.h,N4=[[at[r+','+(c-1)],1,0],[at[r+','+(c+1)],-1,0],[at[(r-1)+','+c],0,1],[at[(r+1)+','+c],0,-1]].filter(q=>q[0]);
+    const cx=new Set([m.x-X0[c],sx/2]),cy=new Set([m.y-Y0[r],sy/2]);
+    for(const[o,ox,oy]of N4)for(const e of G(o).filter(g=>ox?g.ox===ox:g.oy===oy))for(const w of m.g.filter(g=>ox?g.ox===-ox:g.oy===-oy)){if(ox){const v=e.y-Y0[r]-w.ly;if(v>-.01&&v<sy+.01)cy.add(v)}else{const v=e.x-X0[c]-w.lx;if(v>-.01&&v<sx+.01)cx.add(v)}}
+    let best=null;for(const dx of cx)for(const dy of cy){let sc=0;for(const[o,ox,oy]of N4){const E=G(o).filter(g=>ox?g.ox===ox:g.oy===oy);for(const w of m.g.filter(g=>ox?g.ox===-ox:g.oy===-oy)){const p=ox?Y0[r]+dy+w.ly:X0[c]+dx+w.lx,dd=Math.min(9,...E.map(e=>Math.abs((ox?e.y:e.x)-p)));sc+=dd<.3?10:dd<2.2?4:0}}
+      sc-=(Math.abs(dx-sx/2)+Math.abs(dy-sy/2))*.05;if(!best||sc>best.sc+1e-9)best={sc,dx,dy}}
+    m.x=X0[c]+best.dx;m.y=Y0[r]+best.dy}
+  // facing exits across a gap become one street; an S-bend takes up any small offset
+  const conns=[],stubs=[],streets=[],used=new Set(),pair=(A,B,ax)=>{const P=[];for(const a of A)for(const b of B){const dd=Math.abs(ax?a.x-b.x:a.y-b.y);if(dd<=2.4)P.push([dd,a,b])}P.sort((p,q)=>p[0]-q[0]);
     for(const[,a,b]of P){if(used.has(a)||used.has(b))continue;used.add(a);used.add(b);conns.push([a,b])}};
-  rows.forEach((r,k)=>{for(let j=1;j<r.ms.length;j++)pair(G(r.ms[j-1]).filter(g=>g.ox>0),G(r.ms[j]).filter(g=>g.ox<0),2.6,0);
-    if(rows[k+1])pair(r.ms.flatMap(G).filter(g=>g.oy>0),rows[k+1].ms.flatMap(G).filter(g=>g.oy<0),2.6,1)});
-  // no street boxes round the districts: gently curving avenues between the neighborhoods, and side streets only where an exit needs one
-  const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t),endL=Math.max(...rows.map(r=>r.yL+(r.C?r.h:r.hL)))+CG,endR=Math.max(...rows.map(r=>r.yR+(r.C?r.h:r.hR)))+CG;
-  // an avenue on a staggered row crosses the river on a slant to meet its other half
-  const streets=[],bY=(k,x)=>{const yl=(k<rows.length?rows[k].yL:endL)-CG/2,yr=(k<rows.length?rows[k].yR:endR)-CG/2,t=sm((x-(XR-RG/2+.3))/(RG-.6));return yl+(yr-yl)*t+.42*Math.sin(x*.31+k*1.7)+.2*Math.sin(x*.83+k*2.9)};
-  rows.forEach((r,k)=>{for(const m of r.ms)for(const g of G(m)){if(used.has(g))continue;
-    if(g.oy){const kk=g.oy<0?k:k+1,p=[[g.x,g.y]];for(let t=1;t<=6;t++){const yy=g.y+(bY(kk,g.x)-g.y)*t/6;p.push([g.x,yy])}stubs.push({p,w:.8});continue}
-    // a side exit steps out into the gap, then turns for the nearer avenue
-    const riv=(g.ox>0&&m===r.lEnd&&!r.C)||(g.ox<0&&m===r.rStart),gap=riv?RG/2-.7:CG/2,gx=g.x+g.ox*gap,top=bY(k,gx),bot=bY(k+1,gx),kk=Math.abs(g.y-top)<Math.abs(g.y-bot)?k:k+1;
-    const p=[[g.x,g.y]];for(let t=1;t<=4;t++)p.push([g.x+(gx-g.x)*t/4,g.y]);const yb=bY(kk,gx);for(let t=1;t<=8;t++)p.push([gx,g.y+(yb-g.y)*t/8]);stubs.push({p,w:.8})}});
-  // each avenue runs only as far as the side streets that meet it, and on to the river or the city's edge if it is close
-  for(let k=0;k<=rows.length;k++){const xs=stubs.map(s_=>s_.p[s_.p.length-1]).filter(([x,yy])=>Math.abs(yy-bY(k,x))<.05).map(q=>q[0]);if(!xs.length)continue;
-    let a=Math.min(...xs)-1.5,b=Math.max(...xs)+1.5;if(a<12)a=-.5;if(b>W-12)b=W+.5;if(a<XR&&b>XR-14&&b<XR)b=XR+2;if(b>XR&&a<XR+14&&a>XR)a=XR-2;
-    const p=[];for(let x=a;x<=b;x+=.5)p.push([x,bY(k,x)]);streets.push({p,w:1.4,ave:1})}
-  for(const[a,b]of conns){const ax=a.x+a.ox*.6,ay=a.y+a.oy*.6,bx=b.x+b.ox*.6,by=b.y+b.oy*.6,p=[[a.x,a.y]];
-    for(let t=0;t<=1.001;t+=.1){const u=1-t,c1=[ax+a.ox*1,ay+a.oy*1],c2=[bx+b.ox*1,by+b.oy*1];p.push([u*u*u*ax+3*u*u*t*c1[0]+3*u*t*t*c2[0]+t*t*t*bx,u*u*u*ay+3*u*u*t*c1[1]+3*u*t*t*c2[1]+t*t*t*by])}
-    p.push([b.x,b.y]);stubs.push({p,w:.8,conn:1,ma:a.m.i,mb:b.m.i})}
-  // water: the main river down the city, and the side rivers that feed it
-  const water=[];const piece=(a,b,wa,wb)=>{const p=[];for(let t=0;t<=1.001;t+=.04){const u=1-t,dy=(b[1]-a[1])*.5,x=u*u*u*a[0]+3*u*u*t*a[0]+3*u*t*t*b[0]+t*t*t*b[0],yy=u*u*u*a[1]+3*u*u*t*(a[1]+dy)+3*u*t*t*(b[1]-dy)+t*t*t*b[1];p.push([x,yy,wa+(wb-wa)*t])}water.push(p)};
-  let prev=[XR,0,2.2];
-  for(const r of rows){if(r.C){const m=r.C,rv=m.riv,T=rv.A.s==='N'?rv.A:rv.B,B=rv.A.s==='N'?rv.B:rv.A;piece(prev,[m.x+T.x,m.y],prev[2],rv.w);prev=[m.x+B.x,m.y+m.h,rv.w]}
-    else{const mid=[XR+.6*Math.sin(r.y),(r.yL+r.hL/2+r.yR+r.hR/2)/2];piece(prev,mid,prev[2],2.2);prev=[mid[0],mid[1],2.2]}}
-  piece(prev,[XR,H],prev[2],2.2);
-  for(const m of D){if(m.i===rows.find(r=>r.C===m)?.C?.i)continue;for(const rv of cityRiv(LEVELS[m.i]))for(const q of[rv.A,rv.B]){const x=m.x+q.x,y=m.y+q.y;
-    if(q.s==='E'&&x<XR)water.push([[x,y,rv.w],[x+.8,y,rv.w],[XR,y+.6,rv.w]]);else if(q.s==='W'){const p=[[x,y,rv.w]];for(let xx=x-1;xx>-.5;xx-=1)p.push([xx,y+.5*Math.sin(xx*.7),rv.w]);water.push(p)}}}
+  for(let r=0;r<NR;r++)for(let c=0;c<COLS;c++){const m=at[r+','+c];if(!m)continue;const R_=at[r+','+(c+1)],B_=at[(r+1)+','+c];
+    if(R_)pair(G(m).filter(g=>g.ox>0),G(R_).filter(g=>g.ox<0),0);if(B_)pair(G(m).filter(g=>g.oy>0),G(B_).filter(g=>g.oy<0),1)}
+  for(const[a,b]of conns){const p=[[a.x,a.y]],n=16;for(let t=1;t<=n;t++){const u=t/n,s_=u*u*(3-2*u);p.push(a.ox?[a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*s_]:[a.x+(b.x-a.x)*s_,a.y+(b.y-a.y)*u])}stubs.push({p,w:.8,conn:1,ma:a.m.i,mb:b.m.i})}
+  // the rest run straight out to the avenue in the gap they face (the bank avenue, on the river)
+  for(const m of D)for(const g of G(m)){if(used.has(g))continue;let tx=g.x,ty=g.y;
+    if(g.ox){const k=g.ox>0?m.c+1:m.c;tx=k===RC?(g.ox>0?XR-2.4:XR+2.4):AVX[k]}else{const k=g.oy>0?m.r+1:m.r;ty=AVY[k]}
+    const p=[];for(let t=0;t<=6;t++)p.push([g.x+(tx-g.x)*t/6,g.y+(ty-g.y)*t/6]);stubs.push({p,w:.8})}
+  // the avenues: one along every gap, the length and breadth of the city; two along the river, one on each bank
+  const wob=(v,k)=>.18*Math.sin(v*.21+k*1.3);
+  for(let k=0;k<=NR;k++){const p=[];for(let x=-.5;x<=W+.5;x+=.5)p.push([x,AVY[k]+wob(x,k)]);streets.push({p,w:1.4,ave:1})}
+  for(let k=0;k<=COLS;k++){const xs=k===RC?[XR-2.4,XR+2.4]:[AVX[k]];for(const x0 of xs){const p=[];for(let y=-.5;y<=H+.5;y+=.5)p.push([x0+wob(y,k+7),y]);streets.push({p,w:1.4,ave:1})}}
+  // the river down the middle; a job's own rivers run out under the avenue and into it, or into the gap beside them
+  const water=[];{const p=[];for(let y=-1;y<=H+1;y+=.5)p.push([XR+.5*Math.sin(y*.13),y,2.4]);water.push(p)}
+  for(const m of D)for(const rv of cityRiv(LEVELS[m.i]))for(const q of[rv.A,rv.B]){const x=m.x+q.x,y=m.y+q.y;let tx=x,ty=y;
+    if(q.s==='E'||q.s==='W'){const k=q.s==='E'?m.c+1:m.c;tx=k===RC?XR:AVX[k]+(q.s==='E'?.9:-.9)}else{const k=q.s==='S'?m.r+1:m.r;ty=AVY[k]+(q.s==='S'?.9:-.9)}
+    const p=[];for(let t=0;t<=4;t++)p.push([x+(tx-x)*t/4,y+(ty-y)*t/4,rv.w]);water.push(p)}
   // two elevated expressways sweep across the whole city on the diagonal, over the districts like the stacks in the jobs
   const bz=(a,b,c_,d)=>{const p=[];for(let t=0;t<=1.0001;t+=.01){const u=1-t;p.push([u*u*u*a[0]+3*u*u*t*b[0]+3*u*t*t*c_[0]+t*t*t*d[0],u*u*u*a[1]+3*u*u*t*b[1]+3*u*t*t*c_[1]+t*t*t*d[1]])}return p};
   // try a handful of sweeps and keep the pair that crosses the fewest districts, and whose crossing lands on open city
   const inDist=([x,y])=>D.some(m=>x>m.x-.3&&x<m.x+m.w+.3&&y>m.y-.3&&y<m.y+m.h+.3),Rx=rng(808);let xway=null,bestS=1e9;
   for(let k=0;k<160;k++){const j=()=>(Rx()-.5)*.24,A=bz([-1,H*(.08+j()/2)],[W*(.38+j()),H*(.02+j()/2)],[W*(.5+j()),H*(.98+j()/2)],[W+1,H*(.9+j()/2)]),B=bz([W*(.06+j()/2),H+1],[W*(.22+j()),H*(.42+j())],[W*(.72+j()),H*(.6+j())],[W*(.94+j()/2),-1]);
     let sc=A.filter(inDist).length+B.filter(inDist).length,X=null,dm=1e9;for(const a of A)for(const b of B){const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d<dm){dm=d;X=a}}if(X&&inDist(X))sc+=60;if(sc<bestS){bestS=sc;xway=[A,B]}}
-  return{D,rows,streets,stubs,water,W,H,XR,xway}}
+  return{D,streets,stubs,water,W,H,XR,xway}}
 // colors: [lit, dark]
 const CC={ground:['#171323','#0e0c15'],ground2:['#1a1628','#100e18'],snow:['#3a4460','#1b1f2c'],sand:['#2e241f','#16110f'],water:['#16295a','#0f1c40'],rip:['#24448a','#16285a'],bank:['#0c1634','#080f24'],
   road:['#2b2640','#1d1a2a'],line:['#c99a3a','#3e3628'],deck:['#4e4870','#2c2840'],tun:['#6a5c96','#3a3456'],rail:['#6e6a88','#3a3650'],tie:['#3a3456','#221e32'],rock:['#2a2440','#17141f'],park:['#1c3a30','#0f1f1a'],
@@ -6158,10 +6144,10 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
   c.font="16px 'Cloverleaf Sign',monospace";c.textAlign='center';c.textBaseline='middle';
   // each unfinished district carries its job number; the next one says so
   {const nx=cityNext();for(const d of L.D){if(store.tiles[d.i]?.done||d.i===CITY.sel||d.i===CITY.hov)continue;const sw=d.w*CITY.z,sh=d.h*CITY.z;if(Math.min(sw,sh)<34&&d.i!==nx)continue;
-    const[cx,cy]=V.rot?V.toS(CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z):[CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z],t=(d.i===nx?'NEXT  ':'')+String(d.i).padStart(2,'0');
-    const tw=c.measureText(t).width+12;c.fillStyle='rgba(8,6,14,.8)';c.fillRect(cx-tw/2,cy-11,tw,22);c.fillStyle=d.i===nx?'#ffc457':unlocked(d.i)?'#aaa4c8':'#6a6488';c.fillText(t,cx,cy+1)}}
+    let[cx,cy]=V.rot?V.toS(CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z):[CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z],t=(d.i===nx?'NEXT  ':'')+String(d.i).padStart(2,'0');
+    const tw=c.measureText(t).width+12;cx=Math.max(tw/2+4,Math.min(r.width-tw/2-4,cx));c.fillStyle='rgba(8,6,14,.8)';c.fillRect(cx-tw/2,cy-11,tw,22);c.fillStyle=d.i===nx?'#ffc457':unlocked(d.i)?'#aaa4c8':'#6a6488';c.fillText(t,cx,cy+1)}}
   // the planned expressways say what opens them, once you're close enough to read it
-  if(CITY.z>3)L.xway.forEach((p,kx)=>{if(S.xwOn(kx))return;const q=p[Math.round(p.length*(kx?.62:.38))],[cx,cy]=V.rot?V.toS(CITY.x+q[0]*CITY.z,CITY.y+q[1]*CITY.z):[CITY.x+q[0]*CITY.z,CITY.y+q[1]*CITY.z],t='EXPRESSWAY: '+LEVELS[S.XWJ[kx]].name.toUpperCase()+' OPENS IT',tw=c.measureText(t).width+12;
+  if(CITY.z>3)L.xway.forEach((p,kx)=>{if(S.xwOn(kx))return;let q=p[Math.round(p.length*(kx?.62:.38))],[cx,cy]=V.rot?V.toS(CITY.x+q[0]*CITY.z,CITY.y+q[1]*CITY.z):[CITY.x+q[0]*CITY.z,CITY.y+q[1]*CITY.z],t='EXPRESSWAY: '+LEVELS[S.XWJ[kx]].name.toUpperCase()+' OPENS IT',tw=c.measureText(t).width+12;cx=Math.max(tw/2+4,Math.min(r.width-tw/2-4,cx));
     c.fillStyle='rgba(8,6,14,.78)';c.fillRect(cx-tw/2,cy-11,tw,22);c.fillStyle='#8a84a8';c.fillText(t,cx,cy+1)});
   for(const d of L.D){const show=d.i===CITY.hov||d.i===CITY.sel||CITY.z>14;if(!show)continue;if(d.i===CITY.sel){cityCard(c,V,d);continue}const rec=store.tiles[d.i],dn=!!rec?.done,nm=LEVELS[d.i].name.toUpperCase()+(dn?' '+'★'.repeat(rec.stars||0):''),
       [cx,cy]=V.rot?V.toS(CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z):[CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+d.y*CITY.z+18],tw=c.measureText(nm).width+16;
