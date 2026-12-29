@@ -583,12 +583,14 @@ const LEVELS=[
   routes:[[0,1],[1,0]],fly:0,tun:false,budget:60,goal:30,R:1.3,target:{a:53,c:2.5}},
  {name:'Sunrunner',space:'sun',mood:'sun',deco:[],twist:'Solar buggies. In the shadow of a mesa they slow down, and if they stay dark too long they stall. The shadows swing round as the sun moves.',
   towns:[[3.6,7,'Dome'],[20.4,7,'Array']],gates:[],frame:[1,1.5,23,12.5],
-  craters:[[8.6,8.3,1.2],[12.4,8.5,1.25],[16,8.3,1.2]],sun:{a0:3.39,a1:6.03,T:30,len:4.5,drain:2.5,max:8},
+  mesas:[[[6.6,9.3],[7.0,8.6],[7.9,8.1],[8.6,7.6],[9.5,7.2],[10.2,7.3],[10.4,7.9],[9.8,8.4],[9.0,8.7],[8.6,9.3],[7.8,9.7],[7.0,9.9]],
+    [[11.3,7.7],[12.0,7.3],[12.9,7.4],[13.5,8.0],[13.6,8.9],[13.1,9.3],[13.3,9.8],[12.6,10.1],[11.8,9.9],[11.2,9.3],[11.5,8.6]],
+    [[15.4,7.6],[16.2,7.4],[16.8,7.9],[16.9,8.6],[16.4,9.1],[15.7,9.0],[15.2,8.5]]],sun:{a0:3.39,a1:6.03,T:30,len:4.5,drain:2.5,max:8},
   routes:[[0,1],[1,0]],fly:0,tun:false,budget:60,goal:40,R:1.8,target:{a:35,c:2}}
 ];
 
 // gold: our own best plan, cost and speed together in one run. Shown once a stop has all three stars
-const GOLD={'Sunrunner':[30,30],'Red Rocks':[52,18],'Bypass':[150,30],'Baggage':[170,38],'Runway':[162,30],'Hot Tar':[236,30],'Pileup':[238,30],'Drawbridge':[132,25],'First Road':[42,37],'Crossroads':[79,38],'Ring Road':[49,27],'Four Corners':[82,28],'Main Drag':[123,31],'Swap Sides':[200,41],'Under the Tracks':[178,38],'Night Shift':[125,37],'Through Traffic':[62,33],'Railroad Crossing':[142,27],'The Piers':[311,24],'The Crossing':[149,23],'Freight':[140,39],'Siren':[213,40],'Game Night':[205,23],'Grid':[166,30],'No Left Turn':[101,21],'Parking Garage':[92,16],'Car Wash':[257,24],'Rush Downtown':[169,27],'Flood Zone':[179,32],'Black Ice':[235,39],'Demolition':[202,36],'Implosion':[176,30],'Snow Day':[171,39],'Terminus':[343,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'Last Call':[95,22],'Wider Road':[115,30],'Shortcut':[253,34],'Wildfire':[130,30],'Blackout':[196,30],'Marathon':[192,30],'Fault Line':[189,30],'Ice Road':[104,30],'Avalanche':[238,30],'Moon Base':[31,30]};
+const GOLD={'Sunrunner':[32,30],'Red Rocks':[52,18],'Bypass':[150,30],'Baggage':[170,38],'Runway':[162,30],'Hot Tar':[236,30],'Pileup':[238,30],'Drawbridge':[132,25],'First Road':[42,37],'Crossroads':[79,38],'Ring Road':[49,27],'Four Corners':[82,28],'Main Drag':[123,31],'Swap Sides':[200,41],'Under the Tracks':[178,38],'Night Shift':[125,37],'Through Traffic':[62,33],'Railroad Crossing':[142,27],'The Piers':[311,24],'The Crossing':[149,23],'Freight':[140,39],'Siren':[213,40],'Game Night':[205,23],'Grid':[166,30],'No Left Turn':[101,21],'Parking Garage':[92,16],'Car Wash':[257,24],'Rush Downtown':[169,27],'Flood Zone':[179,32],'Black Ice':[235,39],'Demolition':[202,36],'Implosion':[176,30],'Snow Day':[171,39],'Terminus':[343,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'Last Call':[95,22],'Wider Road':[115,30],'Shortcut':[253,34],'Wildfire':[130,30],'Blackout':[196,30],'Marathon':[192,30],'Fault Line':[189,30],'Ice Road':[104,30],'Avalanche':[238,30],'Moon Base':[31,30]};
 // hand-drawn roads wobble: speed by a mile an hour, cost by a thousand. Matching our best allows both
 LEVELS.forEach(L=>{const g=GOLD[L.name];if(g)L.gold={a:g[0],s:g[1]-1}});
 // every level is played upright on a phone, so a frame that is too thin or too square for the screen grows until
@@ -1807,7 +1809,7 @@ function commitRoad0(raw,mode){
   const name=['road','overpass','tunnel'][mode];
   const R_=S.rules||{};
   if(R_.box){const[a,b,c,d]=R_.box;for(let i=0;i<flat.length;i+=2)if(flat[i]<a-.05||flat[i]>c+.05||flat[i+1]<b-.05||flat[i+1]>d+.05){toast('Build inside the box');return}}
-  if(!mode&&T.L?.craters)for(let i=0;i+3<flat.length;i+=2){const ax=flat[i],ay=flat[i+1],bx=flat[i+2],by=flat[i+3],n=Math.ceil(Math.hypot(bx-ax,by-ay)/.1);let hit=false;for(let k=0;k<=n;k++)if(inCrater(ax+(bx-ax)*k/n,ay+(by-ay)*k/n,RW/2-.1)){hit=true;break}if(hit){toast('Crater in the way');return}}
+  if(!mode&&(T.L?.craters||T.L?.mesas))for(let i=0;i+3<flat.length;i+=2){const ax=flat[i],ay=flat[i+1],bx=flat[i+2],by=flat[i+3],n=Math.ceil(Math.hypot(bx-ax,by-ay)/.1);let hit=false;for(let k=0;k<=n;k++)if(inCrater(ax+(bx-ax)*k/n,ay+(by-ay)*k/n,RW/2-.1)){hit=true;break}if(hit){toast(T.L.mesas?'Mesa in the way':'Crater in the way');return}}
   if(mode!==2&&WORLD.city?.length)for(let i=0;i+3<flat.length;i+=2){const ax=flat[i],ay=flat[i+1],bx=flat[i+2],by=flat[i+3],n=Math.ceil(Math.hypot(bx-ax,by-ay)/.1);let hit=false;for(let k=0;k<=n;k++)if(inCity(ax+(bx-ax)*k/n,ay+(by-ay)*k/n,wideNow?RW/2+.05:RW/2-.2)){hit=true;break}if(hit){toast('Building in the way');return}}
   /* a plain road that runs into an embankment digs itself a tunnel for that stretch, where this job has tunnels */
   /* not where tall trucks run: a tunnel would cut them off without a word */
@@ -1883,7 +1885,7 @@ function buildOverpass(flat,sA,sB,A,B){
   if(WORLD.rails?.length)for(let i=0;i<C.length-1;i++){const mx=(flat[2*i]+flat[2*i+2])/2,my=(flat[2*i+1]+flat[2*i+3])/2;if(inRail(mx,my,.2))sp.push([C[i]-.7,C[i+1]+.7])}
   if(WORLD.flats.length)for(let i=0;i<C.length-1;i++){const mx=(flat[2*i]+flat[2*i+2])/2,my=(flat[2*i+1]+flat[2*i+3])/2;if(inFlat(mx,my))sp.push([C[i]-.5,C[i+1]+.5])}
   // on a freeway job a flyover is one long sweep: it climbs from where it leaves the road and stays up to where it lands
-  if(T.L?.craters)for(let i=0;i<C.length-1;i++){const mx=(flat[2*i]+flat[2*i+2])/2,my=(flat[2*i+1]+flat[2*i+3])/2;if(inCrater(mx,my,.2))sp.push([C[i]-.7,C[i+1]+.7])}
+  if(T.L?.craters||T.L?.mesas)for(let i=0;i<C.length-1;i++){const mx=(flat[2*i]+flat[2*i+2])/2,my=(flat[2*i+1]+flat[2*i+3])/2;if(inCrater(mx,my,.2))sp.push([C[i]-.7,C[i+1]+.7])}
   for(const Lp of[T.L?.race?.p,T.L?.quake?.p])if(Lp)for(let i=0;i<C.length-1;i++)if(lineHit(Lp,flat[2*i],flat[2*i+1],flat[2*i+2],flat[2*i+3]))sp.push([C[i]-.7,C[i+1]+.7]);
   if(T.L?.stack||T.L?.sweep)sp=[[0,len]];
   if(!sp.length){toast('Nothing to cross. Built as road');return'ground'}
@@ -3044,7 +3046,7 @@ function drawClose(now){const L=S.L;if(!L)return;const px=v=>Math.round(v);
 // ---- the moon: low gravity. A buggy gathers speed down a long straight and bounces higher; too fast and it floats off
 let MOONF=[],moonWarned=0;
 const MOON=()=>S?.L?.moon||null;
-const inCrater=(x,y,m=0)=>(T?.L?.craters||[]).some(([cx,cy,r])=>Math.hypot(x-cx,y-cy)<r+m);
+const inCrater=(x,y,m=0)=>(T?.L?.craters||[]).some(([cx,cy,r])=>Math.hypot(x-cx,y-cy)<r+m)||(T?.L?.mesas||[]).some(P=>inPoly(x,y,P)||m>0&&dPoly(x,y,[...P,P[0]])<m);
 function cvAt(e,from,pos){if(!e.cv)return 1;const d=from===e.a?pos:e.len-pos,C=e.cum;let lo=0,hi=C.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(C[m]<=d)lo=m;else hi=m}return e.cv[Math.min(lo,e.cv.length-1)]}
 // run: how much straight road the buggy has had to speed up on. A bend caps it, a stop clears it, a tunnel roof holds it down
 function moonRun(c,e,from,moved){const M=MOON();if(!M)return false;c.odo=(c.odo||0)+moved;
@@ -3071,22 +3073,35 @@ function moonFloat(c,e,from){const[x,y,ux,uy]=at(e,from,c.pos);lost++;trips.push
 const SUN=()=>S?.L?.sun||null;let sunWarned=0;
 const sunAng=tt=>{const U=SUN();return U.a0+(U.a1-U.a0)*Math.min(1,Math.max(0,tt)/U.T)};
 function inShade(x,y,tt){const U=SUN();if(!U)return false;const a=sunAng(tt),dx=Math.cos(a),dy=Math.sin(a);
-  return S.L.craters.some(([cx,cy,r])=>{const k=Math.max(0,Math.min(U.len,(x-cx)*dx+(y-cy)*dy));return Math.hypot(x-cx-dx*k,y-cy-dy*k)<r*.92})}
+  // in shade when a mesa stands between this spot and the sun, within the shadow's length
+  for(let k=0;k<=U.len;k+=.2)if(S.L.mesas.some(P=>inPoly(x-dx*k,y-dy*k,P)))return true;return false}
 function sunStall(x,y){lost++;trips.push(3);QS.stall=(QS.stall||0)+1;fx.push({ring:1,x,y,col:'#ffb43c',t:0});
   if(!sunWarned&&state==='run'){sunWarned=1;toast('Stalled in the shade. Keep the road in the sun','#ffb43c')}
   if(QS.stall>=(S.L.sun.max||8)&&state==='run')fail(null,'Too many buggies stalled in the shade. Route the road where the shadows don\'t reach.')}
 // shadows: while you build they sweep through the whole shift on a loop, so you can see where they will fall
 function drawShade(now){const U=SUN();if(!U)return;const G=g;G.setTransform(...FM);const tt=state==='build'?(now%6)/5*U.T:t,a=sunAng(tt),dx=Math.cos(a),dy=Math.sin(a);
+  // the shadow is the mesa's own outline dragged away from the sun: one path of many copies, filled once so they merge
   G.fillStyle='rgba(16,12,44,.5)';G.beginPath();
-  for(const[cx,cy,r0]of S.L.craters){const r=r0*.92,[ax,ay]=toF(cx,cy),[bx,by]=toF(cx+dx*U.len,cy+dy*U.len),R=r*PPU,nx=-dy*R,ny=dx*R;
-    G.moveTo(ax+nx,ay+ny);G.lineTo(bx+nx,by+ny);G.arc(bx,by,R,a+Math.PI/2,a-Math.PI/2,true);G.lineTo(ax-nx,ay-ny);G.closePath()}
-  G.fill();
-  // the mesas themselves: a cliff face, then the flat top catching the sun, its rim lit on the sun's side
-  const s_=Math.max(1,Math.round(PPU/14)),hh=3*s_,DN=upDN(),disc=(X,Y,R,col)=>{G.fillStyle=col;for(let yy=-R;yy<=R;yy++){const w=Math.round(Math.sqrt(R*R-yy*yy));G.fillRect(X-w,Y+yy,2*w+1,1)}};
-  for(const[cx,cy,r]of S.L.craters){const R=Math.round(r*PPU);
-    for(let k=0;k<=hh;k++){const[fx,fy]=toF(cx-DN[0]*k/PPU,cy-DN[1]*k/PPU);disc(Math.round(fx),Math.round(fy),R,k?'#6a5432':'#3a2c18')}
-    const[tx,ty]=toF(cx-DN[0]*hh/PPU,cy-DN[1]*hh/PPU),X=Math.round(tx),Y=Math.round(ty);
-    disc(X,Y,R,'#f4e6bc');disc(X+Math.round(dx*2*s_),Y+Math.round(dy*2*s_),R-s_,'#d6c290')}}
+  for(const P of S.L.mesas)for(let k=0;k<=U.len+1e-6;k+=.2){P.forEach(([x,y],q)=>{const[fx,fy]=toF(x+dx*k,y+dy*k);q?G.lineTo(fx,fy):G.moveTo(fx,fy)});G.closePath()}
+  G.fill('nonzero');
+  G.drawImage(mesaArt(),0,0)}
+// the mesas, painted once per layout: a cliff face stepping up, then a flat top with its rim lit and a few cracks
+let mesaC=null,mesaK='';
+function mesaArt(){const k=[T?.id,PPU,rot,Fw,Fh].join('|');if(mesaC&&mesaK===k)return mesaC;mesaK=k;
+  mesaC=document.createElement('canvas');mesaC.width=Fw;mesaC.height=Fh;const c=mesaC.getContext('2d');
+  const s_=Math.max(1,Math.round(PPU/14)),hh=3*s_,DN=upDN();
+  // screen "up" in frame pixels: where a raised thing's top goes
+  const[u0x,u0y]=toF(0,0),[u1x,u1y]=toF(-DN[0],-DN[1]),ul=Math.hypot(u1x-u0x,u1y-u0y)||1,ux=(u1x-u0x)/ul,uy=(u1y-u0y)/ul;
+  const off=document.createElement('canvas');
+  for(const P of S.L.mesas){const F=P.map(([x,y])=>toF(x,y));let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[a,b]of F){x0=Math.min(x0,a);y0=Math.min(y0,b);x1=Math.max(x1,a);y1=Math.max(y1,b)}
+    x0=Math.floor(x0-hh-2);y0=Math.floor(y0-hh-2);x1=Math.ceil(x1+hh+2);y1=Math.ceil(y1+hh+2);const w=x1-x0,h=y1-y0;off.width=w;off.height=h;const o=off.getContext('2d'),id=o.createImageData(w,h),D=id.data;
+    const In=(px,py,k)=>inPoly(px-ux*k,py-uy*k,F),put=(i,hex)=>{const n=parseInt(hex.slice(1),16);D[i]=n>>16;D[i+1]=(n>>8)&255;D[i+2]=n&255;D[i+3]=255};
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const px=x0+x+.5,py=y0+y+.5,i=(y*w+x)*4;
+      if(In(px,py,hh)){const rim=!In(px-ux*s_,py-uy*s_,hh),low=!In(px+ux*s_,py+uy*s_,hh),cr=h3(x0+x>>1,y0+y>>1)<.05;
+        put(i,rim?'#f4e6bc':low?'#b8a270':cr?'#bca878':'#d6c290');continue}
+      let k=hh-1;for(;k>=0;k--)if(In(px,py,k))break;if(k>=0)put(i,k===0?'#3a2c18':((x0+x+y0+y)>>1)%3===0?'#5c4628':'#6a5432')}
+    o.putImageData(id,0,0);c.drawImage(off,x0,y0)}
+  return mesaC}
 // Mars: rock samples. A rock counts once the road the buggies actually drive passes within reach of it: a side road out to it doesn't
 let rockK='',rockV=[];
 function rockHits(){const R=S?.L?.samples;if(!R)return[];if(dirty)recompute();const k=edges.size+'|'+spent.toFixed(3);if(k===rockK)return rockV;rockK=k;
@@ -4014,7 +4029,6 @@ function buildLayers(){
     for(let y=Math.max(0,Math.floor(fy-R2));y<Math.min(H,Math.ceil(fy+R2));y++)for(let x=Math.max(0,Math.floor(fx-R2));x<Math.min(W,Math.ceil(fx+R2));x++){const i=y*W+x;if(MAT[i]!==M_GROUND)continue;
       const dx=x+.5-fx,dy=y+.5-fy,d=Math.hypot(dx,dy)/R,lit=(dx+dy)/R;
       // on the solar planet these are mesas: a flat bright top, a dark cliff edge on the side away from the light
-      if(T.L.sun){if(d<1.05)LVL[i]=1;continue}
       if(d<.86)LVL[i]=lit>.35?2:lit>-.25?1:0;else if(d<1.06)LVL[i]=lit<0?5:4;else if(d<1.6&&hsh(x,y)<.2*(1.6-d))LVL[i]=3}}
   if(WORLD.rocks?.length){const rm=M(c=>{for(const r of WORLD.rocks){rockPath(c,r);c.fill()}});
     // a raised rail embankment: concrete retaining walls, a gravel bed, and tracks along its length
@@ -5571,7 +5585,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='259';
+const BUILD='260';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
