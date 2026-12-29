@@ -538,7 +538,7 @@ const LEVELS=[
   plane:{p:[[-.5,9.4],[24.5,9.4]],first:5,every:5,speed:.9,len:2.6,w:1.3},
   routes:[[1,2],[2,1],[3,0],[0,3],[4,5],[5,4]],fly:1,tun:true,budget:230,goal:90,R:2.4,target:{a:160,c:1.5}},
  {name:'Baggage',mood:'apron',wild:1,carts:1,bags:{max:12,bend:.62},deco:[],twist:'Carts take bags to the planes. Hard stops and tight bends drop them. Lose 12 and you\'re done.',
-  towns:[[4.6,7,'Check-in'],[19.4,2.9,'A'],[19.4,7,'B'],[19.4,11.1,'C']],gates:[['N',8,4],['S',8,4]],frame:[1,1.5,23,12.5],
+  towns:[[4.6,7,'Check-in'],[19.4,2.9,'A'],[19.4,7,'B'],[19.4,11.1,'C']],gates:[['N',8,4],['S',8,4]],frame:[1,1.5,23,12.5],lots:[[1.1,3.6,3.7,10.4,'hall']],
   plane:{p:[[12.4,-.5],[12.4,14.5]],first:4,every:8,speed:1.6,len:2.6,w:1.3},
   routes:[[0,1],[1,0],[0,2],[2,0],[0,3],[3,0],[4,5],[5,4]],fly:1,tun:true,budget:240,goal:100,R:2.2,target:{a:180,c:1.5}},
  {name:'Runway',fin:1,mood:'apron',wild:1,deco:[],twist:'Planes own the taxiway. Cars can\'t cross it: tunnel under.',
@@ -3107,13 +3107,13 @@ function drawClose(now){const L=S.L;if(!L)return;const px=v=>Math.round(v);
     for(let d=.4;d<e.len-.2;d+=.9){const[x,y,ux,uy]=at(e,e.a,d);for(const k of[-1,1]){const[fx,fy]=toF(x-uy*k*(RW/2+.06),y+ux*k*(RW/2+.06));g.fillStyle='#1c3a8a';g.fillRect(px(fx),px(fy),2,2);g.fillStyle='#6aa8ff';g.fillRect(px(fx),px(fy),1,1)}}}
   // baggage: the belt out of check-in, the pile at its end when carts can't keep up, and every bag lost on the way
   if(L.bags){const ci=ends.find(en=>en.name==='Check-in');
-    if(ci){const bx_=ci.x+.95,ya=ci.y-2.4,yb=ci.y-RW/2-.08,col=['#ff5a8a','#ffb000','#45e8ff','#b06cff'],tt=state==='run'?t:performance.now()/1000;
-      const[ax,ay]=toF(bx_,ya),[bx,by]=toF(bx_,yb),hz=Math.abs(bx-ax)>Math.abs(by-ay),A0=px(hz?Math.min(ax,bx):Math.min(ay,by)),A1=px(hz?Math.max(ax,bx):Math.max(ay,by)),B0=px(hz?ay:ax),L_=A1-A0,box=(a,b,w,h,c)=>{g.fillStyle=c;hz?g.fillRect(a,b,w,h):g.fillRect(b,a,h,w)};
+    if(ci){const hl=S.blocks.find(b_=>b_.lot==='hall'),yb=ci.y-RW/2-.34,xa=hl?hl.x+hl.w-.3:ci.x-2.4,xb=ci.x+.05,col=['#ff5a8a','#ffb000','#45e8ff','#b06cff'],tt=state==='run'?t:performance.now()/1000;
+      const[ax,ay]=toF(xa,yb),[bx,by]=toF(xb,yb),hz=Math.abs(bx-ax)>Math.abs(by-ay),A0=px(hz?Math.min(ax,bx):Math.min(ay,by)),A1=px(hz?Math.max(ax,bx):Math.max(ay,by)),B0=px(hz?ay:ax),L_=A1-A0,box=(a,b,w,h,c)=>{g.fillStyle=c;hz?g.fillRect(a,b,w,h):g.fillRect(b,a,h,w)};
       box(A0-1,B0-4,L_+3,9,'rgba(0,0,0,.35)');box(A0-1,B0-3,L_+2,7,'#1a1820');box(A0,B0-2,L_,5,'#3a3844');
       const dir=Math.sign((hz?bx-ax:by-ay))||1,ph=Math.floor(tt*10)%3;for(let a=0;a<L_;a++)if((a*dir+ph+300)%3===0)box(A0+a,B0-2,1,5,'#55525e');
       box(A0-1,B0-3,L_+2,1,'#8a8a96');box(A0-1,B0+3,L_+2,1,'#8a8a96');
       for(let k=0;k<4;k++){const f=((tt*.5+k*.25)%1),a=dir>0?A0+f*(L_-5):A1-5-f*(L_-5);box(a|0,B0-2,5,4,'#14101c');box((a|0)+1,B0-1,3,2,col[k%4]);box((a|0)+2,B0-2,1,1,'#f4f0e8')}
-      const n=Math.min(18,(ci.q?.length||0)*3),[ex,ey]=toF(bx_+.3,yb-.55);for(let k=0;k<n;k++){const r=Math.floor((Math.sqrt(8*k+1)-1)/2),c_=k-r*(r+1)/2,X=px(ex)+(c_*5-r*2.5|0)-2,Y=px(ey)-r*3+2;g.fillStyle='#14101c';g.fillRect(X-1,Y-1,6,4);g.fillStyle=col[k%4];g.fillRect(X,Y,4,2)}}
+      const n=Math.min(18,(ci.q?.length||0)*3),[ex,ey]=toF(xb+.42,yb-.12);for(let k=0;k<n;k++){const r=Math.floor((Math.sqrt(8*k+1)-1)/2),c_=k-r*(r+1)/2,X=px(ex)+(c_*5-r*2.5|0)-2,Y=px(ey)-r*3+2;g.fillStyle='#14101c';g.fillRect(X-1,Y-1,6,4);g.fillStyle=col[k%4];g.fillRect(X,Y,4,2)}}
     for(const b of BAGS){const[fx,fy]=toF(b.x,b.y),X=px(fx),Y=px(fy);g.fillStyle='#14101c';g.fillRect(X-1,Y-1,6,5);g.fillStyle=b.col;g.fillRect(X,Y,4,3);g.fillStyle='#f4f0e8';g.fillRect(X+1,Y-1,2,1);g.fillRect(X,Y+1,4,1)}}
   // the airport: a taxiway with its yellow centre line, and a jet rolling along it, lights blinking
   if(L.plane){const A=L.plane,C=A.C||(A.C=polyC(A.p)),road=(X,Y)=>{const m=MAT&&MAT[Y*Fw+X];return m===M_ASPH||m===M_CURB||m===M_YEL||m===M_ARROW};
@@ -4920,7 +4920,7 @@ function drawTown(c,en){if(en.roof)return;
   c.fillStyle=shade(deck,.22);c.fillRect(x,y,B,1);
   c.fillStyle=edge;const step=Math.max(4,B>>2);for(let i=x+1;i<x+B-1;i+=step)c.fillRect(i,y+B+t,t+1,t+1);
   c.fillStyle=en.col;for(const[i,j]of[[x,y],[x+B-t,y],[x,y+B-t],[x+B-t,y+B-t]])c.fillRect(i,j,t,t)}
-  const word=(en.name||'').toUpperCase(),w=tinyW(word),X=Math.round(fx-w/2);
+  const word=en.name==='Check-in'&&S.blocks.some(b_=>b_.lot==='hall')?'':(en.name||'').toUpperCase(),w=tinyW(word),X=Math.round(fx-w/2);
   // the name goes under the building where above it would sit out on the water
   // the name goes on whichever side of the building is clear: not over a road, not on the line an exit's road
   // will most likely take, not out on the water
@@ -4937,7 +4937,7 @@ function drawTown(c,en){if(en.roof)return;
 }
 // the airport terminal: a long hall with a curved roof and a glass front, two piers out to the gates, the control tower
 function airMark(c,en,fx,fy){const u=Math.max(1,Math.round(OPU/14)),R_=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(fx+x*u,fy+y*u,w*u,h*u)};
-  if(S.L?.bags&&en.name==='Check-in'){const dk='#7a7e88';R_(-9,6,19,1,'rgba(0,0,0,.4)');R_(-9,-3,19,9,dk);R_(-9,-3,19,8,'#c8ccd4');R_(-9,-3,19,1,'#eef0f4');R_(-8,0,17,3,'#2a3a5c');for(let x=-7;x<9;x+=3)R_(x,0,1,3,'#5a7aa8');R_(-3,-2,7,1,en.col);return 1}
+  if(S.L?.bags&&en.name==='Check-in')return 1
   if(S.L?.bags&&en.name.length===1){// a jet parked at the gate, nose in, the gate's colour on its tail
     R_(-10,3,21,1,'rgba(0,0,0,.35)');R_(-9,-1,18,3,'#e8ecf2');R_(-9,1,18,1,'#b8bec8');R_(-10,0,1,1,'#e8ecf2');R_(-8,-1,2,1,'#2a3a5c');
     R_(-1,-8,3,7,'#d0d6e0');R_(-1,2,3,7,'#d0d6e0');R_(-1,-8,3,1,'#eef0f4');R_(6,-4,2,3,'#d0d6e0');R_(6,2,2,3,'#d0d6e0');R_(7,-1,2,3,en.col);R_(-6,0,12,1,shade(en.col,-.1));return 1}
@@ -4998,12 +4998,19 @@ function lotShape(tc,b){const[x0,y0]=toO(b.x,b.y),[x1,y1]=toO(b.x+b.w,b.y+b.h),X
       c=r>.93?'#05040a':r>.8?'#3e3860':r>.46?((ag*14/Math.PI|0)%2?'#22304e':'#2a3a5c'):r>.38?'#4a2c34':(Math.abs(u-.5)<.012||Math.abs(Math.sqrt(r)-.22)<.018)?'#c8d8c0':((u*12|0)%2?'#17442c':'#1b4e33')}
     else if(b.lot==='wash'){if(v<.22||v>.78)continue;const e=Math.min(u,1-u);if(e<.06&&(v<.3||v>.7))continue;
       c=(v<.27||v>.73)?'#05040a':(v<.33||v>.67)?'#0e8f86':'#14202c';for(const bu of[.3,.5,.7]){const d=Math.hypot(u-bu,(v-.5)*H/W);if(d<.11)c=d<.05?'#9ff5ff':((Math.atan2(v-.5,u-bu)*4|0)%2?'#1fb5a8':'#0e6f68')}}
+    else if(b.lot==='hall'){const pw=1/Math.max(W,H),ci_=ends.find(en=>en.name==='Check-in'),bv=ci_?(ci_.y-RW/2-.34-b.y)/b.h:.5,e=Math.min(u,1-u,v,1-v);
+      if(e<pw*1.2)c='#4a4e58';
+      else if(u>.84){c=(u>.84&&u<.84+pw*1.5)?'#8ab0d8':((v*(rot?W:H)|0)%3===0?'#5a7aa8':'#2a3a5c');if(Math.abs(v-bv)<.03)c=u>.93?'#14101c':'#2a2630'}
+      else{const r=Math.sin(Math.min(1,u/.84)*Math.PI),rib=((v*(b.h/.42))%1)<.14;c=rib?'#9aa0aa':r>.8?'#eef0f4':r>.45?'#d4d8de':'#b8bcc6';if(u<.05)c='#7a7e88'}}
     else if(b.lot==='club'){if(u<.08||u>.92||v<.1||v>.9)continue;const e=Math.min(u-.08,.92-u,v-.1,.9-v);c=e<.03?'#05040a':e<.06?'#ff4f9a':'#120c1c';if(Math.abs(v-.5)<.09&&(u<.16||u>.84))c='#ff8ac0'}
     else{if(u<.05||u>.95||v<.06||v>.94)continue;const e=Math.min(u-.05,.95-u,v-.06,.94-v);c=e<.03?'#05040a':e<.06?'#4a4660':'#24222f';
       if((v<.32||v>.68)&&e>.08&&((u*9)%1)<.12)c='#6e6890'}
     if(c)P_(i,j,c)}
+  // the terminal's name on its roof, in the check-in's colour
+  if(b.lot==='hall'){const ci=ends.find(en=>en.name==='Check-in'),k=OPU>=24?2:1,wd='CHECK-IN',w=tinyW(wd,k)+8,h=7*k+6,[cx,cy]=toO(b.x+b.w*.42,b.y+b.h/2),x=Math.round(cx-w/2),y=Math.round(cy-h/2);
+    tc.fillStyle='#05040a';tc.fillRect(x-1,y-1,w+2,h+2);tc.fillStyle='#14202c';tc.fillRect(x,y,w,h);tiny(tc,wd,x+4,y+3,ci?.col||'#45e8ff',k)}
   // a garage gets a small P badge, centred
-  if(!['stadium','wash','club'].includes(b.lot)){const bx=X+(W>>1)-4,by=Y+(H>>1)-5;tc.fillStyle='#05040a';tc.fillRect(bx-1,by-1,10,11);tc.fillStyle='#2a5cff';tc.fillRect(bx,by,8,9);tc.fillStyle='#f0ecff';
+  if(!['stadium','wash','club','hall'].includes(b.lot)){const bx=X+(W>>1)-4,by=Y+(H>>1)-5;tc.fillStyle='#05040a';tc.fillRect(bx-1,by-1,10,11);tc.fillStyle='#2a5cff';tc.fillRect(bx,by,8,9);tc.fillStyle='#f0ecff';
     ['1110','1001','1110','1000','1000'].forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='1')tc.fillRect(bx+2+i,by+2+j,1,1)}))}}
 function noLeftSign(tc,x,y){const N=13,[cx,cy]=toO(x,y),X=Math.round(cx-N/2),Y=Math.round(cy-N/2),r=[X-1,Y-1,N+2,N+2];if(clash(r))return;taken.push(r);
   // a real regulatory sign, read at a glance: white plate, black arrow turning left, red ring and slash over it
@@ -5988,7 +5995,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='293';
+const BUILD='294';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -6051,7 +6058,7 @@ function thumb(cv_,L,rec){
   c.setLineDash([]);
   L.towns.forEach(([x,y],i)=>{c.fillStyle='#05040a';c.fillRect(x-.7,y-.7,1.4,1.4);c.fillStyle=PAL[i];c.fillRect(x-.5,y-.5,1,1)});
   const pc=[];if(L.uniq){const PO=[1,0,2,3,4,5,6,9];let k3=0;const lot=G=>G.door?G.lot||(G.wash?'W':G.stad?'S':'P'):null;L.gates.forEach((G,i)=>{const tw=lot(G)?L.gates.findIndex(o=>lot(o)===lot(G)):-1;pc[i]=tw>=0&&tw<i?pc[tw]:PAL[PO[k3++%PO.length]]})}else{const PO=[1,0,2,3,4,5];let k=0;for(const[i,j]of L.routes)if(pc[i]==null&&pc[j]==null){const G=L.groups?.find(g=>g.includes(i)),tw=G&&G.map(x=>pc[x]).find(Boolean);pc[i]=pc[j]=tw||PAL[PO[k++%PO.length]]}}
-  for(const[a,b,cc,d,k]of L.lots||[]){c.fillStyle=k==='wash'?'#0e8f86':k==='stadium'?'#2b3550':'#2a5cff';c.fillRect(a+.08,b+.08,cc-a-.16,d-b-.16)}
+  for(const[a,b,cc,d,k]of L.lots||[]){c.fillStyle=k==='wash'?'#0e8f86':k==='stadium'?'#2b3550':k==='hall'?'#a8acb6':'#2a5cff';c.fillRect(a+.08,b+.08,cc-a-.16,d-b-.16)}
   levelGates(L).forEach((g,i)=>{c.strokeStyle=L.mesh?MESHC:pc[i]||PAL[i];c.lineWidth=.45;for(const sd of g.door?[g.door==='in'?-1:1]:[1,-1]){c.beginPath();c.moveTo(g.bx+g.rx*LANEW*sd,g.by+g.ry*LANEW*sd);c.lineTo(g.bx+g.rx*LANEW*sd+g.ux*1.6,g.by+g.ry*LANEW*sd+g.uy*1.6);c.stroke()}});
   c.restore();
 }
