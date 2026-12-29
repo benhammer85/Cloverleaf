@@ -350,7 +350,7 @@ const TILES=[];
 const SIGNS={old:['DINER','PAWN','CAFE','BARBER','DONUTS','PSYCHIC','WIGS','BOOKS','PIZZA','TATTOO','SHOE FIX',['BREAD',0],['CLOCKS',0]],
   yard:['MOTEL','VACANCY','OK DINER','24H','TIRES','FUEL','JERKY','PIE','BAIT','CAR WASH',['TOWING',0],['PARTS',0]],
   port:['BAIT','CRAB','CHOWDER','OYSTERS','ICE','PUB','TACKLE','SHRIMP','PIER 9','CODFATHER','SOLE FOOD',['FISH',0]],
-  mill:['STEEL','TOOLS','WELDING','UNION','TAVERN','LUMBER','DINER','COFFEE','BOOTS','PAINT','PALLETS',['MEATS',0]],
+  mill:['STEEL','TOOLS','WELDING','FOUNDRY','TAVERN','LUMBER','DINER','COFFEE','BOOTS','PAINT','HARDWARE',['MEATS',0]],
   down:['HOTEL','RAMEN','JAZZ','SUSHI','ARCADE','KARAOKE','NOODLES','BOBA','COMEDY','WOK N ROLL',['BOWLING',0],['CHAIRS',0]]};
 const LEVELS=[
  // Downtown: junctions, roundabouts and turn rules
@@ -441,7 +441,7 @@ const LEVELS=[
   ferry:{p:[[8.2,7.3],[15.8,7.3]],cap:10,wait:2.5},waterX:10,
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:270,goal:70,R:1.9,
   target:{a:160,c:2.2}},
- {name:'Freight',mood:'cold',deco:[['roof',4.6,1.9,2.4,1.2,'QUARRY','amber']],twist:'Heavy trucks all night. No trucks on the old bridge.',
+ {name:'Freight',mood:'cold',deco:[['roof',3,.3,3.2,1.8,'QUARRY','amber']],twist:'Heavy trucks all night. No trucks on the old bridge.',
   towns:[[15.3,10.8,'Depot']],gates:[['W',7.05,3],['E',7.05,3],['W',2.6,4],['N',17.4,3],['S',17.4,3]],frame:[6.5,0,18.5,14],rivers:[{w:1.8,p:[[12.3,-.5],[11.8,4],[12.4,9],[11.9,14.5]]}],
   old:[{p:[[9.6,7.1],[11,7],[12.2,7.1],[13.5,7],[14.9,7.1]],lim:1}],
   stress:1,routes:[[1,2],[2,1],[3,0],[0,3],[4,5],[5,4]],freight:[3,0],fly:1,tun:true,budget:310,goal:90,R:2.8,
@@ -466,7 +466,7 @@ const LEVELS=[
   rivers:[{w:1.5,p:[[3,8.7],[9,8.2],[15,8.9],[21,8.3]]}],snow:{every:36,first:4,len:18,rate:.09},winter:1,sweepMax:1,sweepC:40,
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:260,goal:90,R:2.7,
   target:{a:175,c:1.324}},
- {name:'Hot Tar',mood:'sodium',deco:[['roof',3.2,1.2,2.4,1.2,'ASPHALT','amber']],twist:'The crew paves out from the tar kettle. Nobody drives on wet tar.',
+ {name:'Hot Tar',mood:'sodium',deco:[['roof',3.2,1.2,2.4,1.2,'ASPHALT','amber']],twist:'Roads go down as bare gravel. Once the shift starts, the crew paves out from the tar kettle, and cars wait for the tar. Build close to the kettle.',
   towns:[],gates:[['W',7,1],['E',7,1],['N',12,2],['S',12,2],['W',11.5,3],['E',2.5,3]],frame:[2,0,22,14],
   tar:{x:12,y:7,v:2.2},
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:240,goal:110,R:3.2,
@@ -485,7 +485,7 @@ const LEVELS=[
   wreck:{at:18,len:60},
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:280,goal:140,R:3.2,
   target:{a:250,c:1.4}},
- {name:'Shortcut',mood:'dust',deco:[['roof',1.2,5.4,2.4,1.2,'QUARRY','amber'],['lot',17,12.4,2.4,1.2]],twist:'The shortcut draws extra traffic. Tear it out, or give drivers a better way.',
+ {name:'Shortcut',mood:'dust',deco:[['roof',.6,4.6,2.8,2.4,'QUARRY','amber'],['lot',17,12.4,2.4,1.2]],twist:'The shortcut draws extra traffic. Tear it out, or give drivers a better way.',
   towns:[],gates:[['W',3.5,1],['E',10.5,1],['W',10.5,2],['E',3.5,2],['N',12,3],['S',12,3]],frame:[0,2,24,12],
   old:[{p:[[4.5,3.6],[8,4.8],[12,7],[16,9.2],[19.5,10.4]],rmv:1}],rmCost:25,cutThru:1.7,
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:300,goal:110,R:3.4,
@@ -3969,7 +3969,24 @@ function drawSite(b,fx,fy,fw,fh){fx=Math.round(fx);fy=Math.round(fy);fw=Math.rou
     else if(st===1&&x>2&&y>2&&x<fw-3&&y<fh-3){l=hsh(x,y)<.2?1:0;if((x-3)%k===0&&(y-3)%k===0){m=M_RAIL;l=3}}
     else if(st===2&&x>1&&y>1&&x<fw-2&&y<fh-2){m=M_CURB;l=2;const gx=(x-2)%k===0,gy=(y-2)%k===0;if(gx||gy){m=M_RAIL;l=gx&&gy?4:2}}
     setPx(fx+x,fy+y,m,l)}
+  if(st===1||st===2){// the tower crane's mast where the boom turns, and the job's materials stacked along one side
+    const mx=fx+Math.round(fw*.3),my=fy+Math.round(fh*.35);for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)setPx(mx+i,my+j,M_YEL,i===0&&j===0?0:(i+j)&1?2:1);
+    const sy=fy+fh-3;for(let x=fx+Math.round(fw*.55);x<fx+fw-2;x++){if((x-fx)%4===3)continue;setPx(x,sy,M_ROOF,4);setPx(x,sy-1,M_ROOF,3)}
+    for(let x=fx+2;x<fx+Math.round(fw*.45);x++){setPx(x,fy+fh-3,M_RAIL,4);if(x&1)setPx(x,fy+fh-4,M_RAIL,2)}}
   if(st===0){const tw=Math.max(5,Math.round(fw*.38)),th=Math.max(3,Math.round(PPU*.26));for(let y=0;y<th;y++)for(let x=0;x<tw;x++)setPx(fx+2+x,fy+2+y,M_ROOF,x===0||y===0?4:x===tw-1||y===th-1?1:3);setPx(fx+3+Math.round(tw/2),fy+2+th,M_LAMP,0)}}
+// a quarry: a stepped pit cut into the ground, a haul road down into it, a gravel heap and a loader
+function drawQuarry(b,fx,fy,fw,fh){fx=Math.round(fx);fy=Math.round(fy);fw=Math.round(fw);fh=Math.round(fh);const st=Math.max(2,Math.round(PPU*.15)),R=Math.min(fw,fh)/2;
+  // a rounded, ragged rim; benches step down toward a dark floor, lit on the far wall, shadowed on the near one
+  for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){const u=(x+.5)/fw*2-1,v=(y+.5)/fh*2-1,n=(hsh((fx+x)>>2,(fy+y)>>2)-.5)*.16,rr=Math.pow(Math.abs(u)**2.6+Math.abs(v)**2.6,1/2.6)+n;
+    if(rr>1){setPx(fx+x,fy+y,M_GROUND,1);continue}
+    const e=(1-rr)*R,t=Math.floor(e/st),lip=e-t*st<1;let m=t>=4?M_ASPH:M_CURB,l=t>=4?1:Math.max(0,3-t);
+    if(lip&&t>0)l=(u+v)>0?Math.min(4,l+2):0;if(t===0)l=lip?4:3;
+    if(hsh(fx+x,fy+y)<.05&&t>0)l=Math.min(4,l+1);setPx(fx+x,fy+y,m,l)}
+  // the haul road: a pale band spiralling down from the rim to the floor
+  const n=Math.round(R*.95);for(let k=0;k<n;k++)for(let w=0;w<2;w++)setPx(fx+Math.round(fw*.18)+k,fy+Math.round(fh*.82)-Math.round(k*.6)+w,M_CURB,2);
+  // a gravel heap and a yellow loader on the floor
+  const gx=fx+Math.round(fw*.62),gy=fy+Math.round(fh*.52);for(let j=0;j<5;j++)for(let i=-j;i<=j;i++)setPx(gx+i,gy-4+j,M_CURB,j<2?4:i<0?3:2);
+  const lx=fx+Math.round(fw*.36),ly=fy+Math.round(fh*.5);for(let j=0;j<3;j++)for(let i=0;i<4;i++)setPx(lx+i,ly+j,M_YEL,j===0?2:i===3?0:1);setPx(lx-1,ly+1,M_YEL,2);setPx(lx-1,ly+2,M_YEL,2)}
 // a parked car: dark roof, a lighter windscreen and back window
 // parking lots fill up as the job goes on: the stalls are found once the roads are drawn
 let lotSt=[],lotK=-1,curbCars=[];
@@ -4214,6 +4231,7 @@ function buildLayers(){
   for(const b of blockVis){
     const[fx,fy]=toF(b.x,b.y),fw=b.w*PPU,fh=b.h*PPU,n=1+(b.s*3|0);
     if(b.site!=null&&b.site<3){drawSite(b,fx,fy,fw,fh);continue}
+    if(b.sign?.word==='QUARRY'){drawQuarry(b,fx,fy,fw,fh);continue}
     // quiet blocks: every building is one flat dark shape with a single lit edge, so the roads are what you see
     if(!(S.L?.desert||LOOK.g==='sand'||S.L?.stack)){const X0=Math.round(fx),Y0=Math.round(fy),w=Math.round(fw),h=Math.round(fh);
       for(let y=0;y<h;y++)for(let x=0;x<w;x++)setPx(X0+x,Y0+y,M_ROOF,(x===0||y===0)?4:2);continue}
@@ -4752,16 +4770,18 @@ function lotShape(tc,b){const[x0,y0]=toO(b.x,b.y),[x1,y1]=toO(b.x+b.w,b.y+b.h),X
   // a garage gets a small P badge, centred
   if(!['stadium','wash','club'].includes(b.lot)){const bx=X+(W>>1)-4,by=Y+(H>>1)-5;tc.fillStyle='#05040a';tc.fillRect(bx-1,by-1,10,11);tc.fillStyle='#2a5cff';tc.fillRect(bx,by,8,9);tc.fillStyle='#f0ecff';
     ['1110','1001','1110','1000','1000'].forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='1')tc.fillRect(bx+2+i,by+2+j,1,1)}))}}
-function noLeftSign(tc,x,y){const N=9,[cx,cy]=toO(x,y),X=Math.round(cx-N/2),Y=Math.round(cy-N/2),r=[X-1,Y-1,N+2,N+2];if(clash(r))return;taken.push(r);
-  tc.fillStyle='#05040a';tc.fillRect(X-1,Y-1,N+2,N+2);tc.fillStyle='#2a2440';tc.fillRect(X,Y,N,N);tc.fillStyle='#14101e';tc.fillRect(X+1,Y+1,N-2,N-2);
-  const px=(i,j,c)=>{tc.fillStyle=c;tc.fillRect(X+i,Y+j,1,1)};
-  for(let j=4;j<=7;j++)px(5,j,'#d8d2ea');for(let i=2;i<=5;i++)px(i,3,'#d8d2ea');px(3,2,'#d8d2ea');px(3,4,'#d8d2ea');
-  for(let k=1;k<=7;k++)px(k,k,'#ff3a52')}
-function noTruckSign(tc,x,y){const N=9,[cx,cy]=toO(x,y),X=Math.round(cx-N/2),Y=Math.round(cy-N/2),r=[X-1,Y-1,N+2,N+2];if(clash(r))return;taken.push(r);
-  tc.fillStyle='#05040a';tc.fillRect(X-1,Y-1,N+2,N+2);tc.fillStyle='#2a2440';tc.fillRect(X,Y,N,N);tc.fillStyle='#14101e';tc.fillRect(X+1,Y+1,N-2,N-2);
-  const px=(i,j,c)=>{tc.fillStyle=c;tc.fillRect(X+i,Y+j,1,1)};
-  for(let j=3;j<=5;j++)for(let i=2;i<=4;i++)px(i,j,'#d8d2ea');for(let j=4;j<=5;j++)for(let i=5;i<=6;i++)px(i,j,'#d8d2ea');px(3,6,'#d8d2ea');px(6,6,'#d8d2ea');
-  for(let k=1;k<=7;k++)px(k,k,'#ff3a52')}
+function noLeftSign(tc,x,y){const N=13,[cx,cy]=toO(x,y),X=Math.round(cx-N/2),Y=Math.round(cy-N/2),r=[X-1,Y-1,N+2,N+2];if(clash(r))return;taken.push(r);
+  // a real regulatory sign, read at a glance: white plate, black arrow turning left, red ring and slash over it
+  tc.fillStyle='#05040a';tc.fillRect(X-1,Y-1,N+2,N+2);tc.fillStyle='#ece8f4';tc.fillRect(X,Y,N,N);
+  const px=(i,j,c)=>{tc.fillStyle=c;tc.fillRect(X+i,Y+j,1,1)},K='#05040a',Rd='#e8283c';
+  for(let j=5;j<=10;j++)px(7,j,K);for(let i=4;i<=7;i++)px(i,5,K);px(5,4,K);px(5,6,K);px(4,3,K);px(4,7,K);px(3,5,K);px(4,4,K);px(4,6,K);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const d=Math.hypot(i-6,j-6);if(d>=4.3&&d<5.6)px(i,j,Rd);else if(d<4.6&&Math.abs(i-j)<=.5)px(i,j,Rd)}}
+function noTruckSign(tc,x,y){const N=13,[cx,cy]=toO(x,y),X=Math.round(cx-N/2),Y=Math.round(cy-N/2),r=[X-1,Y-1,N+2,N+2];if(clash(r))return;taken.push(r);
+  // same plate as no-left: a black truck side-on, red ring and slash over it
+  tc.fillStyle='#05040a';tc.fillRect(X-1,Y-1,N+2,N+2);tc.fillStyle='#ece8f4';tc.fillRect(X,Y,N,N);
+  const px=(i,j,c)=>{tc.fillStyle=c;tc.fillRect(X+i,Y+j,1,1)},K='#05040a',Rd='#e8283c';
+  for(let j=4;j<=7;j++)for(let i=3;i<=7;i++)px(i,j,K);for(let j=5;j<=7;j++)for(let i=8;i<=9;i++)px(i,j,K);px(4,8,K);px(8,8,K);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const d=Math.hypot(i-6,j-6);if(d>=4.3&&d<5.6)px(i,j,Rd);else if(d<4.6&&Math.abs(i-j)<=.5)px(i,j,Rd)}}
 function roadSigns(tc){if(!S?.L)return;
   // weight limits: at each end of the weak span
   const put=[];
@@ -4772,7 +4792,7 @@ function roadSigns(tc){if(!S?.L)return;
   // no left turns: the symbol sign, on the street corners nearest the middle of town
   if(S.L.noLeft&&S.L.city){const[X0,Y0,X1,Y1]=S.L.frame||[0,0,TW,TH],mx=(X0+X1)/2,my=(Y0+Y1)/2,m=.35+8/OPU;
     const C=S.L.city.map(([a,b,c,d])=>{const x=Math.abs(a-mx)<Math.abs(c-mx)?a+m:c-m,y=Math.abs(b-my)<Math.abs(d-my)?b+m:d-m;return[Math.hypot(x-mx,y-my),x,y]}).sort((p,q)=>p[0]-q[0]).slice(0,4);
-    for(const[,x,y]of C.slice(0,2))noLeftSign(tc,x,y)}
+    }
   // a school zone: a dashed yellow line round the local streets and a plate on top
   if(S.L.local)for(const[a,b,c,d]of S.L.local.zone){const[x0,y0]=toO(a,b),[x1,y1]=toO(c,d),X=Math.min(x0,x1),Y=Math.min(y0,y1),W=Math.abs(x1-x0),H=Math.abs(y1-y0);
     tc.save();tc.globalAlpha=.35;tc.strokeStyle='#ff4f9a';tc.lineWidth=2;tc.setLineDash([6,5]);tc.strokeRect(Math.round(X)+.5,Math.round(Y)+.5,Math.round(W),Math.round(H));tc.restore();
@@ -4781,7 +4801,7 @@ function roadSigns(tc){if(!S?.L)return;
   if(S.L.avenue){const A=S.L.avenue,[X0,,X1]=S.L.frame||[0,0,TW,TH];tc.save();tc.globalAlpha=.22;tc.strokeStyle='#ffc457';tc.lineWidth=1;tc.setLineDash([3,6]);
     for(const yy of[A.y-A.h,A.y+A.h]){const[ax,ay]=toO(X0,yy),[bx,by]=toO(X1,yy);tc.beginPath();tc.moveTo(Math.round(ax)+.5,Math.round(ay)+.5);tc.lineTo(Math.round(bx)+.5,Math.round(by)+.5);tc.stroke()}tc.restore();
     signPlate(tc,'AVENUE',X0+1.6,A.y-A.h-.45,0,-1,'#ffc457','#14101e');
-    let k=0;for(const n of nodes)if(k<4&&!n.round&&!n.rj&&n.adj.length>=3&&n.adj.some(e=>e.avn)&&n.adj.some(e=>!e.avn&&!e.stub&&!e.ring)){noLeftSign(tc,n.x+.7,n.y+(n.y<A.y?-.7:.7));k++}}
+    let k=0;for(const n of nodes)if(k<4&&!n.round&&!n.rj&&n.adj.length>=3&&n.adj.some(e=>e.avn)&&n.adj.some(e=>!e.avn&&!e.stub&&!e.ring)){k++}}
   // the shortcut and the reversible lane get their names
   const oBest={};for(const e of edges){if(!e.old)continue;const i=oiOf(e);if(!oBest[i]||e.len>oBest[i].len)oBest[i]=e}
   for(const e of Object.values(oBest)){const o=S.L.old?.[oiOf(e)];if(!o)continue;const[x,y,ux,uy]=at(e,e.a,e.len/2);
@@ -5627,6 +5647,7 @@ function hud(){for(const el of document.querySelectorAll('.m .k:not(#effk)'))pxT
 // what's coming next and how soon: tides, storms, the rush, the crowd, the next new colour
 function forecast(){const L=S.L,ev=[],add=(w,s,c,now)=>ev.push({w,s,c,now});
   if(L.tar&&state==='run'&&t<paveSecs())add('Paving',paveSecs()-t,'#ffb000',1);
+  if(L.tar&&state==='run'&&t>.5&&t<paveSecs())tipOnce('tar','Paving out from the kettle. Gravel roads open as the tar reaches them');
   if(L.tar&&state==='build'&&spent>0){const v=paveSecs();ev.push({w:'Paved',s:0,now:1,c:v<15?'#7dff9a':'#ffb000',txt:`Paved in <b>${Math.ceil(v)}s</b>`})}
   if(state==='run'){
     if(L.tide){const u=t-L.tide.first,RS=3.5,per=L.tide.every;if(u<0)add('Flood',-u,'#45e8ff');else{const k=u%per;if(k<RS*2+L.tide.high)add('Flooded',RS*2+L.tide.high-k,'#45e8ff',1);else add('Flood',per-k,'#45e8ff')}}
@@ -5708,7 +5729,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='272';
+const BUILD='273';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
