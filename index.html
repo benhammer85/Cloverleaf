@@ -451,11 +451,11 @@ const LEVELS=[
   old:[{p:[[9.6,7.1],[11,7],[12.2,7.1],[13.5,7],[14.9,7.1]],lim:1}],
   stress:1,routes:[[1,2],[2,1],[3,0],[0,3],[4,5],[5,4]],freight:[3,0],fly:1,tun:true,budget:310,goal:90,R:2.8,
   target:{a:155,c:1.36}},
- {name:'Flood Zone',seed:1,mood:'harbor',deco:[['roof',10.4,1.9,2.6,1.2,'CANNERY','cyan'],['lot',4.8,10.9,2.6,1.3]],twist:'Low ground floods.',
+ {name:'Flood Zone',seed:1,mood:'harbor',deco:[['roof',10.4,1.9,2.6,1.2,'CANNERY','cyan'],['lot',4.8,10.9,2.6,1.3]],twist:'The low streets flood every half minute. Put a high deck before the water on every road, or the line backs up to the edge.',
   towns:[],gates:[['N',8.5,2],['S',8.5,2],['N',15.5,4],['S',15.5,4],['W',4.4,6],['E',10.4,6]],frame:[4,0,20,14],
-  flats:[[8.2,7.3,5.4,1.55],[15.8,7.1,5.4,1.7]],tide:{every:32,high:9,first:22},gravel:1,
-  routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:280,goal:80,R:2.75,
-  target:{a:185,c:1.6}},
+  flats:[[8.2,7.3,5.4,1.55],[15.8,7.1,5.4,1.7]],tide:{every:34,high:16,first:10},gravel:1,bay:'deck',
+  routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:280,goal:110,R:3.3,
+  target:{a:205,c:1.6}},
  {name:'Terminus',fin:1,mood:'neon',deco:[['roof',10.2,.7,3.4,1.3,'TERMINUS','pink'],['lot',1.2,6.2,2.6,1.3],['tower',22.6,12.6]],twist:'Boats, trains and trucks. All at once.',
   towns:[],gates:[['W',3.5,2],['E',10.5,2],['W',10.5,4],['E',3.5,4],['N',15.5,6],['S',15.5,6],['N',3,8],['S',20.5,8]],
   rivers:[{w:1.8,p:[[7.3,-.5],[6.7,4.5],[7.6,9.5],[7,14.5]]}],rails:[{w:.9,p:[[10.5,14.5],[14,10.5],[18.5,7.2],[24.5,6.6]]}],
@@ -558,7 +558,7 @@ const LEVELS=[
 ];
 
 // gold: our own best plan, cost and speed together in one run. Shown once a stop has all three stars
-const GOLD={'Hot Tar':[236,30],'Fault Line':[189,30],'Sunrunner':[30,30],'Red Canyon':[66,33],'Bypass':[150,30],'Baggage':[170,38],'Runway':[162,30],'Pileup':[238,30],'Drawbridge':[132,25],'First Road':[42,37],'Crossroads':[79,38],'Ring Road':[49,27],'Four Corners':[82,28],'Main Drag':[123,31],'Swap Sides':[158,30],'Under the Tracks':[178,38],'Through Traffic':[62,33],'Railroad Crossing':[142,27],'The Piers':[311,24],'The Crossing':[149,23],'Freight':[140,39],'Game Night':[205,23],'Grid':[166,30],'No Left Turn':[101,21],'Parking Garage':[92,16],'Rush Downtown':[169,27],'Flood Zone':[179,32],'Snow Day':[171,39],'Terminus':[343,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'Last Call':[95,22],'Wider Road':[115,30],'Shortcut':[253,34],'Wildfire':[130,30],'Ice Road':[104,30],'Moon Base':[31,30]};
+const GOLD={'Hot Tar':[236,30],'Fault Line':[189,30],'Sunrunner':[30,30],'Red Canyon':[66,33],'Bypass':[150,30],'Baggage':[170,38],'Runway':[162,30],'Pileup':[238,30],'Drawbridge':[132,25],'First Road':[42,37],'Crossroads':[79,38],'Ring Road':[49,27],'Four Corners':[82,28],'Main Drag':[123,31],'Swap Sides':[158,30],'Under the Tracks':[178,38],'Through Traffic':[62,33],'Railroad Crossing':[142,27],'The Piers':[311,24],'The Crossing':[149,23],'Freight':[140,39],'Game Night':[205,23],'Grid':[166,30],'No Left Turn':[101,21],'Parking Garage':[92,16],'Rush Downtown':[169,27],'Flood Zone':[203,32],'Snow Day':[171,39],'Terminus':[343,37],'Cloverleaf':[101,29],'The Stack':[261,32],'Zipper':[52,24],'Last Call':[95,22],'Wider Road':[115,30],'Shortcut':[253,34],'Wildfire':[130,30],'Ice Road':[104,30],'Moon Base':[31,30]};
 // hand-drawn roads wobble: speed by a mile an hour, cost by a thousand. Matching our best allows both
 LEVELS.forEach(L=>{const g=GOLD[L.name];if(g)L.gold={a:g[0],s:g[1]-1}});
 // every level is played upright on a phone, so a frame that is too thin or too square for the screen grows until
@@ -901,7 +901,7 @@ function deser(o){
   const ns=(o?.N||[]).map(([x,y,en,r,ul])=>{const n=mkNode(x,y,en,r);if(ul){n.usig=ul;if(ul===2)spent+=4}return n});
   for(const[a,b,f,P,w,dm,pr,z,rg,lf,gv,wd,hx]of o?.E||[])if(ns[a]&&ns[b]&&ns[a]!==ns[b]){gravNow=!!gv;wideNow=!!wd;const e=mkEdge(ns[a],ns[b],+f||0,P,w,dm||0,pr||0,z||0);gravNow=false;wideNow=false;if(rg)e.ring=1;if(lf)e.lift=lf;if(hx)finishHx(e,JSON.parse(hx))}
   for(const n of nodes)if(n.round)spent+=8;
-  SHEDS=(o?.SH||[]).map(([x,y,ox,oy])=>({x,y,ox,oy,q:[],rt:0}));spent+=SHEDS.length*SHEDC;sweepN=+o?.SW||0;spent+=sweepN*swC();sweepers=[];GONE=+o?.GO||0;METER=+o?.MT||0;if(GONE)spent+=S?.L?.rmCost||0;
+  SHEDS=(o?.SH||[]).map(([x,y,ox,oy])=>({x,y,ox,oy,q:[],rt:0}));spent+=SHEDS.length*BAYC();sweepN=+o?.SW||0;spent+=sweepN*swC();sweepers=[];GONE=+o?.GO||0;METER=+o?.MT||0;if(GONE)spent+=S?.L?.rmCost||0;
   dirty=1;
 }
 function mwayBuild(){const M=S?.L?.mway;if(!M)return;const had=[...edges].filter(e=>e.pre===2);if(had.length){had.forEach(e=>e.mway=1);return}
@@ -3183,29 +3183,42 @@ function moonFloat(c,e,from){const[x,y,ux,uy]=at(e,from,c.pos);lost++;trips.push
 const SUN=()=>S?.L?.sun||null;let sunWarned=0;
 // solar sheds: a pull-off with three bays and a battery that charged all day. When sundown is close, a buggy passing a shed
 // with a free bay pulls in and waits out the night; at sunrise they pull out one by one, as soon as there's a gap
-let SHEDS=[],duskOn=0;const SHEDC=8,SHEDCAP=3;
+let SHEDS=[],duskOn=0;
+/* holding bays: a pocket beside the road where vehicles pull in and wait. On Sunrunner it's a solar shed for the night; on
+   Flood Zone a raised deck and on Snow Day a convoy gate, both used only by drivers whose road ahead is shut */
+const BAYK={shed:{k:'shed',name:'Solar shed',lab:'Shed',cost:8,cap:3},deck:{k:'deck',name:'High deck',lab:'Deck',cost:6,cap:6},gate:{k:'gate',name:'Convoy gate',lab:'Gate',cost:5,cap:5}};
+const BAYL=()=>S?.L?.sun?.warn?BAYK.shed:S?.L?.bay?BAYK[S.L.bay]:null,BAYC=()=>BAYL()?.cost||8,BAYN=()=>BAYL()?.cap||3;
 function duskNow(tt){const U=SUN();if(!U?.warn)return false;const ph=((tt/U.P+U.ph0)%1+1)%1;return ph>=U.day-U.warn/U.P}
 // the stops wait a moment after sunrise so the buggies coming out of the sheds can merge first
 function sunHold(tt){const U=SUN();if(!U?.warn)return false;const ph=((tt/U.P+U.ph0)%1+1)%1;return ph>=U.day-U.warn/U.P||ph<(U.dawn||0)/U.P}
 function shedTap(x,y){const old=SHEDS.find(q=>Math.hypot(q.x-x,q.y-y)<.9||Math.hypot(q.ox-x,q.oy-y)<.7);
-  if(old){pushHist();SHEDS=SHEDS.filter(q=>q!==old);spent-=SHEDC;sfx.snap?.();recompute();saveTile();hud();return}
+  if(old){pushHist();SHEDS=SHEDS.filter(q=>q!==old);spent-=BAYC();sfx.snap?.();recompute();saveTile();hud();return}
   let best=null,bd=.9;for(const e of edges){if(e.stub||e.f)continue;for(let d=.3;d<e.len-.3;d+=.15){const[px,py]=at(e,e.a,d),dd=Math.hypot(px-x,py-y);if(dd<bd){bd=dd;best={e,d,px,py}}}}
-  if(!best){toast('Tap a road to put a shed beside it');return}
-  if(SHEDS.some(q=>Math.hypot(q.x-best.px,q.y-best.py)<1.6)){toast('Too close to another shed');return}
-  if(budgetLeft()<SHEDC){outFlash();sfx.deny?.();return}
+  const bn=BAYL().name.toLowerCase();if(!best){toast(`Tap a road to put a ${bn} beside it`);return}
+  if(SHEDS.some(q=>Math.hypot(q.x-best.px,q.y-best.py)<1.6)){toast(`Too close to another ${bn}`);return}
+  if(budgetLeft()<BAYC()){outFlash();sfx.deny?.();return}
   const[ax,ay]=at(best.e,best.e.a,best.d-.2),[bx,by]=at(best.e,best.e.a,best.d+.2),l=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/l,ny=(bx-ax)/l;
   // the side with more room: away from other roads and off the mesas
   const room=sg=>{const ox=best.px+nx*sg*1.05,oy=best.py+ny*sg*1.05;if(S.L.mesas?.some(P=>inPoly(ox,oy,P)))return -1;let m=9;for(const e of edges){if(e.stub)continue;for(let d=0;d<e.len;d+=.3){const[qx,qy]=at(e,e.a,d);m=Math.min(m,Math.hypot(qx-ox,qy-oy))}}return m};
-  const sg=room(1)>=room(-1)?1:-1;pushHist();SHEDS.push({x:best.px,y:best.py,ox:best.px+nx*sg*1.05,oy:best.py+ny*sg*1.05,q:[],rt:0});spent+=SHEDC;sfx.snap?.();recompute();saveTile();hud()}
-function shedStep(dt){const U=SUN();if(!U?.warn)return;const dk=duskNow(t);
+  const sg=room(1)>=room(-1)?1:-1;pushHist();SHEDS.push({e:best.e,x:best.px,y:best.py,ox:best.px+nx*sg*1.05,oy:best.py+ny*sg*1.05,q:[],rt:0});spent+=BAYC();sfx.snap?.();recompute();saveTile();hud()}
+function shedStep(dt){if(SHEDS.length&&S.L.bay){
+    // pull back out once the road ahead opens, one at a time, into the first gap in the lane
+    for(const s_ of SHEDS){s_.rt-=dt;if(s_.rt>0||!s_.q.length)continue;const r=s_.q[0];if(!edges.has(r.e)){s_.q.shift();continue}
+      if(r.ne&&edges.has(r.ne)&&shut(r.ne))continue;const ln=r.from===r.e.a?r.e.A:r.e.B;if(ln.some(q=>Math.abs(q.pos-r.d)<1.05))continue;
+      s_.q.shift();const c=r.c;c.pos=r.d;c.sp=0;c.wt=0;c.f=frame;const k=ln.findIndex(q=>q.pos<r.d);if(k<0)ln.push(c);else ln.splice(k,0,c);s_.rt=.45}return}
+  const U=SUN();if(!U?.warn)return;const dk=duskNow(t);
   if(dk&&!duskOn&&state==='run'){toast(SHEDS.length?'Sundown soon. Buggies are heading for the sheds':'Sundown soon, and no sheds to hide in','#ff9a3c');fx.push({ring:1,x:(T.x0+T.x1)/2,y:(T.y0+T.y1)/2,col:'#ff9a3c',t:0})}duskOn=dk;
   if(sunAt(t).night)return;
   // daylight: everyone parked pulls back out, one at a time, into the first gap in their lane
   for(const s_ of SHEDS){s_.rt-=dt;if(s_.rt>0||!s_.q.length)continue;const r=s_.q[0];if(!edges.has(r.e)){s_.q.shift();continue}
     const ln=r.from===r.e.a?r.e.A:r.e.B;if(ln.some(q=>Math.abs(q.pos-r.d)<1.05))continue;
     s_.q.shift();const c=r.c;c.pos=r.d;c.sp=0;c.bat=1;c.wt=0;c.f=frame;const k=ln.findIndex(q=>q.pos<r.d);if(k<0)ln.push(c);else ln.splice(k,0,c);s_.rt=.55}}
-function shedPark(c,e,from,ln,i,x,y){if(!SHEDS.length||!duskNow(t))return false;
-  for(const s_ of SHEDS)if(s_.q.length<SHEDCAP&&Math.hypot(x-s_.x,y-s_.y)<.5){s_.q.push({c,e,from,d:c.pos});ln.splice(i,1);return true}return false}
+function shedPark(c,e,from,ln,i,x,y){if(!SHEDS.length)return false;
+  if(S.L.bay){if(c.emg||c.truck||c.bus)return false;for(const s_ of SHEDS)if(s_.q.length<BAYN()&&s_.e===e&&Math.hypot(x-s_.x,y-s_.y)<.5){
+      const to=other(e,from),ne=to===ends[c.dest]?.m?null:pick(to,c.dest,e,c.thru);if(!ne||!shut(ne))return false;
+      s_.q.push({c,e,from,d:c.pos,ne});ln.splice(i,1);if(state==='run')QS.bay=(QS.bay||0)+1;return true}return false}
+  if(!duskNow(t))return false;
+  for(const s_ of SHEDS)if(s_.q.length<BAYN()&&Math.hypot(x-s_.x,y-s_.y)<.5){s_.q.push({c,e,from,d:c.pos});ln.splice(i,1);return true}return false}
 // the sun is close and the planet turns fast: a day lasts seconds. It rises, crosses, sets, and after a short night comes up again.
 // Shadows point away from it, short at noon and stretching long toward dusk; at night everything is dark
 function sunAt(tt){const U=SUN(),ph=((tt/U.P+U.ph0)%1+1)%1,day=U.day;
@@ -3263,12 +3276,36 @@ function drawSurvey(now){if(!WORLD.hill?.canyon)return;const G=g;G.setTransform(
   G.fillStyle='#6a6470';G.fillRect(x-2*u,y-2*u,u,u);G.fillRect(x+2*u,y-2*u,u,u);G.fillRect(x-2*u,y+2*u,u,u);G.fillRect(x+2*u,y+2*u,u,u);
   if(((now*4)|0)%2){G.fillStyle='#ff3a3a';G.fillRect(x,y,u,u)}}
 // a shed: a short gravel drive off the road, a low hut with a solar roof, and three bay windows that light up as buggies park
-function drawSheds(G){if(!SHEDS.length)return;const u=Math.max(1,Math.round(PPU/14));
+function drawSheds(G){if(!SHEDS.length)return;const u=Math.max(1,Math.round(PPU/14));if(S.L.bay)return drawBays(G,u);
   for(const s_ of SHEDS){const[rx,ry]=toF(s_.x,s_.y),[fx,fy]=toF(s_.ox,s_.oy);G.strokeStyle='#8a7a5a';G.lineWidth=3*u;G.beginPath();G.moveTo(rx,ry);G.lineTo(fx,fy);G.stroke();
     const w=Math.round(PPU*.95),h=Math.round(PPU*.62),x0=Math.round(fx-w/2),y0=Math.round(fy-h/2);
     G.fillStyle='rgba(0,0,0,.35)';G.fillRect(x0+2*u,y0+2*u,w,h);G.fillStyle='#3a3448';G.fillRect(x0,y0,w,h);
     G.fillStyle='#1c3a78';G.fillRect(x0+u,y0+u,w-2*u,Math.round(h*.45));G.fillStyle='#4a7ad8';for(let k=x0+u;k<x0+w-u;k+=3*u)G.fillRect(k,y0+u,u,Math.round(h*.45));
-    const bw=Math.floor((w-4*u)/3);for(let k=0;k<SHEDCAP;k++){G.fillStyle=k<s_.q.length?'#ffc457':'#14101e';G.fillRect(x0+u+k*(bw+u),y0+Math.round(h*.55),bw,Math.round(h*.3))}}}
+    const bw=Math.floor((w-4*u)/3);for(let k=0;k<BAYN();k++){G.fillStyle=k<s_.q.length?'#ffc457':'#14101e';G.fillRect(x0+u+k*(bw+u),y0+Math.round(h*.55),bw,Math.round(h*.3))}}}
+/* a high deck: a concrete pad on short legs, a ramp down to the road, two rows of striped spots that fill as cars climb up.
+   A convoy gate: a pull-off lined with orange cones, a striped arm, and an amber light that flashes while drivers wait */
+function drawBays(G,u){const now=performance.now()/1000,cap=BAYN();
+  for(const s_ of SHEDS){const[rx,ry]=toF(s_.x,s_.y),[fx,fy]=toF(s_.ox,s_.oy),dx=fx-rx,dy=fy-ry,dl=Math.hypot(dx,dy)||1,ax=dx/dl,ay=dy/dl,bx=-ay,by=ax;
+    const quad=(c0,c1,w0,w1,col)=>{G.fillStyle=col;G.beginPath();G.moveTo(rx+ax*c0+bx*w0,ry+ay*c0+by*w0);G.lineTo(rx+ax*c1+bx*w1,ry+ay*c1+by*w1);G.lineTo(rx+ax*c1-bx*w1,ry+ay*c1-by*w1);G.lineTo(rx+ax*c0-bx*w0,ry+ay*c0-by*w0);G.closePath();G.fill()};
+    const P=PPU,cx0=dl-P*.55,cx1=dl+P*.55,hw=P*.62;
+    if(S.L.bay==='deck'){
+      quad(P*.18,cx0,P*.2,P*.22,'#3a3848');quad(P*.18,cx0,P*.06,P*.06,'#4e4c5e');
+      quad(cx0+3*u,cx1+3*u,hw,hw,'rgba(0,0,0,.45)');
+      for(const k of[.15,.85])for(const sg of[-1,1]){const px=rx+ax*(cx0+(cx1-cx0)*k)+bx*sg*hw*.8,py=ry+ay*(cx0+(cx1-cx0)*k)+by*sg*hw*.8;G.fillStyle='#24222e';G.fillRect(Math.round(px)-u,Math.round(py),2*u,3*u)}
+      quad(cx0,cx1,hw,hw,'#6a6878');quad(cx0+u,cx1-u,hw-u,hw-u,'#57556a');
+      G.fillStyle='#ffc457';for(let r=0;r<2;r++)for(let k=0;k<=3;k++){const c=cx0+P*.12+(cx1-cx0-P*.24)*k/3,w=(r?1:-1)*hw*.5,px=rx+ax*c+bx*w,py=ry+ay*c+by*w;G.fillRect(Math.round(px),Math.round(py),u,u)}
+      for(let i=0;i<cap;i++){const r=i%2,k=(i>>1),c=cx0+P*.12+(cx1-cx0-P*.24)*(k+.5)/3,w=(r?1:-1)*hw*.5,px=rx+ax*c+bx*w,py=ry+ay*c+by*w;
+        const q=s_.q[i];if(!q)continue;const col=ends[q.c.dest]?.col||'#c8c0d0';G.fillStyle='rgba(0,0,0,.4)';G.fillRect(Math.round(px)-2*u+u,Math.round(py)-2*u+u,4*u,4*u);G.fillStyle=col;G.fillRect(Math.round(px)-2*u,Math.round(py)-2*u,4*u,4*u);G.fillStyle='#f4f0ff';G.fillRect(Math.round(px)-u,Math.round(py)-u,2*u,u)}
+      const tg=rx+ax*cx1,th=ry+ay*cx1;G.fillStyle=s_.q.length?'#45e8ff':'#2a3848';G.fillRect(Math.round(tg)-u,Math.round(th)-u,2*u,2*u)}
+    else{
+      quad(P*.18,cx1,hw*.55,hw*.55,'#3e3c4a');quad(P*.18,cx1,hw*.55-u,hw*.55-u,'#4a4858');
+      for(let k=0;k<4;k++){const c=P*.3+(cx1-P*.3)*k/3;for(const sg of[-1,1]){const px=rx+ax*c+bx*sg*hw*.62,py=ry+ay*c+by*sg*hw*.62;G.fillStyle='#ff7a1e';G.fillRect(Math.round(px)-u,Math.round(py)-u,2*u,2*u);G.fillStyle='#f4f0e8';G.fillRect(Math.round(px)-u,Math.round(py),2*u,u)}}
+      for(let i=0;i<cap;i++){const c=cx1-P*.12-(cx1-P*.45)*i/Math.max(1,cap-1),px=rx+ax*c,py=ry+ay*c,q=s_.q[i];if(!q)continue;
+        const col=ends[q.c.dest]?.col||'#c8c0d0';G.fillStyle=col;G.fillRect(Math.round(px)-2*u,Math.round(py)-2*u,4*u,4*u);G.fillStyle='#f4f0ff';G.fillRect(Math.round(px)-2*u,Math.round(py)-2*u,4*u,u)}
+      // the arm across the mouth of the pull-off: striped, raised while the road ahead is open
+      const up=!s_.q.length||(s_.q[0].ne&&!shut(s_.q[0].ne)),m0x=rx+ax*P*.3-bx*hw*.6,m0y=ry+ay*P*.3-by*hw*.6;
+      for(let k=0;k<6;k++){const f=k/6,ex=up?-ax:bx,ey=up?-ay:by,px=m0x+ex*f*hw*1.2,py=m0y+ey*f*hw*1.2;G.fillStyle=k%2?'#f4f0e8':'#ff3a3a';G.fillRect(Math.round(px),Math.round(py),u+1,u+1)}
+      if(s_.q.length&&((now*3)|0)%2){G.fillStyle='#ffb000';G.fillRect(Math.round(m0x)-u,Math.round(m0y)-u,2*u,2*u)}}}}
 // the mesas, painted once per layout: a cliff face stepping up, then a flat top with its rim lit and a few cracks
 let mesaC=null,mesaK='';
 function mesaArt(){const k=[T?.id,PPU,rot,Fw,Fh].join('|');if(mesaC&&mesaK===k)return mesaC;mesaK=k;
@@ -3363,7 +3400,7 @@ function update(dt){
         if(S.L.moon)v*=1+.8*Math.min(1,(c.run||0)/S.L.moon.lift);
         // off-world buggies crawl: low gravity, loose ground, nobody's in a hurry to flip one
         if(S.L.space)v*=S.L.slow||.5;
-        if(S.L.sun&&!c.emg&&(()=>{const[x,y]=at(e,from,c.pos);return shedPark(c,e,from,ln,i,x,y)})()){i--;continue}
+        if((S.L.sun||S.L.bay)&&!c.emg&&(()=>{const[x,y]=at(e,from,c.pos);return shedPark(c,e,from,ln,i,x,y)})()){i--;continue}
         if(S.L.sun&&!c.emg){const[x,y]=at(e,from,c.pos),sh=e.f===2||inShade(x,y,t),nt=sunAt(t).night;c.dark=sh;c.bat=Math.max(0,Math.min(1,(c.bat??1)+(sh?-dt/(nt?S.L.sun.nightDrain:S.L.sun.drain):dt*.7)));v*=.3+.7*Math.min(1,c.bat*2.5);
           if(c.bat<=0&&c.stallT==null){c.stallT=S.L.sun.tow||1.4;sunStall(x,y)}}
         let lim=Math.min(leadLim(e,ln,i,c,e.icy?ICEGAP:c.gap||GAP),deckStop(e,from,c),ferryStop(e,from,c));
@@ -4626,21 +4663,28 @@ function buildLayers(){
     for(const[X_,Y_]of spots(pw)){const r_=[X_,Y_,pw,11];if(r_[0]<1||r_[1]<1||r_[0]+pw>Ow-1||r_[1]+11>Oh-1||clash(r_)||rdM(...r_))continue;
       taken.push(r_);animN=1;tc.fillStyle=P.ink;tc.fillRect(X_,Y_,pw,11);tc.fillStyle=shade(col,-.72);tc.fillRect(X_,Y_,pw,1);tc.fillRect(X_,Y_+10,pw,1);tc.fillRect(X_,Y_,1,11);tc.fillRect(X_+pw-1,Y_,1,11);
       frost.push([X_,Y_,pw,11]);animS.push({x:X_+1,y:Y_+1,k,col,core:shade(col,.45),dim:shade(col,-.35)});return}};
+  // paved ground painted on the map (lots, aprons, the road surface itself), in overlay pixels: a tall sign keeps off it too
+  const pvM=(()=>{const M=new Uint8Array(Ow*Oh);for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2){const m=MAT[y*W+x];if(m!==M_ASPH&&m!==M_ARROW&&m!==M_YEL&&m!==M_WHT)continue;
+      const[ox,oy]=toO(...fromF(x+.5,y+.5)),X_=ox|0,Y_=oy|0;if(X_>=0&&Y_>=0&&X_<Ow&&Y_<Oh)M[Y_*Ow+X_]=1}return M})(),
+    lotHit=q=>{for(let y=Math.max(0,q[1]);y<Math.min(Oh,q[1]+q[3]);y++)for(let x=Math.max(0,q[0]);x<Math.min(Ow,q[0]+q[2]);x++)if(pvM[y*Ow+x])return true;return false};
   for(const b of blockVis)if(b.sign){const w=tinyW(b.sign.word),wd=b.sign.word,nL=wd.length;
     /* some signs stand on end: a tall blade on the building's front edge, letters stacked up the screen, its side showing a dark edge,
        so it reads as standing up off the roof the same way the decks and the water tower do */
-    if(nL<=7&&!wd.includes(' ')&&(w>b.w*OPU+4||h3(Math.round(b.x*7),Math.round(b.y*5)+T.id)<.4)){const H_=nL*6+3,[bx_,by_]=toO(b.x+b.w*.5,b.y+b.h),X=Math.round(bx_-4),Y=Math.round(by_-H_-2),r_=[X-1,Y-1,10,H_+4];
-      if(!(r_[0]<1||r_[1]<1||r_[0]+r_[2]>Ow-1||r_[1]+r_[3]>Oh-1||clash(r_)||rdM(X,Y+H_-2,8,4))){taken.push(r_);const col=NEONS[b.sign.col],core=shade(col,.45);
+    if(nL<=7&&!wd.includes(' ')&&(w>b.w*OPU+4||h3(Math.round(b.x*7),Math.round(b.y*5)+T.id)<.4)){const H_=nL*6+3,[bx_,by_]=toO(b.x+b.w*.5,b.y+b.h),[,ty_]=toO(b.x,b.y);let X,Y,r_=null;
+      // up off the front edge first; if a road runs there, hang it below the building, then try either side
+      for(const[ox,oy]of[[0,by_-H_-2],[0,Math.max(by_,ty_)+2],[-8,by_-H_-2],[8,by_-H_-2],[-8,Math.max(by_,ty_)+2],[8,Math.max(by_,ty_)+2]]){const X_=Math.round(bx_-4+ox),Y_=Math.round(oy),q=[X_-1,Y_-1,10,H_+4];
+        if(q[0]<1||q[1]<1||q[0]+q[2]>Ow-1||q[1]+q[3]>Oh-1||clash(q)||rdM(...q)||lotHit(q))continue;X=X_;Y=Y_;r_=q;break}
+      if(r_){taken.push(r_);const col=NEONS[b.sign.col],core=shade(col,.45);
         tc.fillStyle='#05040a';tc.fillRect(X-1,Y-1,10,H_+2);tc.fillStyle=shade(col,-.82);tc.fillRect(X+7,Y,2,H_);   // the side of the blade
         tc.fillStyle=P.ink;tc.fillRect(X,Y,7,H_);tc.fillStyle=shade(col,-.7);tc.fillRect(X,Y,7,1);tc.fillRect(X,Y+H_-1,7,1);tc.fillRect(X,Y,1,H_);tc.fillRect(X+6,Y,1,H_);
         tc.fillStyle='#3a3450';tc.fillRect(X+2,Y+H_,1,2);tc.fillRect(X+5,Y+H_,1,2);frost.push([X-1,Y-1,10,H_+2]);
         for(let i=0;i<nL;i++){tiny(tc,wd[i],X+2,Y+3+i*6,shade(col,-.35));tiny(tc,wd[i],X+2,Y+2+i*6,core)}
         vSigns.push({x:X+2,y:Y+2,word:wd,dim:shade(col,-.62)});tryAnim(wd,col,pw=>[[X+10,Y+2],[X-pw-1,Y+2],[X+10,Y+H_-11],[X-pw-1,Y+H_-11]]);
         if(b.fill){const[fx,fy]=toF(b.x+b.w/2,b.y+b.h);light(fx,fy+2,(nL*2+5)*Math.max(1,PPU/13),1,tintOf(col))}continue}}
-    if(w>b.w*OPU+4)continue;
+    if(w>b.w*OPU+(nL<=7?12:4))continue;
     // below the building first, then above it, then on its roof: the first spot clear of roads and other labels
     let X,Y,r=null;for(const[fx_,fy_]of[[.5,1],[.5,0],[.5,.5]]){const[dx,dy]=toO(b.x+b.w*fx_,b.y+b.h*fy_),X_=Math.round(dx-w/2),Y_=Math.round(dy-(fy_===0?9:fy_===.5?3:0)),r_=[X_-2,Y_-2,w+4,9];
-      if(r_[0]<1||r_[1]<1||r_[0]+r_[2]>Ow-1||r_[1]+r_[3]>Oh-1||clash(r_)||rdM(...r_))continue;X=X_;Y=Y_;r=r_;break}
+      if(r_[0]<1||r_[1]<1||r_[0]+r_[2]>Ow-1||r_[1]+r_[3]>Oh-1||clash(r_)||rdM(...r_)||lotHit(r_))continue;X=X_;Y=Y_;r=r_;break}
     if(!r)continue;taken.push(r);const col=NEONS[b.sign.col],core=shade(col,.45),dim=shade(col,-.62);
     // a neon sign: two brackets up to the roof, a dark box with a thin frame, and bright tubes with a darker edge beneath
     tc.fillStyle='#3a3450';tc.fillRect(X,Y-4,1,2);tc.fillRect(X+w-1,Y-4,1,2);
@@ -5564,7 +5608,7 @@ function draw(){
   // trains and boats come and go at the map's edge, so keep them inside it
   g.save();g.setTransform(...FM);g.beginPath();g.rect(0,0,Fw,Fh);g.clip();
   if(S.L?.rail){if(dirty)recompute();drawTracks();drawXings(now)}
-  drawShade(now);drawSurvey(now);drawSpanEdges();drawCuts();drawTank(now);drawLife(now);drawSolid();drawSnowOn(ground);drawTar(now);drawPave(now,0);if(expoCard){}else if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);drawLeavers();drawTideOver();if(!wreck?.e?.f)drawWreck(now);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);drawBlast(now);drawClose(now);drawMoon(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
+  drawShade(now);if(S.L.bay){g.setTransform(...FM);drawSheds(g)}drawSurvey(now);drawSpanEdges();drawCuts();drawTank(now);drawLife(now);drawSolid();drawSnowOn(ground);drawTar(now);drawPave(now,0);if(expoCard){}else if(replay)drawReplay(now);else{drawBusStops();drawXtra();drawQueues(ground);drawCars(ground);drawLeavers();drawTideOver();if(!wreck?.e?.f)drawWreck(now);g.setTransform(...FM);drawTunnelCars()}g.setTransform(...FM);drawEmbTrains(now);drawMarket(now);drawMeters(now);drawStorm(now);drawBlast(now);drawClose(now);drawMoon(now);if(FERRY)drawFerry(now);if(S.L?.boats){if(dirty)recompute();drawBridges(now);drawBoats()}
   if(S.L?.rail)drawTrains();
   g.setTransform(...FM);drawTunnelLines(now);
   g.restore();
@@ -5845,19 +5889,19 @@ function tape(){forecast();
 // one Road button for every road type: tap it again for a tray of types and prices
 const LVN=['Road','Overpass','Level 2','Level 3'];
 const wideOK=()=>!!S?.L&&(S.L.endless||(T?.id??0)>=4);
-function levels(){const a=[0];if(S?.L?.sun?.warn)a.push(-5);if(T?.id>0&&!T?.L?.endless||T?.L?.endless)a.push(-4);if(wideOK())a.push(-3);if(S?.L?.gravel)a.push(-2);for(let k=1;k<=(S?.fly||0);k++)a.push(k);if(S?.tun)a.push(-1);return a}
+function levels(){const a=[0];if(BAYL())a.push(-5);if(T?.id>0&&!T?.L?.endless||T?.L?.endless)a.push(-4);if(wideOK())a.push(-3);if(S?.L?.gravel)a.push(-2);for(let k=1;k<=(S?.fly||0);k++)a.push(k);if(S?.tun)a.push(-1);return a}
 function setTool(x){tool=x;const lifted=x==='fly'||x==='tun'||x==='grav'||x==='wide'||x==='light'||x==='shed';
   document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===x||(lifted&&b.dataset.tool==='road')));
   const rb=document.querySelector('[data-tool=road]'),ic=x==='fly'?'fly':x==='tun'?'tun':x==='light'?'light':x==='shed'?'shed':'road',i_=rb.querySelector('[data-ico]');
   if(i_.dataset.ico!==ic){i_.dataset.ico=ic;i_.innerHTML=ico(ic)}
   rb.classList.toggle('more',levels().length>1);
   rb.querySelector('.lv').textContent=x==='fly'?'↑'+bz:x==='tun'?'↓':x==='grav'?'½':x==='wide'?'2':'';
-  rb.querySelector('.lab').textContent=x==='shed'?'Shed':x==='fly'?LVN[bz]||'Overpass':x==='tun'?'Tunnel':x==='grav'?'Gravel':x==='wide'?'Wide':'Road'}
+  rb.querySelector('.lab').textContent=x==='shed'?BAYL()?.lab||'Shed':x==='fly'?LVN[bz]||'Overpass':x==='tun'?'Tunnel':x==='grav'?'Gravel':x==='wide'?'Wide':'Road'}
 const LVPRICE={'-5':'$8k','-4':'$4k',0:'1×','-3':'2×','-2':'½×','-1':'2×',1:'3×',2:'4×',3:'5×'};
 function trayClose(){$('tray').hidden=true}
 function trayOpen(){const L=levels(),T_=$('tray'),cur=tool==='shed'?-5:tool==='light'?-4:tool==='fly'?bz:tool==='tun'?-1:tool==='grav'?-2:tool==='wide'?-3:0;
-  T_.innerHTML=L.map(v=>{const nm=v===-5?'Solar shed':v===-4?'Traffic light':v===0?'Road':v===-3?'Wide road':v===-2?'Gravel track':v===-1?'Tunnel':LVN[v]||'Overpass',ic=v===-5?'shed':v===-4?'light':v===-1?'tun':v>0?'fly':'road',sub=v===0?'cost':v===-3?'':v===-2?'slow':v===-1?'':'';
-    return`<button role="menuitemradio" aria-pressed="${v===cur}" data-v="${v}"${v===-1&&demoSteps()?.some(s=>s.tool)?' class="cue"':''}><i data-ico="${ic}">${ico(ic)}</i><span>${nm}</span><span class="px">${LVPRICE[v]} cost</span></button>`}).join('')+(WORLD.rivers.length||WORLD.lakes.length?'<small style="color:var(--dim);font-size:16px;line-height:20px;padding:2px 4px">Roads across water cost 3×</small>':'');
+  T_.innerHTML=L.map(v=>{const nm=v===-5?BAYL()?.name||'Solar shed':v===-4?'Traffic light':v===0?'Road':v===-3?'Wide road':v===-2?'Gravel track':v===-1?'Tunnel':LVN[v]||'Overpass',ic=v===-5?'shed':v===-4?'light':v===-1?'tun':v>0?'fly':'road',sub=v===0?'cost':v===-3?'':v===-2?'slow':v===-1?'':'';
+    return`<button role="menuitemradio" aria-pressed="${v===cur}" data-v="${v}"${v===-1&&demoSteps()?.some(s=>s.tool)?' class="cue"':''}><i data-ico="${ic}">${ico(ic)}</i><span>${nm}</span><span class="px">${v===-5?'$'+BAYC()+'k':LVPRICE[v]} cost</span></button>`}).join('')+(WORLD.rivers.length||WORLD.lakes.length?'<small style="color:var(--dim);font-size:16px;line-height:20px;padding:2px 4px">Roads across water cost 3×</small>':'');
   T_.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();pickLevel(+b.dataset.v);trayClose()});
   T_.hidden=false;const r=document.querySelector('[data-tool=road]').getBoundingClientRect(),w=T_.offsetWidth;
   const bx=document.body.getBoundingClientRect();T_.style.left=Math.max(6,Math.min(bx.width-w-6,r.left-bx.left))+'px';T_.style.bottom=(bx.bottom-r.top+6)+'px'}
@@ -5869,7 +5913,7 @@ function roadTap(){const L=levels(),cur=tool==='shed'?-5:tool==='light'?-4:tool=
 function pickLevel(nx){
   if(nx>0){bz=nx;setTool('fly');toolNote('fly'+nx,nx===1?'Overpass':`Overpass, level ${nx}`,'#c8b8e8')}
   else if(nx===-3){setTool('wide');toolNote('wide','Wide road: 2× lanes, 2× cost','#c8b8e8')}
-  else if(nx===-5){setTool('shed');toast('Tap a road to put a shed beside it. Three bays, $8k','#ffc457')}
+  else if(nx===-5){setTool('shed');const B=BAYL();toast(B.k==='shed'?'Tap a road to put a shed beside it. Three bays, $8k':'Tap a road just before the trouble spot. A '+B.name.toLowerCase()+' holds '+B.cap+' cars, $'+B.cost+'k','#ffc457')}
   else if(nx===-4){setTool('light');toast('Tap a crossing for a light','#c8b8e8')}
   else if(nx===-2){setTool('grav');toolNote('grav','Gravel: half price, slow','#c08a8a')}
   else if(nx<0){setTool('tun');toolNote('tun','Tunnel','#b8b2d0')}
@@ -5894,7 +5938,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='287';
+const BUILD='288';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
