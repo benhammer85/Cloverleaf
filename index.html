@@ -103,7 +103,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 .ov{position:fixed;inset:0;background:var(--ink);display:none;z-index:5;flex-direction:column}
 .ov.on{display:flex}
 #cwrap{flex:1;position:relative;min-height:0}#cityv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;background:#07060c}
-#cradio:empty{display:none}#cradio{position:absolute;left:16px;bottom:16px;max-width:min(620px,calc(100% - 32px));background:rgba(8,6,14,.92);border:2px solid #3a3456;padding:8px 14px;color:#e8e0ff;pointer-events:none}#cradio i{font-style:normal;color:#ffc457}
+#cradio:empty{display:none}#cradio{position:absolute;left:16px;bottom:16px;max-width:min(620px,calc(100% - 32px));background:rgba(8,6,14,.92);border:2px solid #3a3456;padding:8px 14px;color:#e8e0ff;pointer-events:none}#cradio i{font-style:normal;color:#ffc457}#cradio.fol{font-size:15px;line-height:1.35}#city .logo.big{white-space:nowrap;flex:none}#city .ovhead .prog{white-space:nowrap;flex:none;margin-left:4px}@media (max-width:420px){#city .ovhead{gap:8px}#city .ovhead button{padding:0 8px}}@media (max-width:520px){#city .logo.big{font-size:22px;line-height:24px}#city .logo.big::before{width:32px;height:32px;margin-right:8px;vertical-align:-6px}}
 .ovhead{display:flex;align-items:center;gap:20px;padding:12px 18px;border-bottom:2px solid var(--line);flex-wrap:wrap}
 .logo.big{font-size:40px;line-height:40px}.logo.big::before{width:48px;height:48px;margin-right:14px;vertical-align:-8px}
 .prog{color:var(--dim)}#city .ovhead{flex-wrap:nowrap;gap:12px}.prog b{font-weight:400;color:var(--bone)}
@@ -232,7 +232,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 </div>
 
 <div class="ov" id="city">
-  <div class="ovhead"><div class="logo big">The City</div><div class="prog" id="cprog"></div><div class="spacer"></div><button id="cback"><span>Jobs</span></button></div>
+  <div class="ovhead"><div class="logo big">The City</div><div class="prog" id="cprog"></div><div class="spacer"></div><button id="cfollow">Follow</button><button id="cback"><span>Jobs</span></button></div>
   <div id="cwrap"><canvas id="cityv"></canvas><div class="radio" id="cradio"></div></div>
 </div>
 
@@ -5824,17 +5824,17 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='282';
+const BUILD='283';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
-  fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&(!T||state==='build'))location.reload()/* roads are saved as you draw, so a stop that hasn't started reloads safely */}).catch(()=>{})}
+  fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='283'/);if(m&&m[1]!==BUILD&&(!T||state==='build'))location.reload()/* roads are saved as you draw, so a stop that hasn't started reloads safely */}).catch(()=>{})}
 // works offline once opened: only on the real site, never inside a frame
 if('serviceWorker'in navigator&&location.protocol==='https:'&&window.top===window.self)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 freshen();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')freshen()});
 $('levels').onclick=menu;
 $('back').onclick=()=>{$('menu').classList.remove('on')};
-$('cityb').onclick=cityOpen;$('cback').onclick=()=>{$('city').classList.remove('on');CITY.anim=null;cancelAnimationFrame(CITY.raf)};
+$('cityb').onclick=cityOpen;$('cfollow').onclick=()=>{if(CITY.fol||CITY.folNext)cityUnfollow();else cityFollow()};$('cback').onclick=()=>{cityUnfollow();$('city').classList.remove('on');CITY.anim=null;cancelAnimationFrame(CITY.raf)};
 // messages appear on a roadside sign at the foot of the map, never as web pop-ups
 let msg=null,intro=null;
 function toast(m,col){msg={m,t0:performance.now()/1000,col:col||'#ffb000'};$('say').textContent=m}
@@ -6095,10 +6095,29 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
   pc.strokeStyle='rgba(138,132,168,.55)';pc.lineWidth=.22;pc.setLineDash([.5,.45]);for(const s_ of L.stubs)if(s_.conn&&!connOn(s_)){pc.beginPath();s_.p.forEach(([x,y],k)=>k?pc.lineTo(x,y):pc.moveTo(x,y));pc.stroke()}
   L.xway.forEach((p,k)=>{if(xwOn(k))return;pc.strokeStyle='rgba(138,132,168,.42)';pc.lineWidth=.3;pc.setLineDash([1.4,1]);pc.beginPath();p.forEach(([x,y],j)=>j?pc.lineTo(x,y):pc.moveTo(x,y));pc.stroke();
     pc.lineWidth=.12;pc.setLineDash([.4,1.9]);pc.beginPath();p.forEach(([x,y],j)=>j?pc.lineTo(x+.55,y):pc.moveTo(x+.55,y));pc.stroke()});
-  return{plan,xwOn,XWJ,base,gl,G2,Wp,Hp,xw,routes:routes.filter(r=>r.len>4),cranes,dawn,litAt,MAT}}
+  // the road network for trips across town: avenues, the streets that join jobs, and the roads you built, sampled every
+  // two pixels. Points on the same level that touch are one junction; a road's end joins whatever it meets, so a ramp lands
+  const NET=(()=>{const X=[],Y=[],Ly=[],A=[],End=[],Ds=[],add=(x,y,l,e,d)=>{X.push(x);Y.push(y);Ly.push(l);A.push([]);End.push(e);Ds.push(d);return X.length-1},
+      link=(a,b)=>{if(a!==b&&!A[a].includes(b)){A[a].push(b);A[b].push(a)}},
+      poly=(P,l,d)=>{if(P.length<2)return;let prev=add(P[0][0],P[0][1],l,1,d);for(let k=1;k<P.length;k++){const[ax,ay]=P[k-1],[bx,by]=P[k],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/2));
+        for(let j=1;j<=n;j++){const q=add(ax+(bx-ax)*j/n,ay+(by-ay)*j/n,l,k===P.length-1&&j===n?1:0,d);link(prev,q);prev=q}}};
+    for(const s_ of L.streets)poly(toPx(s_.p),0,-1);for(const s_ of L.stubs)if(!s_.conn||connOn(s_))poly(toPx(s_.p),0,-1);
+    for(const m of L.D){const rec=store.tiles[m.i];if(!done(m.i)||!rec?.net?.E)continue;const ends=[];for(const[,,f,P]of rec.net.E){if(f===2)continue;const p=[];
+      for(let k=0;k<P.length;k+=2){const x=m.x+P[k]-m.fx,y=m.y+P[k+1]-m.fy;if(x>=m.x-.2&&x<=m.x+m.w+.2&&y>=m.y-.2&&y<=m.y+m.h+.2)p.push([x*CPU,y*CPU])}poly(p,f===1?1:0,m.i);if(f!==1&&p.length>1)ends.push(p[0],p[p.length-1])}
+      // the stretch from the edge of the job to the first junction inside is part of the exit, not a road you drew: lay it here
+      for(const g of m.g){const gx=(m.x+g.lx)*CPU,gy=(m.y+g.ly)*CPU;const cn=ends.map(([ex,ey])=>({ex,ey,al:g.ox?Math.abs(ey-gy):Math.abs(ex-gx),dd:g.ox?Math.abs(ex-gx):Math.abs(ey-gy)})).filter(q=>q.al<1.3*CPU&&q.dd<6*CPU),m0=Math.min(...cn.map(q=>q.dd));
+        for(const q of cn)if(q.dd<m0+.3*CPU)poly([[gx,gy],[q.ex,q.ey]],0,m.i)}}
+    const n=X.length,hs=new Map(),kk=(x,y)=>((x/5)|0)*100003+((y/5)|0);for(let i=0;i<n;i++){const k=kk(X[i],Y[i]);if(!hs.has(k))hs.set(k,[]);hs.get(k).push(i)}
+    for(let i=0;i<n;i++){const cx=(X[i]/5)|0,cy=(Y[i]/5)|0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const B=hs.get((cx+a)*100003+cy+b);if(!B)continue;for(const j of B){if(j<=i)continue;const d=Math.hypot(X[i]-X[j],Y[i]-Y[j]);
+      if(Ly[i]===Ly[j]&&d<1.7||(End[i]||End[j])&&d<4.4)link(i,j)}}}
+    // keep only the biggest connected piece: a job whose roads only serve its own lots can't send cars across town
+    const cp=new Int32Array(n).fill(-1);let bc=-1,bs=0;for(let i=0;i<n;i++){if(cp[i]>=0)continue;const Q=[i];cp[i]=i;for(let h=0;h<Q.length;h++)for(const v of A[Q[h]])if(cp[v]<0){cp[v]=i;Q.push(v)}if(Q.length>bs){bs=Q.length;bc=i}}
+    for(let i=0;i<n;i++)if(cp[i]!==bc)Ds[i]=-2;
+    return{X,Y,A,Ds,n}})();
+  return{NET,plan,xwOn,XWJ,base,gl,G2,Wp,Hp,xw,routes:routes.filter(r=>r.len>4),cranes,dawn,litAt,MAT}}
 // the built city is kept until a job's result changes, and is drawn ahead of time while the Jobs screen is open
 const cityKey=()=>LEVELS.map((_,i)=>{const r=store.tiles[i];return r?.done?(r.stars||0)+':'+(r.net?.E?.length||0):'-'}).join(',');
-function cityPrep(){const k=cityKey();if(CITY.key===k&&CITY.st)return;CITY.key=k;CITY.lay=cityLayout();CITY.st=cityStatic();CITY.cars=null}
+function cityPrep(){const k=cityKey();if(CITY.key===k&&CITY.st)return;CITY.key=k;CITY.lay=cityLayout();CITY.st=cityStatic();CITY.cars=null;CITY.trips=null;cityUnfollow()}
 function cityOpen(){cityPrep();CITY.sel=-1;CITY.hov=-1;
   const done=LEVELS.filter((_,i)=>store.tiles[i]?.done).length;$('cprog').innerHTML=`<b>${done}</b> / ${LEVELS.length}`;$('cradio').innerHTML='';
   $('city').classList.add('on');cityFit();cancelAnimationFrame(CITY.raf);let last=performance.now();
@@ -6117,7 +6136,7 @@ function cityFit(){const V=cityView(),L=CITY.lay,tall=V.vh>V.vw*1.15;CITY.z=(tal
   CITY.x=Math.min(0,Math.max(V.vw-L.W*CITY.z,V.vw/2-fx*CITY.z));CITY.y=Math.min(0,Math.max(V.vh-L.H*CITY.z,V.vh/2-fy*CITY.z));if(!tall){CITY.x=(V.vw-L.W*CITY.z)/2;CITY.y=(V.vh-L.H*CITY.z)/2}}
 function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=window.devicePixelRatio||1,L=CITY.lay;
   if(cv_.width!==Math.round(r.width*dp)||cv_.height!==Math.round(r.height*dp)){cv_.width=Math.round(r.width*dp);cv_.height=Math.round(r.height*dp)}
-  if(!CITY.st)cityPrep();if(!CITY.cars){const R7=rng(91);CITY.cars=[];const rs=CITY.st.routes;if(rs.length)for(let k=0;k<Math.min(420,rs.length*4);k++){const q=rs[R7()*rs.length|0];CITY.cars.push({r:q,s:R7()*q.len,v:(4+R7()*5),d:R7()<.5?1:-1})}}
+  if(!CITY.st)cityPrep();if(!CITY.cars){const R7=rng(91);CITY.cars=[];const rs=CITY.st.routes;if(rs.length)for(let k=0;k<Math.min(240,rs.length*2);k++){const q=rs[R7()*rs.length|0];CITY.cars.push({r:q,s:R7()*q.len,v:(4+R7()*5),d:R7()<.5?1:-1})}}
   const S=CITY.st,c=cv_.getContext('2d'),V=cityView();c.setTransform(dp,0,0,dp,0,0);c.fillStyle='#07060c';c.fillRect(0,0,r.width,r.height);if(V.rot){c.translate(r.width,0);c.rotate(Math.PI/2)}
   const A=CITY.anim,pa=A?Math.max(0,Math.min(1,(performance.now()-A.t0-700)/1600)):1;
   if(A&&pa>0&&!A.chimed){A.chimed=1;[523,659,784].forEach((f,j)=>tone(f,{at:j*.16,d:.5,v:.05,type:'triangle'}))}
@@ -6135,8 +6154,9 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
   for(const q of CITY.cars){q.s+=q.d*q.v*dt;if(q.s<0||q.s>q.r.len){q.d=-q.d;q.s=Math.max(0,Math.min(q.r.len,q.s))}
     const R_=q.r;let j=1;while(j<R_.cum.length-1&&R_.cum[j]<q.s)j++;const a=R_.p[j-1],b=R_.p[j],l=(R_.cum[j]-R_.cum[j-1])||1,t=(q.s-R_.cum[j-1])/l,ux=(b[0]-a[0])/l*q.d,uy=(b[1]-a[1])/l*q.d,x=a[0]+(b[0]-a[0])*t-uy*.8,y=a[1]+(b[1]-a[1])*t+ux*.8;
     const i=Math.round(y)*S.Wp+Math.round(x);if(!S.litAt(i)||pa<.8)continue;c.globalAlpha=q.r.xw?xa:1;c.fillStyle='#ffe2a8';c.fillRect(Math.round(x+ux),Math.round(y+uy),1,1);c.fillStyle='#ff4060';c.fillRect(Math.round(x-ux*2),Math.round(y-uy*2),1,1)}
-  c.globalAlpha=1;for(const[x,y]of S.cranes)if(Math.sin(now*3+x)>0){c.fillStyle='#ff3b30';c.fillRect(x,y,1,1)}
-  c.restore();
+  c.globalAlpha=1;cityTrips(c,dt,S);
+  for(const[x,y]of S.cranes)if(Math.sin(now*3+x)>0){c.fillStyle='#ff3b30';c.fillRect(x,y,1,1)}
+  c.restore();cityFollowCam(dt);
   const hv=L.D.find(o=>o.i===(CITY.sel>=0?CITY.sel:CITY.hov));if(hv){c.strokeStyle=store.tiles[hv.i]?.done?'#ffc457':'#8a84a8';c.lineWidth=2;c.strokeRect(CITY.x+hv.x*CITY.z-2,CITY.y+hv.y*CITY.z-2,hv.w*CITY.z+4,hv.h*CITY.z+4)}
   c.setTransform(dp,0,0,dp,0,0);
   if(S.dawn){const gd=c.createLinearGradient(0,0,r.width,r.height);gd.addColorStop(0,'rgba(255,170,110,.22)');gd.addColorStop(.6,'rgba(255,120,140,.08)');gd.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gd;c.fillRect(0,0,r.width,r.height)}
@@ -6152,6 +6172,40 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
   for(const d of L.D){const show=d.i===CITY.hov||d.i===CITY.sel||CITY.z>14;if(!show)continue;if(d.i===CITY.sel){cityCard(c,V,d);continue}const rec=store.tiles[d.i],dn=!!rec?.done,nm=LEVELS[d.i].name.toUpperCase()+(dn?' '+'★'.repeat(rec.stars||0):''),
       [cx,cy]=V.rot?V.toS(CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z):[CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+d.y*CITY.z+18],tw=c.measureText(nm).width+16;
     c.fillStyle='rgba(8,6,14,.88)';c.fillRect(cx-tw/2,cy-12,tw,24);c.strokeStyle=dn?'#ffc457':'#3a3456';c.lineWidth=2;c.strokeRect(cx-tw/2,cy-12,tw,24);c.fillStyle=dn?'#ffc457':'#8a84a8';c.fillText(nm,cx,cy+1)}}
+// trips across town: a car leaves a finished job on the roads you built, takes the avenues and the streets between jobs,
+// and drives into another finished job. With one job done, cars drive out of it to the edge of the city
+function cityTripNew(S){const N=S.NET,ds=[...new Set(N.Ds.filter(d=>d>=0))];if(!ds.length)return null;const R_=Math.random,pick=a=>a[(R_()*a.length)|0];
+  const nodesOf=d=>{const o=[];for(let i=0;i<N.n;i+=3)if(N.Ds[i]===d)o.push(i);return o};
+  const d0=pick(ds),o=pick(nodesOf(d0));let tgt;
+  if(ds.length>1){const d1=pick(ds.filter(d=>d!==d0)),q=nodesOf(d1);tgt=new Set(q.filter((_,k)=>k%4===0))}
+  else{tgt=new Set();for(let i=0;i<N.n;i+=2)if(N.Ds[i]===-1&&(N.X[i]<4||N.Y[i]<4||N.X[i]>S.Wp-4||N.Y[i]>S.Hp-4))tgt.add(i)}
+  if(o==null||!tgt.size)return null;
+  const prev=new Int32Array(N.n).fill(-1),Q=[o];prev[o]=o;let end=-1;for(let h=0;h<Q.length;h++){const u=Q[h];if(tgt.has(u)&&h>0){end=u;break}for(const v of N.A[u])if(prev[v]<0){prev[v]=u;Q.push(v)}}
+  if(end<0)return null;const path=[];for(let u=end;u!==o;u=prev[u])path.push(u);path.push(o);path.reverse();if(path.length<40)return null;
+  const seq=[];for(const u of path){const d=N.Ds[u];if(d>=0&&seq[seq.length-1]!==d)seq.push(d)}
+  return{path,s:0,v:9+R_()*5,seq,from:d0,to:ds.length>1?N.Ds[end]:-1}}
+function cityTrips(c,dt,S){const N=S.NET,nd=new Set(N.Ds.filter(d=>d>=0)).size;if(!nd){CITY.trips=[];return}
+  if(!CITY.trips)CITY.trips=[];const want=Math.min(70,10+14*nd);let tries=0;
+  while(CITY.trips.length<want&&tries++<(CITY.trips.length?2:30)){const t=cityTripNew(S);if(t){if(!CITY.trips.length||CITY.tripsSeeded)CITY.trips.push(t);else{t.s=Math.random()*t.path.length*.8;CITY.trips.push(t)}}}
+  CITY.tripsSeeded=1;
+  for(const t of CITY.trips){t.s+=t.v*dt*.7;const k=Math.min(t.path.length-2,Math.floor(t.s)),a=t.path[k],b=t.path[k+1],f=t.s-k,x0=N.X[a]+(N.X[b]-N.X[a])*f,y0=N.Y[a]+(N.Y[b]-N.Y[a])*f,
+      l=Math.hypot(N.X[b]-N.X[a],N.Y[b]-N.Y[a])||1,ux=(N.X[b]-N.X[a])/l,uy=(N.Y[b]-N.Y[a])/l,x=x0-uy*.8,y=y0+ux*.8;t.x=x;t.y=y;
+    if(t===CITY.fol){c.strokeStyle='#ffc457';c.lineWidth=.6;c.beginPath();c.arc(x,y,3.2,0,7);c.stroke()}
+    c.fillStyle='#fff2c8';c.fillRect(Math.round(x+ux),Math.round(y+uy),1,1);c.fillStyle='#ff4060';c.fillRect(Math.round(x-ux*2),Math.round(y-uy*2),1,1)}
+  const gone=CITY.trips.filter(t=>t.s>=t.path.length-1.01);CITY.trips=CITY.trips.filter(t=>t.s<t.path.length-1.01);
+  if(CITY.fol&&gone.includes(CITY.fol)){const f=CITY.fol;CITY.fol=null;CITY.folNext=performance.now()+1600;$('cradio').innerHTML='Arrived at <b>'+(f.to>=0?LEVELS[f.to].name:'the edge of town')+'</b>'}
+  if(CITY.folNext&&performance.now()>CITY.folNext){CITY.folNext=0;cityFollow()}}
+const tripName=d=>d>=0?LEVELS[d].name:'the edge of town';
+// follow a car: the camera rides with it, close in, and the caption says where it's going and where it is now
+function cityFollow(t){const T_=CITY.trips||[];if(!t){const c_=T_.filter(q=>q.path.length-q.s>q.path.length*.6);t=c_.sort((a,b)=>(b.seq.length*400+b.path.length-b.s)-(a.seq.length*400+a.path.length-a.s))[0]}
+  if(!t){$('cradio').innerHTML=Object.values(store.tiles).some(r=>r?.done)?'No car on the road right now. Try again in a moment':'Finish a job and its cars will drive out into the city';CITY.fol=null;return}
+  CITY.fol=t;CITY.folTxt='';$('cfollow').textContent='Stop'}
+function cityUnfollow(){CITY.fol=null;CITY.folNext=0;CITY.folTxt='';const b=document.getElementById('cfollow');if(b)b.textContent='Follow';const r=document.getElementById('cradio');if(r){r.innerHTML='';r.classList.remove('fol')}}
+function cityFollowCam(dt){const t=CITY.fol;if(!t||t.x==null)return;const V=cityView(),zt=CPU*3.4;CITY.z+=(zt-CITY.z)*Math.min(1,dt*2.5);
+  const tx=V.vw/2-t.x/CPU*CITY.z,ty=V.vh/2-t.y/CPU*CITY.z,k=Math.min(1,dt*5);CITY.x+=(tx-CITY.x)*k;CITY.y+=(ty-CITY.y)*k;
+  const u=t.path[Math.min(t.path.length-1,Math.floor(t.s))],here=CITY.st.NET.Ds[u],via=t.seq.filter(d=>d!==t.from&&d!==t.to).map(d=>LEVELS[d].name),
+    txt='<i>'+tripName(t.from)+' → '+tripName(t.to)+'</i><br>'+(here>=0?'Now in '+LEVELS[here].name:'On the avenues')+(via.length?', '+via.length+(via.length>1?' jobs':' job')+' on the way':'');
+  if(txt!==CITY.folTxt){CITY.folTxt=txt;$('cradio').innerHTML=txt;$('cradio').classList.add('fol')}}
 // the next job to play: the first one that's open and not done
 function cityNext(){for(let i=0;i<LEVELS.length;i++)if(!LEVELS[i].endless&&unlocked(i)&&!store.tiles[i]?.done)return i;return -1}
 // tap a district: its name and stars, your best, and what a second tap does
@@ -6167,11 +6221,11 @@ function cityZoom(f,px,py){const z0=CITY.z,L=CITY.lay,V=cityView(),zmin=Math.min
 {const cv_=document.getElementById('cityv'),pos=e=>{const r=cv_.getBoundingClientRect();return CITY.lay?cityView().toV(e.clientX-r.left,e.clientY-r.top):[e.clientX-r.left,e.clientY-r.top]};
   cv_.addEventListener('pointerdown',e=>{cv_.setPointerCapture(e.pointerId);CITY.ptr.set(e.pointerId,pos(e));CITY.mv=0});
   cv_.addEventListener('pointermove',e=>{const p=pos(e);if(!CITY.ptr.has(e.pointerId)){if(e.pointerType==='mouse')CITY.hov=CITY.lay?cityHit(...p):-1;return}
-    const o=CITY.ptr.get(e.pointerId);if(CITY.ptr.size===1){CITY.x+=p[0]-o[0];CITY.y+=p[1]-o[1];CITY.mv+=Math.abs(p[0]-o[0])+Math.abs(p[1]-o[1])}
+    const o=CITY.ptr.get(e.pointerId);if(CITY.fol&&Math.hypot(p[0]-o[0],p[1]-o[1])>3)cityUnfollow();if(CITY.ptr.size===1){CITY.x+=p[0]-o[0];CITY.y+=p[1]-o[1];CITY.mv+=Math.abs(p[0]-o[0])+Math.abs(p[1]-o[1])}
     else if(CITY.ptr.size===2){const[a,b]=[...CITY.ptr.entries()],q=a[0]===e.pointerId?b[1]:a[1],d0=Math.hypot(o[0]-q[0],o[1]-q[1]),d1=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d0>0)cityZoom(d1/d0,(p[0]+q[0])/2,(p[1]+q[1])/2);CITY.mv+=99}
     CITY.ptr.set(e.pointerId,p)});
   // a mouse click opens the job; on a touch screen the first tap shows the name and the second opens it
-  const up=e=>{const p=pos(e),one=CITY.ptr.size===1;CITY.ptr.delete(e.pointerId);if(!(one&&CITY.mv<8&&e.type==='pointerup'))return;const i=cityHit(...p);if(i<0){CITY.sel=-1;return}
+  const up=e=>{const p=pos(e),one=CITY.ptr.size===1;CITY.ptr.delete(e.pointerId);if(!(one&&CITY.mv<8&&e.type==='pointerup'))return;{const bx=(p[0]-CITY.x)/CITY.z*CPU,by=(p[1]-CITY.y)/CITY.z*CPU,rr=14/CITY.z*CPU;let best=null,bd=rr;for(const t of CITY.trips||[]){const d=Math.hypot(t.x-bx,t.y-by);if(d<bd){bd=d;best=t}}if(best){cityFollow(best);return}}const i=cityHit(...p);if(i<0){CITY.sel=-1;return}
     if(e.pointerType!=='mouse'&&CITY.sel!==i){CITY.sel=i;return}
     if(unlocked(i)){$('city').classList.remove('on');$('menu').classList.remove('on');enter(i)}else toast2(`Finish job ${String(i).padStart(2,'0')} first`)};
   cv_.addEventListener('pointerup',up);cv_.addEventListener('pointercancel',up);
