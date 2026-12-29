@@ -106,7 +106,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 #cradio:empty{display:none}#cradio{position:absolute;left:16px;bottom:16px;max-width:min(620px,calc(100% - 32px));background:rgba(8,6,14,.92);border:2px solid #3a3456;padding:8px 14px;color:#e8e0ff;pointer-events:none}#cradio i{font-style:normal;color:#ffc457}#cradio.fol{font-size:15px;line-height:1.35}#city .logo.big{white-space:nowrap;flex:none}#city .ovhead .prog{white-space:nowrap;flex:none;margin-left:4px}@media (max-width:420px){#city .ovhead{gap:5px;padding-left:10px;padding-right:10px}#city .ovhead button{padding:0 7px;margin:0;flex:none;min-width:0}#city .ovhead .logo.big{font-size:17px}#city .ovhead .logo.big::before{width:26px;height:26px;margin-right:6px}#city .ovhead .prog{font-size:16px}}@media (max-width:520px){#city .logo.big{font-size:22px;line-height:24px}#city .logo.big::before{width:32px;height:32px;margin-right:8px;vertical-align:-6px}}
 .ovhead{display:flex;align-items:center;gap:20px;padding:12px 18px;border-bottom:2px solid var(--line);flex-wrap:wrap}
 .logo.big{font-size:40px;line-height:40px}.logo.big::before{width:48px;height:48px;margin-right:14px;vertical-align:-8px}
-.prog{color:var(--dim)}#city .ovhead{flex-wrap:nowrap;gap:12px}.prog b{font-weight:400;color:var(--bone)}
+.prog{color:var(--dim)}#city .ovhead{flex-wrap:nowrap;gap:12px}.prog b{font-weight:400;color:var(--bone)}#cprog{color:#bdb6d8}#cprog b{color:#ffc457}
 .atlas{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:26px;padding:24px;align-content:start}
 .card{--edge:var(--line);background:var(--panel);padding:10px 10px 8px;cursor:pointer;position:relative;margin:2px;
   box-shadow:0 -2px 0 0 var(--edge),0 2px 0 0 var(--edge),-2px 0 0 0 var(--edge),2px 0 0 0 var(--edge),8px 10px 0 0 #000}
@@ -5982,7 +5982,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='291';
+const BUILD='292';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -6296,8 +6296,8 @@ function cityLight(i){menu();cityPrep();CITY.off=i;let from=null;try{from=citySt
 // vw/vh are the view's size, and toV turns a point on the screen into the view
 function cityView(){const r=$('cityv').getBoundingClientRect(),L=CITY.lay,rot=!!L&&r.height>r.width*1.15&&L.W>L.H*1.3;return{r,rot,vw:rot?r.height:r.width,vh:rot?r.width:r.height,toV:(sx,sy)=>rot?[sy,r.width-sx]:[sx,sy],toS:(vx,vy)=>rot?[r.width-vy,vx]:[vx,vy]}}
 // a tall screen opens filled edge to edge, on the newest district you finished; pinch out to see the whole city
-function cityFit(){const V=cityView(),L=CITY.lay,tall=V.vh>V.vw*1.15;CITY.z=(tall?Math.max(V.vw/L.W,V.vh/L.H):Math.min(V.vw/L.W,V.vh/L.H)*.98);
-  let fx=L.W/2,fy=L.H/2;if(tall){let last=-1;LEVELS.forEach((_,i)=>{if(store.tiles[i]?.done)last=i});const d=L.D.find(m=>m.i===last);if(d){fx=d.x+d.w/2;fy=d.y+d.h/2}}
+function cityFit(){const V=cityView(),L=CITY.lay,tall=V.rot||V.vh>V.vw*1.15;CITY.z=(tall?Math.max(V.vw/L.W,V.vh/L.H):Math.min(V.vw/L.W,V.vh/L.H)*.98);
+  let fx=L.W/2,fy=L.H/2;if(tall){let last=cityNext();if(last<0)LEVELS.forEach((_,i)=>{if(store.tiles[i]?.done)last=i});const d=L.D.find(m=>m.i===last);if(d){fx=d.x+d.w/2;fy=d.y+d.h/2}}
   CITY.x=Math.min(0,Math.max(V.vw-L.W*CITY.z,V.vw/2-fx*CITY.z));CITY.y=Math.min(0,Math.max(V.vh-L.H*CITY.z,V.vh/2-fy*CITY.z));if(!tall){CITY.x=(V.vw-L.W*CITY.z)/2;CITY.y=(V.vh-L.H*CITY.z)/2}}
 function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=window.devicePixelRatio||1,L=CITY.lay;
   if(cv_.width!==Math.round(r.width*dp)||cv_.height!==Math.round(r.height*dp)){cv_.width=Math.round(r.width*dp);cv_.height=Math.round(r.height*dp)}
@@ -6305,32 +6305,32 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
   const S=CITY.st,c=cv_.getContext('2d'),V=cityView();c.setTransform(dp,0,0,dp,0,0);c.fillStyle='#07060c';c.fillRect(0,0,r.width,r.height);if(V.rot){c.translate(r.width,0);c.rotate(Math.PI/2)}
   const A=CITY.anim,pa=A?Math.max(0,Math.min(1,(performance.now()-A.t0-700)/1600)):1;
   if(A&&pa>0&&!A.chimed){A.chimed=1;[523,659,784].forEach((f,j)=>tone(f,{at:j*.16,d:.5,v:.05,type:'triangle'}))}
-  const k=CITY.z/CPU;c.save();c.translate(CITY.x,CITY.y);c.scale(k,k);c.imageSmoothingEnabled=false;
+  if(!CITY.anim)cityClamp(V);const k=CITY.z/CPU;c.save();c.translate(CITY.x,CITY.y);c.scale(k,k);c.imageSmoothingEnabled=false;
   if(A&&pa<1){c.drawImage(A.from.base,0,0);c.globalAlpha=pa}c.drawImage(S.base,0,0);c.globalAlpha=1;
   c.imageSmoothingEnabled=true;c.globalCompositeOperation='lighter';if(A&&pa<1){c.globalAlpha=1-pa;c.drawImage(A.from.gl,0,0,S.Wp,S.Hp);c.globalAlpha=pa}c.drawImage(S.gl,0,0,S.Wp,S.Hp);c.globalAlpha=1;c.globalCompositeOperation='source-over';
   if(A&&pa>=1)CITY.anim=null;
   const xa=Math.max(.12,Math.min(1,1-(CITY.z-9)/9));c.imageSmoothingEnabled=false;c.globalAlpha=xa;c.drawImage(S.xw,0,0);c.globalAlpha=1;
   c.imageSmoothingEnabled=true;c.drawImage(S.plan,0,0);c.imageSmoothingEnabled=false;
-  // every job not yet done keeps a dashed outline on the dark ground, so you can see what's left; the next one breathes
-  {const nx=cityNext(),lw=Math.max(1,1.6/k);c.lineWidth=lw;for(const d of L.D){if(store.tiles[d.i]?.done)continue;const x=d.x*CPU,y=d.y*CPU,w=d.w*CPU,h=d.h*CPU;
-    if(d.i===nx){const a=.55+.45*Math.sin(now*3);c.setLineDash([]);c.strokeStyle=`rgba(255,196,87,${a})`;c.lineWidth=lw*1.6;c.strokeRect(x,y,w,h);c.fillStyle=`rgba(255,196,87,${.05+.05*a})`;c.fillRect(x,y,w,h);c.lineWidth=lw}
-    else{c.setLineDash([4,3]);c.strokeStyle=unlocked(d.i)?'rgba(170,164,200,.6)':'rgba(120,114,150,.42)';c.strokeRect(x,y,w,h)}}c.setLineDash([])}
+  // unfinished jobs show their ground as it is, dark; the next one glows softly, no box around it
+  {const nx=cityNext(),d=L.D.find(o=>o.i===nx);if(d){const a=.5+.5*Math.sin(now*3),cx=(d.x+d.w/2)*CPU,cy=(d.y+d.h/2)*CPU,rr=Math.max(d.w,d.h)*CPU*.62,gr=c.createRadialGradient(cx,cy,0,cx,cy,rr);
+    gr.addColorStop(0,`rgba(255,196,87,${.10+.08*a})`);gr.addColorStop(.7,`rgba(255,196,87,${.05+.04*a})`);gr.addColorStop(1,'rgba(255,196,87,0)');c.fillStyle=gr;c.fillRect(cx-rr,cy-rr,rr*2,rr*2)}}
   // traffic: a pair of headlights and a tail light, only where the lights are on
   for(const q of CITY.cars){q.s+=q.d*q.v*dt;if(q.s<0||q.s>q.r.len){q.d=-q.d;q.s=Math.max(0,Math.min(q.r.len,q.s))}
     const R_=q.r;let j=1;while(j<R_.cum.length-1&&R_.cum[j]<q.s)j++;const a=R_.p[j-1],b=R_.p[j],l=(R_.cum[j]-R_.cum[j-1])||1,t=(q.s-R_.cum[j-1])/l,ux=(b[0]-a[0])/l*q.d,uy=(b[1]-a[1])/l*q.d,x=a[0]+(b[0]-a[0])*t-uy*.8,y=a[1]+(b[1]-a[1])*t+ux*.8;
     const i=Math.round(y)*S.Wp+Math.round(x);if(!S.litAt(i)||pa<.8)continue;c.globalAlpha=q.r.xw?xa:1;c.fillStyle='#ffe2a8';c.fillRect(Math.round(x+ux),Math.round(y+uy),1,1);c.fillStyle='#ff4060';c.fillRect(Math.round(x-ux*2),Math.round(y-uy*2),1,1)}
-  c.globalAlpha=1;cityTrips(c,dt,S);
-  {const bd=cityDark();if(bd>=0){const m=L.D.find(o=>o.i===bd),u=(performance.now()-CITY.bo.t0)/1000,fl=u<.9&&(now*16|0)%2,back=(CITY.bo.end-performance.now())/1000;
-    if(m){const fa=back<1?Math.max(0,back):1;c.fillStyle=`rgba(2,2,8,${(fl?.25:.62)*fa})`;c.fillRect(m.x*CPU,m.y*CPU,m.w*CPU,m.h*CPU);
-      c.setLineDash([2,2]);c.strokeStyle=`rgba(255,196,87,${.35*fa})`;c.lineWidth=Math.max(.4,1/k);c.strokeRect(m.x*CPU,m.y*CPU,m.w*CPU,m.h*CPU);c.setLineDash([])}
-    // three-star districts keep a small green generator light burning
-    for(const g_ of L.D)if((store.tiles[g_.i]?.stars||0)>=3&&store.tiles[g_.i]?.done&&Math.sin(now*4+g_.i)>-.6){c.fillStyle='#5dff9a';c.fillRect(Math.round((g_.x+g_.w-.5)*CPU),Math.round((g_.y+.5)*CPU),1,1)}}}
+  c.globalAlpha=1;
   // zoom in far enough and each finished job shows itself as you left it: its snapshot fades in over the map
   {const z0=CPU*3.8,z1=CPU*5.2,fa=Math.max(0,Math.min(1,(CITY.z-z0)/(z1-z0)));if(fa>0){CITY.img||=new Map();c.imageSmoothingEnabled=false;
     for(const m of L.D){const rec=store.tiles[m.i];if(!rec?.done||!rec.card||m.i===CITY.off)continue;
       const sx=CITY.x+m.x*CITY.z,sy=CITY.y+m.y*CITY.z,sw=m.w*CITY.z,sh=m.h*CITY.z;if(sx>V.vw||sy>V.vh||sx+sw<0||sy+sh<0)continue;
       let im=CITY.img.get(m.i);if(!im||im.src!==rec.card){im=new Image();im.src=rec.card;CITY.img.set(m.i,im)}if(!im.complete||!im.naturalWidth)continue;
       c.globalAlpha=fa;c.drawImage(im,m.x*CPU,m.y*CPU,m.w*CPU,m.h*CPU);c.globalAlpha=1;c.strokeStyle='rgba(255,196,87,'+(.5*fa)+')';c.lineWidth=.4;c.strokeRect(m.x*CPU,m.y*CPU,m.w*CPU,m.h*CPU)}}}
+  cityTrips(c,dt,S);
+  {const bd=cityDark();if(bd>=0){const m=L.D.find(o=>o.i===bd),u=(performance.now()-CITY.bo.t0)/1000,fl=u<.9&&(now*16|0)%2,back=(CITY.bo.end-performance.now())/1000;
+    if(m){const fa=back<1?Math.max(0,back):1;c.fillStyle=`rgba(2,2,8,${(fl?.25:.62)*fa})`;c.fillRect(m.x*CPU,m.y*CPU,m.w*CPU,m.h*CPU);
+      c.setLineDash([2,2]);c.strokeStyle=`rgba(255,196,87,${.35*fa})`;c.lineWidth=Math.max(.4,1/k);c.strokeRect(m.x*CPU,m.y*CPU,m.w*CPU,m.h*CPU);c.setLineDash([])}
+    // three-star districts keep a small green generator light burning
+    for(const g_ of L.D)if((store.tiles[g_.i]?.stars||0)>=3&&store.tiles[g_.i]?.done&&Math.sin(now*4+g_.i)>-.6){c.fillStyle='#5dff9a';c.fillRect(Math.round((g_.x+g_.w-.5)*CPU),Math.round((g_.y+.5)*CPU),1,1)}}}
   for(const[x,y]of S.cranes)if(Math.sin(now*3+x)>0){c.fillStyle='#ff3b30';c.fillRect(x,y,1,1)}
   c.restore();cityFollowCam(dt);
   const hv=L.D.find(o=>o.i===(CITY.sel>=0?CITY.sel:CITY.hov));if(hv){c.strokeStyle=store.tiles[hv.i]?.done?'#ffc457':'#8a84a8';c.lineWidth=2;c.strokeRect(CITY.x+hv.x*CITY.z-2,CITY.y+hv.y*CITY.z-2,hv.w*CITY.z+4,hv.h*CITY.z+4)}
@@ -6339,14 +6339,27 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
   // the name plate of the district under the pointer, and all of them once you zoom in
   c.font="16px 'Cloverleaf Sign',monospace";c.textAlign='center';c.textBaseline='middle';
   // each unfinished district carries its job number; the next one says so
-  {const nx=cityNext();for(const d of L.D){if(store.tiles[d.i]?.done||d.i===CITY.sel||d.i===CITY.hov)continue;const sw=d.w*CITY.z,sh=d.h*CITY.z;if(Math.min(sw,sh)<34&&d.i!==nx)continue;
-    let[cx,cy]=V.rot?V.toS(CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z):[CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z],t=(d.i===nx?'NEXT  ':'')+String(d.i).padStart(2,'0');
-    const tw=c.measureText(t).width+12;cx=Math.max(tw/2+4,Math.min(r.width-tw/2-4,cx));c.fillStyle='rgba(8,6,14,.8)';c.fillRect(cx-tw/2,cy-11,tw,22);c.fillStyle=d.i===nx?'#ffc457':unlocked(d.i)?'#aaa4c8':'#6a6488';c.fillText(t,cx,cy+1)}}
+  {const nx=cityNext(),post=CITY.z>=CPU*3.8,CHS=CHAPTERS.map(([n])=>LEVELS.findIndex(L_=>L_.name===n)),chI=i=>{let c_=0;CHS.forEach((st,k)=>{if(st>=0&&i>=st)c_=k});return c_},chN=nx>=0?chI(nx):-1,LB=[];
+   // NEXT goes first, so nothing else is drawn over it
+   const ord=L.D.slice().sort((p_,q_)=>(q_.i===nx)-(p_.i===nx));for(const d of ord){if(d.i===CITY.sel||d.i===CITY.hov)continue;const rec=store.tiles[d.i],dn=!!rec?.done,sw=d.w*CITY.z,sh=d.h*CITY.z;
+    let[cx,cy]=V.rot?V.toS(CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z):[CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z];
+    if(dn){if(post||Math.min(sw,sh)<30)continue;const n=rec.stars||0,tw=3*16+10;if(cx<-tw||cx>r.width+tw||cy<-20||cy>r.height+20)continue;if(LB.some(o=>Math.abs(o[0]-cx)<(o[2]+tw)/2+4&&Math.abs(o[1]-cy)<(o[3]+22)/2+2))continue;c.fillStyle='rgba(8,6,14,.72)';c.fillRect(cx-tw/2,cy-11,tw,22);
+      for(let j=0;j<3;j++){c.fillStyle=j<n?'#ffc457':'#4a4466';c.fillText('★',cx-16+j*16,cy+1)}continue}
+    if(d.i!==nx&&(!unlocked(d.i)||Math.min(sw,sh)<34||chI(d.i)!==chN))continue;
+    const t=d.i===nx?'NEXT  '+String(d.i).padStart(2,'0'):String(d.i).padStart(2,'0'),tw=c.measureText(t).width+(d.i===nx?20:12),th=d.i===nx?28:22;
+    if(d.i===nx){const fo=CITY.fol||CITY.ghost||CITY.folNext;if(fo&&(cx<0||cy<0||cx>r.width||cy>r.height))continue;
+      // pinned to the edge so it's never lost, but kept clear of the caption at the bottom
+      const cap=$('cradio').innerHTML?$('cradio').offsetHeight+24:0;cx=Math.max(tw/2+6,Math.min(r.width-tw/2-6,cx));cy=Math.max(th/2+6,Math.min(r.height-th/2-6-cap,cy))}
+    if(LB.some(o=>Math.abs(o[0]-cx)<(o[2]+tw)/2+4&&Math.abs(o[1]-cy)<(o[3]+th)/2+2))continue;LB.push([cx,cy,tw,th]);
+    c.fillStyle='rgba(8,6,14,.88)';c.fillRect(cx-tw/2,cy-th/2,tw,th);if(d.i===nx){c.strokeStyle='#ffc457';c.lineWidth=2;c.strokeRect(cx-tw/2+1,cy-th/2+1,tw-2,th-2)}
+    c.fillStyle=d.i===nx?'#ffc457':'#8a84a8';c.fillText(t,cx,cy+1)}}
   {const bd=cityDark(),d=L.D.find(o=>o.i===bd);if(d){const[cx,cy]=V.rot?V.toS(CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z):[CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z],t='BLACKOUT',tw=c.measureText(t).width+12;
     if(d.i!==CITY.sel&&d.i!==CITY.hov){c.fillStyle='rgba(8,6,14,.85)';c.fillRect(cx-tw/2,cy-11,tw,22);c.strokeStyle='#ffc457';c.lineWidth=1;c.strokeRect(cx-tw/2+.5,cy-10.5,tw-1,21);c.fillStyle=(now*2|0)%2?'#ffc457':'#a07a30';c.fillText(t,cx,cy+1)}}}
   // the planned expressways say what opens them, once you're close enough to read it
-  if(CITY.z>3)L.xway.forEach((p,kx)=>{if(S.xwOn(kx))return;let q=p[Math.round(p.length*(kx?.62:.38))],[cx,cy]=V.rot?V.toS(CITY.x+q[0]*CITY.z,CITY.y+q[1]*CITY.z):[CITY.x+q[0]*CITY.z,CITY.y+q[1]*CITY.z],t='EXPRESSWAY: '+LEVELS[S.XWJ[kx]].name.toUpperCase()+' OPENS IT',tw=c.measureText(t).width+12;cx=Math.max(tw/2+4,Math.min(r.width-tw/2-4,cx));
-    c.fillStyle='rgba(8,6,14,.78)';c.fillRect(cx-tw/2,cy-11,tw,22);c.fillStyle='#8a84a8';c.fillText(t,cx,cy+1)});
+  CITY.locks=[];L.xway.forEach((p,kx)=>{if(S.xwOn(kx))return;const q=p[Math.round(p.length*(kx?.62:.38))],vx=CITY.x+q[0]*CITY.z,vy=CITY.y+q[1]*CITY.z,[cx,cy]=V.rot?V.toS(vx,vy):[vx,vy];
+    if(cx<-12||cy<-12||cx>r.width+12||cy>r.height+12)return;CITY.locks.push({vx,vy,kx});const X=Math.round(cx),Y=Math.round(cy);
+    c.fillStyle='rgba(8,6,14,.9)';c.fillRect(X-11,Y-12,22,24);c.strokeStyle='#8a84a8';c.lineWidth=2;c.strokeRect(X-10,Y-11,20,22);
+    c.strokeStyle='#cfc8e8';c.beginPath();c.arc(X,Y-2,4,Math.PI,0);c.stroke();c.fillStyle='#cfc8e8';c.fillRect(X-6,Y-2,12,9);c.fillStyle='#07060c';c.fillRect(X-1,Y+1,2,3)});
   for(const d of L.D){const show=d.i===CITY.hov||d.i===CITY.sel||CITY.z>14;if(!show)continue;if(d.i===CITY.sel){cityCard(c,V,d);continue}const rec=store.tiles[d.i],dn=!!rec?.done,nm=LEVELS[d.i].name.toUpperCase()+(dn?' '+'★'.repeat(rec.stars||0):''),
       [cx,cy]=V.rot?V.toS(CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z):[CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+d.y*CITY.z+18],tw=c.measureText(nm).width+16;
     c.fillStyle='rgba(8,6,14,.88)';c.fillRect(cx-tw/2,cy-12,tw,24);c.strokeStyle=dn?'#ffc457':'#3a3456';c.lineWidth=2;c.strokeRect(cx-tw/2,cy-12,tw,24);c.fillStyle=dn?'#ffc457':'#8a84a8';c.fillText(nm,cx,cy+1)}}
@@ -6383,18 +6396,23 @@ function cityTrips(c,dt,S){const N=S.NET,nd=new Set(N.Ds.filter(d=>d>=0)).size;i
   CITY.tripsSeeded=1;
   cityBlackout(S);const bdk=cityDark();
   for(const t of CITY.trips){const ink=bdk>=0&&N.Ds[t.path[Math.floor(t.s)]]===bdk;t.s+=t.v*dt*(ink?.25:.7);const k=Math.min(t.path.length-2,Math.floor(t.s)),a=t.path[k],b=t.path[k+1],f=t.s-k,x0=N.X[a]+(N.X[b]-N.X[a])*f,y0=N.Y[a]+(N.Y[b]-N.Y[a])*f,
-      l=Math.hypot(N.X[b]-N.X[a],N.Y[b]-N.Y[a])||1,ux=(N.X[b]-N.X[a])/l,uy=(N.Y[b]-N.Y[a])/l,x=x0-uy*.8,y=y0+ux*.8;t.x=x;t.y=y;
+      l=Math.hypot(N.X[b]-N.X[a],N.Y[b]-N.Y[a])||1,ux=(N.X[b]-N.X[a])/l,uy=(N.Y[b]-N.Y[a])/l,x=x0-uy*.8,y=y0+ux*.8;t.x=x;t.y=y;t.ux=ux;t.uy=uy;
     if(t===CITY.fol){c.strokeStyle='#ffc457';c.lineWidth=.6;c.beginPath();c.arc(x,y,3.2,0,7);c.stroke()}
     c.fillStyle='#fff2c8';c.fillRect(Math.round(x+ux),Math.round(y+uy),1,1);c.fillStyle='#ff4060';c.fillRect(Math.round(x-ux*2),Math.round(y-uy*2),1,1)}
   const gone=CITY.trips.filter(t=>t.s>=t.path.length-1.01);CITY.trips=CITY.trips.filter(t=>t.s<t.path.length-1.01);
-  if(CITY.fol&&gone.includes(CITY.fol)){const f=CITY.fol;CITY.fol=null;CITY.folNext=performance.now()+1600;$('cradio').innerHTML='Arrived at <b>'+(f.to>=0?LEVELS[f.to].name:'the edge of town')+'</b>'}
+  if(CITY.fol&&gone.includes(CITY.fol)){const f=CITY.fol;CITY.fol=null;CITY.ghost={x:f.x,y:f.y,ux:f.ux,uy:f.uy,t0:performance.now()};CITY.folNext=performance.now()+1800;CITY.folAuto=1;$('cradio').innerHTML='Arrived at <b>'+(f.to>=0?LEVELS[f.to].name:'the edge of town')+'</b>'}
+  // the car you followed stays put for a moment after it arrives, ring and all, then fades
+  {const g_=CITY.ghost;if(g_){const u=(performance.now()-g_.t0)/1200;if(u>=1)CITY.ghost=null;else{c.globalAlpha=1-u;c.strokeStyle='#ffc457';c.lineWidth=.6;c.beginPath();c.arc(g_.x,g_.y,3.2,0,7);c.stroke();
+    c.fillStyle='#fff2c8';c.fillRect(Math.round(g_.x+g_.ux),Math.round(g_.y+g_.uy),1,1);c.fillStyle='#ff4060';c.fillRect(Math.round(g_.x-g_.ux*2),Math.round(g_.y-g_.uy*2),1,1);c.globalAlpha=1}}}
   if(CITY.folNext&&performance.now()>CITY.folNext){CITY.folNext=0;cityFollow()}}
 const tripName=d=>d>=0?LEVELS[d].name:'the edge of town';
 // follow a car: the camera rides with it, close in, and the caption says where it's going and where it is now
-function cityFollow(t){const T_=CITY.trips||[];if(!t){const c_=T_.filter(q=>q.path.length-q.s>q.path.length*.6);t=c_.sort((a,b)=>(b.seq.length*400+b.path.length-b.s)-(a.seq.length*400+a.path.length-a.s))[0]}
+function cityFollow(t){const T_=CITY.trips||[],auto=CITY.folAuto;CITY.folAuto=0;if(!t){const c_=T_.filter(q=>q.path.length-q.s>q.path.length*.6&&q.x!=null);
+    if(auto&&c_.length){const fx=(-CITY.x+cityView().vw/2)/CITY.z*CPU,fy=(-CITY.y+cityView().vh/2)/CITY.z*CPU;t=c_.sort((a,b)=>Math.hypot(a.x-fx,a.y-fy)-Math.hypot(b.x-fx,b.y-fy))[0]}
+    else t=c_.sort((a,b)=>(b.seq.length*400+b.path.length-b.s)-(a.seq.length*400+a.path.length-a.s))[0]}
   if(!t){$('cradio').innerHTML=Object.values(store.tiles).some(r=>r?.done)?'No car on the road right now. Try again in a moment':'Finish a job and its cars will drive out into the city';CITY.fol=null;return}
   CITY.fol=t;CITY.folTxt='';$('cfollow').textContent='Stop'}
-function cityUnfollow(){CITY.fol=null;CITY.folNext=0;CITY.folTxt='';const b=document.getElementById('cfollow');if(b)b.textContent='Follow';const r=document.getElementById('cradio');if(r){r.innerHTML='';r.classList.remove('fol')}}
+function cityUnfollow(){CITY.fol=null;CITY.folNext=0;CITY.folAuto=0;CITY.ghost=null;CITY.folTxt='';const b=document.getElementById('cfollow');if(b)b.textContent='Follow';const r=document.getElementById('cradio');if(r){r.innerHTML='';r.classList.remove('fol')}}
 function cityFollowCam(dt){const t=CITY.fol;if(!t||t.x==null)return;const V=cityView(),zt=CPU*3.4;CITY.z+=(zt-CITY.z)*Math.min(1,dt*2.5);
   const tx=V.vw/2-t.x/CPU*CITY.z,ty=V.vh/2-t.y/CPU*CITY.z,k=Math.min(1,dt*5);CITY.x+=(tx-CITY.x)*k;CITY.y+=(ty-CITY.y)*k;
   const u=t.path[Math.min(t.path.length-1,Math.floor(t.s))],here=CITY.st.NET.Ds[u],via=t.seq.filter(d=>d!==t.from&&d!==t.to).map(d=>LEVELS[d].name),
@@ -6411,7 +6429,9 @@ function cityCard(c,V,d){const rec=store.tiles[d.i],dn=!!rec?.done,op=unlocked(d
   c.fillStyle='rgba(8,6,14,.92)';c.fillRect(X,cy-24,tw,48);c.strokeStyle=dn?'#ffc457':op?'#aaa4c8':'#3a3456';c.lineWidth=2;c.strokeRect(X,cy-24,tw,48);
   c.textAlign='left';c.fillStyle=dn?'#ffc457':'#e8e4f0';c.fillText(l1,X+10,cy-10);c.fillStyle=op?'#aaa4c8':'#6a6488';c.fillText(l2,X+10,cy+12);c.textAlign='center'}
 function cityHit(px,py){const L=CITY.lay,x=(px-CITY.x)/CITY.z,y=(py-CITY.y)/CITY.z;return L.D.find(d=>x>=d.x&&x<=d.x+d.w&&y>=d.y&&y<=d.y+d.h)?.i??-1}
-function cityZoom(f,px,py){const z0=CITY.z,L=CITY.lay,V=cityView(),zmin=Math.min(V.vw/L.W,V.vh/L.H)*.6,z=Math.max(zmin,Math.min(CPU*11,z0*f));CITY.x=px-(px-CITY.x)*z/z0;CITY.y=py-(py-CITY.y)*z/z0;CITY.z=z}
+// the map never drifts off the screen: bigger than the view, it can't leave a gap at an edge; smaller, it sits in the middle
+function cityClamp(V){const L=CITY.lay,w=L.W*CITY.z,h=L.H*CITY.z;CITY.x=w>=V.vw?Math.min(0,Math.max(V.vw-w,CITY.x)):(V.vw-w)/2;CITY.y=h>=V.vh?Math.min(0,Math.max(V.vh-h,CITY.y)):(V.vh-h)/2}
+function cityZoom(f,px,py){const z0=CITY.z,L=CITY.lay,V=cityView(),zmin=Math.min(V.vw/L.W,V.vh/L.H),z=Math.max(zmin,Math.min(CPU*11,z0*f));CITY.x=px-(px-CITY.x)*z/z0;CITY.y=py-(py-CITY.y)*z/z0;CITY.z=z}
 {const cv_=document.getElementById('cityv'),pos=e=>{const r=cv_.getBoundingClientRect();return CITY.lay?cityView().toV(e.clientX-r.left,e.clientY-r.top):[e.clientX-r.left,e.clientY-r.top]};
   cv_.addEventListener('pointerdown',e=>{cv_.setPointerCapture(e.pointerId);CITY.ptr.set(e.pointerId,pos(e));CITY.mv=0});
   cv_.addEventListener('pointermove',e=>{const p=pos(e);if(!CITY.ptr.has(e.pointerId)){if(e.pointerType==='mouse')CITY.hov=CITY.lay?cityHit(...p):-1;return}
@@ -6419,7 +6439,9 @@ function cityZoom(f,px,py){const z0=CITY.z,L=CITY.lay,V=cityView(),zmin=Math.min
     else if(CITY.ptr.size===2){const[a,b]=[...CITY.ptr.entries()],q=a[0]===e.pointerId?b[1]:a[1],d0=Math.hypot(o[0]-q[0],o[1]-q[1]),d1=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d0>0)cityZoom(d1/d0,(p[0]+q[0])/2,(p[1]+q[1])/2);CITY.mv+=99}
     CITY.ptr.set(e.pointerId,p)});
   // a mouse click opens the job; on a touch screen the first tap shows the name and the second opens it
-  const up=e=>{const p=pos(e),one=CITY.ptr.size===1;CITY.ptr.delete(e.pointerId);if(!(one&&CITY.mv<8&&e.type==='pointerup'))return;{const bx=(p[0]-CITY.x)/CITY.z*CPU,by=(p[1]-CITY.y)/CITY.z*CPU,rr=14/CITY.z*CPU;let best=null,bd=rr;for(const t of CITY.trips||[]){const d=Math.hypot(t.x-bx,t.y-by);if(d<bd){bd=d;best=t}}if(best){cityFollow(best);return}}const i=cityHit(...p);if(i<0){CITY.sel=-1;return}
+  const up=e=>{const p=pos(e),one=CITY.ptr.size===1;CITY.ptr.delete(e.pointerId);if(!(one&&CITY.mv<8&&e.type==='pointerup'))return;{const bx=(p[0]-CITY.x)/CITY.z*CPU,by=(p[1]-CITY.y)/CITY.z*CPU,rr=14/CITY.z*CPU;let best=null,bd=rr;for(const t of CITY.trips||[]){const d=Math.hypot(t.x-bx,t.y-by);if(d<bd){bd=d;best=t}}if(best){cityFollow(best);return}}
+    {const lk=(CITY.locks||[]).find(o=>Math.hypot(o.vx-p[0],o.vy-p[1])<18);if(lk){const S=CITY.st;cityUnfollow();$('cradio').innerHTML='Expressway, closed for now. Finish <b>'+LEVELS[S.XWJ[lk.kx]].name+'</b> to open it';return}}
+    const i=cityHit(...p);if(i<0){CITY.sel=-1;return}
     if(e.pointerType!=='mouse'&&CITY.sel!==i){CITY.sel=i;return}
     if(unlocked(i)){$('city').classList.remove('on');$('menu').classList.remove('on');enter(i)}else toast2(`Finish job ${String(i).padStart(2,'0')} first`)};
   cv_.addEventListener('pointerup',up);cv_.addEventListener('pointercancel',up);
@@ -6607,6 +6629,8 @@ window.__game={levels:()=>LEVELS,dbg2:()=>({mem:{puffs:puffs.length,fx:fx.length
 /* Cloverleaf is played upright: a phone turned on its side gets asked to turn back */
 @media (orientation:landscape) and (pointer:coarse) and (max-height:560px){#turnup{display:flex}}
 /* on a wide screen the game is the same tall column as on a phone, centred; the transform keeps every overlay inside it */
-@media (min-aspect-ratio:2/3) and (pointer:fine){html{background:#030208}body{left:50%;right:auto;width:min(100vw,calc(100vh*.5));transform:translateX(-50%);box-shadow:0 0 0 1px #1c1830,0 0 60px #000}}</style>
+@media (min-aspect-ratio:2/3) and (pointer:fine){html{background:#030208}body{left:50%;right:auto;width:min(100vw,calc(100vh*.5));transform:translateX(-50%);box-shadow:0 0 0 1px #1c1830,0 0 60px #000}
+  /* the desktop column can be narrower than a phone: keep the City header on one line */
+  #city .ovhead{gap:8px;padding:10px}#city .logo.big{font-size:min(30px,calc(100vh*.034))}#city .logo.big::before{display:none}#city .ovhead button{padding-left:8px;padding-right:8px}}</style>
 </body>
 </html>
