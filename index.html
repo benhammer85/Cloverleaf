@@ -3386,13 +3386,13 @@ function airGlow(now,L){if(!(L.plane||L.bags||L.planes||L.runway))return;g.save(
   for(const en of ends){const[fx,fy]=toF(en.x,en.y);halo(fx,fy,PPU*(en.kind==='town'?2.4:1.4),rgb(en.col||'#ffffff'),.28)}
   // the jet: a soft body glow, a landing-light beam ahead, and a white strobe
   const sp=L.plane&&planeSpan();if(sp){const A=L.plane,C=A.C,[x,y,ux,uy]=polyAt(A.p,C,sp[1]-A.len/2),[fx,fy]=toF(x,y),[hx,hy]=toF(x+ux*A.len/2,y+uy*A.len/2),[bx,by]=toF(x+ux*(A.len/2+3.2),y+uy*(A.len/2+3.2));
-    halo(fx,fy,PPU*A.len*.9,'rgba(150,200,255,',.6);halo(fx,fy,PPU*A.len*.4,'rgba(255,255,255,',.35);
+    halo(fx,fy,PPU*A.len*.9,'rgba(150,200,255,',.22);
     const q=g.createLinearGradient(hx,hy,bx,by);q.addColorStop(0,'rgba(255,250,225,.5)');q.addColorStop(1,'rgba(255,250,225,0)');g.fillStyle=q;const nx=-(by-hy),ny=bx-hx,l=Math.hypot(nx,ny)||1,w0=PPU*.15/l,w1=PPU*1.1/l;
     g.beginPath();g.moveTo(hx+nx*w0,hy+ny*w0);g.lineTo(bx+nx*w1,by+ny*w1);g.lineTo(bx-nx*w1,by-ny*w1);g.lineTo(hx-nx*w0,hy-ny*w0);g.fill();
     if((now*1.5%1)<.12)halo(fx,fy,PPU*1.2,'rgba(255,255,255,',.8)}
   // planes taxiing as traffic: a bright halo and red/green wing-tip lights, so they read as aircraft, not trucks
   if(L.planes)for(const e of edges)for(const[ln,from]of[[e.A,e.a],[e.B,e.b]])for(const c of ln||[])if(L.planes.includes(c.src)||L.planes.includes(c.dest)){const[x,y,ux,uy]=at(e,from,c.pos),[fx,fy]=toF(x,y);
-    halo(fx,fy,PPU*.95,'rgba(150,200,255,',.38);halo(fx,fy,PPU*.45,'rgba(255,255,255,',.35);const bl=(now*2+c.id)%1<.5,o=PPU*.55;g.fillStyle=bl?'#ff3040':'#801820';g.fillRect(fx-uy*o-1,fy+ux*o-1,3,3);g.fillStyle=bl?'#40ff80':'#106030';g.fillRect(fx+uy*o-1,fy-ux*o-1,3,3)}
+    halo(fx,fy,PPU*.95,'rgba(150,200,255,',.2);}
   // the runway at night: white edge lights down both sides, green at the threshold
   if(L.runway){const[x0,y0,x1,y1]=L.runway,hz=(x1-x0)>(y1-y0);for(let d=.3;d<(hz?x1-x0:y1-y0);d+=.9)for(const sd of[0,1]){const wx=hz?x0+d:(sd?x1:x0),wy=hz?(sd?y1:y0):y0+d,[fx,fy]=toF(wx,wy);halo(fx,fy,PPU*.3,'rgba(255,245,220,',.22);g.fillStyle='#fff6e0';g.fillRect(fx-1,fy-1,2,2)}
     for(let q=0;q<=1;q+=.12){const wx=hz?x0+.02:x0+(x1-x0)*q,wy=hz?y0+(y1-y0)*q:y0+.02,[fx,fy]=toF(wx,wy);halo(fx,fy,PPU*.4,'rgba(80,255,140,',.5);g.fillStyle='#60ff90';g.fillRect(fx-1,fy-1,2,2)}}
@@ -3516,17 +3516,16 @@ function drawClose(now){const L=S.L;if(!L)return;const px=v=>Math.round(v);
       for(let q=-RW/2+.05;q<=RW/2-.05;q+=.06){const[fx,fy]=toF(x-uy*q,y+ux*q);g.fillStyle=b.st?'#ff3040':'#e8e4dc';g.fillRect(px(fx),px(fy),1,1)}
       if(b.st)for(const k of[-1,1]){const o=RW/2+.2,[fx,fy]=toF(x-uy*o*k,y+ux*o*k),lit=((now*4|0)+(k>0))%2;g.fillStyle='#101010';g.fillRect(px(fx)-1,px(fy)-1,4,4);g.fillStyle=lit?'#ff3040':'#401016';g.fillRect(px(fx),px(fy),2,2)}}}
     const sp=planeSpan();if(sp){const[x,y,ux,uy]=polyAt(A.p,C,sp[1]-A.len/2),[fx,fy]=toF(x,y),[tx,ty]=toF(x+ux,y+uy),a=Math.atan2(ty-fy,tx-fx),P_=PPU;
-      g.save();g.translate(px(fx),px(fy));g.rotate(a);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(-A.len*P_/2+2,-P_*.12+3,A.len*P_,P_*.26);
-      g.fillStyle='#dfe4ee';g.fillRect(-A.len*P_/2,-P_*.13,A.len*P_,P_*.26);g.fillRect(-P_*.1,-A.w*P_,P_*.36,A.w*P_*2);g.fillRect(-A.len*P_/2,-P_*.42,P_*.22,P_*.84);
-      g.fillStyle='#8a93a8';g.fillRect(A.len*P_/2-P_*.2,-P_*.08,P_*.16,P_*.16);const bl=(now*2|0)%2;g.fillStyle=bl?'#ff3040':'#401016';g.fillRect(-P_*.06,-A.w*P_,2,2);g.fillStyle=bl?'#40ff80':'#104020';g.fillRect(-P_*.06,A.w*P_-2,2,2);g.restore()}}
+      const sp_=bigJet(A.len*P_,a,'#2f63d8');g.save();g.setTransform(...FM);g.drawImage(sp_,Math.round(px(fx)-sp_.R),Math.round(px(fy)-sp_.R));
+      if((now*1.2%1)<.1){g.fillStyle='#ffffff';const o=A.len*P_*.08;g.fillRect(Math.round(px(fx)-Math.cos(a)*o)-1,Math.round(px(fy)-Math.sin(a)*o)-1,3,3)}g.restore()}}
   // takeoff: from the hold point onto the centerline, then a long roll that speeds up, and the jet lifts and shrinks away
   if(L.runway&&TKO.length){const[a,b,c,d]=L.runway,cy=(b+d)/2,rw=ends.find(en=>en.name==='Runway'),P_=PPU,len=1.3,w=.62;
     TKO=TKO.filter(k=>t-k.t0<8);for(const k of TKO){const u=t-k.t0;if(u<0)continue;
       let x,y,ang=Math.PI,lift=0;if(u<1.2){const f=u/1.2,sm=f*f*(3-2*f);x=(rw?.x||19.5)-sm*.6;y=(rw?.y||11)+(cy-(rw?.y||11))*sm;ang=Math.PI/2+sm*Math.PI/2}else{const v=u-1.2;x=(rw?.x||19.5)-.6-.5*1.9*v*v;y=cy;lift=Math.max(0,(v-2.3)*.55)}
       if(x<a-4)continue;const[fx,fy]=toF(x,y),[tx,ty]=toF(x+Math.cos(ang),y+Math.sin(ang)),an=Math.atan2(ty-fy,tx-fx),sc=1+Math.min(.35,lift*.12);
-      g.save();g.translate(px(fx),px(fy));g.rotate(an);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(-len*P_/2+2+lift*P_*.6,-P_*.12+3+lift*P_*.6,len*P_,P_*.26);g.fillRect(-P_*.1+lift*P_*.6,-w*P_+lift*P_*.6,P_*.36,w*P_*2);
-      g.scale(sc,sc);g.fillStyle='#dfe4ee';g.fillRect(-len*P_/2,-P_*.13,len*P_,P_*.26);g.fillRect(-P_*.1,-w*P_,P_*.36,w*P_*2);g.fillRect(-len*P_/2,-P_*.42,P_*.22,P_*.84);
-      g.fillStyle='#8a93a8';g.fillRect(len*P_/2-P_*.2,-P_*.08,P_*.16,P_*.16);const bl=(now*2|0)%2;g.fillStyle=bl?'#ff3040':'#401016';g.fillRect(-P_*.06,-w*P_,2,2);g.fillStyle=bl?'#40ff80':'#104020';g.fillRect(-P_*.06,w*P_-2,2,2);g.restore()}}
+      const sp_=bigJet(len*P_*Math.round(sc*20)/20,an,rw?.col||'#2f63d8'),X_=Math.round(px(fx)),Y_=Math.round(px(fy));g.save();g.setTransform(...FM);
+      if(lift>0){g.globalAlpha=Math.max(.15,.5-lift*.12);g.fillStyle='#030208';g.beginPath();g.ellipse(X_+lift*P_*.7,Y_+lift*P_*.7,len*P_*.45,len*P_*.12,an,0,Math.PI*2);g.fill();g.globalAlpha=1}
+      g.drawImage(sp_,X_-sp_.R,Y_-sp_.R);if((now*1.2%1)<.1){g.fillStyle='#ffffff';g.fillRect(X_-1,Y_-1,3,3)}g.restore()}}
   airGlow(now,L);jobGlow(now,L);
   // the fault: a hairline crack across the map; after the quake it gapes, and every road on it is cut
   if(L.quake){const P=L.quake.p;g.save();g.lineCap='round';g.lineJoin='round';const F_=P.map(q=>toF(...q));
@@ -5759,7 +5758,22 @@ const PLANE={S:['......b.......','......bb......','......bbb.....','.q....bbb...
   M:['........b.........','........bb........','........bbb.......','........bbbb......','.q.......bbbb.....','.qq.....bbbbbb....','tbbbbbbbbbbbbbbggw','tbbbbbbbbbbbbbbggw','.qq.....bbbbbb....','.q.......bbbb.....','........bbbb......','........bbb.......','........bb........','........b.........']};
 const CART={S:['.b.bb.bb.kk.','qqqqqqqqqbbw','qqqqqqqqqbbw','.b.bb.bb.kk.'],M:['.b.bbb.bbb.kkk.','qqqq.qqqq.qbbbw','qqqq.qqqq.qbbbw','qqqq.qqqq.qbbbw','.b.bbb.bbb.kkk.']};
 const MOTO={S:['....bb....','...bqqb...','tkkbqqbkkw','...bqqb...','....bb....'],M:['.....bbb......','....bbqqb.....','tkkkbbqqbkkkkw','tkkkbbqqbkkkkw','....bbqqb.....','.....bbb......']};
-function vehGrid(kind,sz){if(kind==='moto'||kind==='buggy'||kind==='plane'||kind==='cart'){const r=({buggy:BUGGY,plane:PLANE,cart:CART}[kind]||MOTO)[sz];return{L:r[0].length,H:r.length,at:(x,y)=>r[y]?.[x]??'.'}}
+// a twin-engine jet seen from above, nose to the right, drawn at any length in cells: swept wings, engines slung ahead of them,
+// tailplane, cockpit glass, and the route's colour on the fin and a stripe down the body
+const JETG=new Map();
+function jetGrid(L,col){const key=L+col;if(JETG.has(key))return JETG.get(key);const H=Math.round(L*.92)|1,G=[],sp=.92;
+  const inP=(P,x,y)=>{let o=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)o=!o}return o};
+  const W=[[.13,.05],[-.12,.47],[-.2,.47],[-.07,.05]],T=[[-.34,.03],[-.45,.18],[-.5,.18],[-.49,.03]];
+  for(let j=0;j<H;j++)for(let i=0;i<L;i++){const s=(i+.5)/L-.5,n=((j+.5)/H-.5)*sp,an=Math.abs(n);let c='.';
+    const rf=s>.36?.062*Math.sqrt(Math.max(0,1-((s-.36)/.14)**2)):s<-.28?.062-(-.28-s)*.2:.062;
+    if(inP(W,s,an)){const le=.13-.25*(an-.05)/.42;c=s>le-.03?'#eef1f5':s<le-.17?'#8a92a2':'#c9ced8';if(an>.45)c=n<0?'#ff3040':'#40ff80'}
+    if(inP(T,s,an))c=an>.15?'#a9b0be':'#cfd4de';
+    for(const en of[.2]){if(Math.abs(an-en)<.034&&s>.03&&s<.17)c=s>.15?'#16131f':Math.abs(an-en)<.012?'#b4bccc':'#7d8494'}
+    if(an<rf&&s>-.5&&s<.5){const t=n/rf;c=t<-.55?'#c4cad6':t<.2?'#f4f6fa':t<.55?'#dde2ea':'#a9b0be';if(t>.3&&t<.62&&s>-.3&&s<.34)c=col;if(s>.4&&s<.45&&Math.abs(t)<.8)c='#10152c'}
+    if(s<-.31&&an<Math.max(.012,.5/H))c=col;
+    G.push(c)}
+  const g_={L,H,at:(x,y)=>x<0||y<0||x>=L||y>=H?'.':G[y*L+x]};JETG.set(key,g_);return g_}
+function vehGrid(kind,sz){if(kind==='plane')return jetGrid(sz==='S'?17:23,PLCOL);if(kind==='moto'||kind==='buggy'||kind==='plane'||kind==='cart'){const r=({buggy:BUGGY,plane:PLANE,cart:CART}[kind]||MOTO)[sz];return{L:r[0].length,H:r.length,at:(x,y)=>r[y]?.[x]??'.'}}
   const[H,seg]=VEH[kind][sz],cols=[];
   for(const sg of seg){const k=sg[0],n=+sg.slice(1);for(let j=0;j<n;j++){const col=[];for(let i=0;i<H;i++){const edge=i===0||i===H-1,inner=!edge,lamp=i===1||i===H-2;let c='b';
     if(k==='R')c=edge?'.':lamp?'t':'n';else if(k==='F')c=edge?'.':lamp?'w':'n';
@@ -5777,7 +5791,11 @@ function vehSpr(kind,col,brake,dir,ph=0){const[sz,s]=vTier(),key='v'+kind+sz+s+c
   const white=kind==='amb'||kind==='plane',b=kind==='fire'?'#d8262c':white?(kind==='plane'?'#eef1f5':'#e4e4f0'):col;
   const pal={b,l:shade(b,white?.5:.4),d:shade(b,white?-.32:-.38),n:shade(b,-.68),k:kind==='buggy'?'#26242a':'#7a7098',q:kind==='plane'||kind==='cart'?(kind==='cart'?'#8a6a48':col):kind==='moto'?'#f0ecff':shade(b,.25),g:'#10152c',h:'#3a4f86',t:brake?'#ff4050':'#9a1c2c',w:'#fff6d0',
     x:'#3e3560',xl:'#6a5c8a',xd:'#211a34',y:'#30284c',u:'#8e84ac',ul:'#c8c0dc',ud:'#4a4064',v:'#766c94',m:'#ffc457',z:'#05040a',s:'#ff4050',a:ph?'#4a7cff':'#ff3040',c:ph?'#ff3040':'#4a7cff',p:'#c8c4d8',o:'#7a2028'};
-  sp=turnSpr(vehGrid(kind,sz),pal,s,dir);spriteCache.set(key,sp);return sp}
+  PLCOL=pal.q;sp=turnSpr(vehGrid(kind,sz),pal,s,dir);spriteCache.set(key,sp);return sp}
+let PLCOL='#45e8ff';
+// a jet at full size: its length in frame pixels and its screen heading, cached per size step and heading
+function bigJet(len,ang,col){const dir=((Math.round(ang/(Math.PI*2)*16)%16)+16)%16,L=40,s=Math.max(.5,Math.round(len/L*10)/10),k='bj'+s+dir+col;let sp=spriteCache.get(k);if(sp)return sp;
+  sp=turnSpr(jetGrid(L,col),{},s,dir);spriteCache.set(k,sp);return sp}
 // an older pixel design on a canvas, read back as a grid so it can be turned and set on the pixel grid like the cars
 function sprFrom(src,key,len,dir){const s=+(len/src.width).toFixed(2),k='sf'+key+s+dir;let sp=spriteCache.get(k);if(sp)return sp;
   const W=src.width,H=src.height,d=src.getContext('2d').getImageData(0,0,W,H).data,G=[];for(let i=0;i<W*H;i++)G.push(d[i*4+3]<128?'.':'#'+((1<<24)|(d[i*4]<<16)|(d[i*4+1]<<8)|d[i*4+2]).toString(16).slice(1));
@@ -6593,7 +6611,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='324';
+const BUILD='325';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
