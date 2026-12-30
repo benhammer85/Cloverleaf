@@ -30,13 +30,13 @@ b{font-weight:700}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* pixel buttons: a 2px frame with notched corners, made of four offset shadows */
 button{--edge:#4a4458;font:inherit;color:var(--bone);background:var(--panel);border:0;border-radius:0;margin:2px;min-height:40px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;touch-action:manipulation;white-space:nowrap;
-  box-shadow:0 -2px 0 0 var(--edge),0 2px 0 0 var(--edge),-2px 0 0 0 var(--edge),2px 0 0 0 var(--edge),inset 0 -2px 0 0 #0008}
+  box-shadow:0 -2px 0 0 var(--edge),0 2px 0 0 var(--edge),-2px 0 0 0 var(--edge),2px 0 0 0 var(--edge),0 4px 0 0 var(--lip,#1c1925)}
 button:hover{--edge:var(--dim)}
-button:active{transform:translateY(2px)}
+button:active{transform:translateY(2px);--lip:transparent}
 button:focus-visible{outline:2px dashed var(--accent);outline-offset:4px}
-button[aria-pressed=true]{background:var(--bone);color:var(--ink);--edge:var(--bone)}
+button[aria-pressed=true]{background:var(--bone);color:var(--ink);--edge:var(--bone);--lip:#7d766a}
 button:disabled{opacity:.35;cursor:default;transform:none}
-button.pri{background:var(--accent);color:var(--ink);--edge:var(--accent);font-weight:700}
+button.pri{background:var(--accent);color:var(--ink);--edge:var(--accent);--lip:#8f5c00;font-weight:700}
 button.quiet{background:none;box-shadow:none;color:var(--dim);min-height:32px;padding:0 6px}
 button.quiet:hover{color:var(--bone)}
 i[data-ico]{display:block;width:20px;height:20px;flex:none}
@@ -103,7 +103,8 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 .ov{position:fixed;inset:0;background:var(--ink);display:none;z-index:5;flex-direction:column}
 .ov.on{display:flex}
 #cwrap{flex:1;position:relative;min-height:0}#cityv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;background:#07060c}
-#cradio:empty{display:none}#cradio{position:absolute;left:16px;bottom:16px;max-width:min(620px,calc(100% - 32px));background:rgba(8,6,14,.92);border:2px solid #3a3456;padding:8px 14px;color:#e8e0ff;pointer-events:none}#cradio i{font-style:normal;color:#ffc457}#cradio.fol{font-size:15px;line-height:1.35}#city .logo.big{white-space:nowrap;flex:none}#city .ovhead .prog{white-space:nowrap;flex:none;margin-left:4px}@media (max-width:420px){#city .ovhead{gap:5px;padding-left:10px;padding-right:10px}#city .ovhead button{padding:0 7px;margin:0;flex:none;min-width:0}#city .ovhead .logo.big{font-size:17px}#city .ovhead .logo.big::before{width:26px;height:26px;margin-right:6px}#city .ovhead .prog{font-size:16px}}@media (max-width:520px){#city .logo.big{font-size:22px;line-height:24px}#city .logo.big::before{width:32px;height:32px;margin-right:8px;vertical-align:-6px}}
+#cradio:empty{display:none}#cradio{position:absolute;left:16px;bottom:16px;max-width:min(620px,calc(100% - 32px));background:rgba(8,6,14,.92);border:2px solid #3a3456;padding:8px 14px;color:#e8e0ff;pointer-events:none}#cradio i{font-style:normal;color:#ffc457}#cradio.fol{font-size:15px;line-height:1.35}#city .logo.big{white-space:nowrap;flex:none}#city .ovhead .prog{white-space:nowrap;flex:none;margin-left:4px}@media (max-width:420px){#city .ovhead{gap:5px;padding-left:10px;padding-right:10px}#city .ovhead button{padding:0 7px;margin:0;flex:none;min-width:0}#city .ovhead .logo.big{font-size:20px}#city .ovhead .logo.big::before{width:26px;height:26px;margin-right:6px}#city .ovhead .prog{font-size:20px}
+@media (max-width:380px){#city .ovhead .logo.big::before{display:none}}}@media (max-width:520px){#city .logo.big{font-size:20px;line-height:24px}#city .logo.big::before{width:32px;height:32px;margin-right:8px;vertical-align:-6px}}
 .ovhead{display:flex;align-items:center;gap:20px;padding:12px 18px;border-bottom:2px solid var(--line);flex-wrap:wrap}
 .logo.big{font-size:40px;line-height:40px}.logo.big::before{width:48px;height:48px;margin-right:14px;vertical-align:-8px}
 .prog{color:var(--dim)}#city .ovhead{flex-wrap:nowrap;gap:12px}.prog b{font-weight:400;color:var(--bone)}#cprog{color:#bdb6d8}#cprog b{color:#ffc457}
@@ -152,8 +153,8 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 #endp .post{display:block;width:100%;image-rendering:pixelated;margin:0 0 10px;box-shadow:0 0 0 2px #000}
 .scores{display:grid;gap:4px;margin:2px 0 8px}
 .score{display:grid;grid-template-columns:104px auto 1fr 20px;align-items:baseline;gap:10px;padding:2px 10px;background:#110f17;color:var(--dim)}
-.score b{font-weight:400;color:var(--bone)}.score i{font-style:normal;color:#2f2b38;text-align:right}.score.ok i{color:var(--accent)}.score.was i{color:#8a6a1e}.scores .gold{margin:8px 0 0;color:var(--dim);font-size:.92em;text-align:center}
-.score .nb{color:var(--accent)}
+.score b{font:20px/20px 'Cloverleaf Sign',monospace;-webkit-font-smoothing:none;color:var(--bone)}.score i{font-style:normal;color:#2f2b38;text-align:right}.score.ok i{color:var(--accent)}.score.was i{color:#8a6a1e}#endp .scores .gold{margin:10px 0 0;color:var(--accent);font:20px/20px 'Cloverleaf Sign',monospace;-webkit-font-smoothing:none;text-align:center}
+.score .nb{color:var(--accent);font:20px/20px 'Cloverleaf Sign',monospace;-webkit-font-smoothing:none}
 .score small{font-size:inherit;color:var(--dim)}.scores.win .score{grid-template-columns:1fr auto 18px;gap:10px}.scores.win .score b{text-align:right}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 @media(max-width:1440px),(min-aspect-ratio:2/3) and (pointer:fine){.stop{display:none}}@media(max-width:1280px),(min-aspect-ratio:2/3) and (pointer:fine){.logo:not(.big){display:none}.meters{gap:14px}}
@@ -2702,6 +2703,11 @@ function revTap(x,y){if(!S?.L?.rev)return false;const h=nearestOnEdges(x,y,.7,fa
   dirty=1;treesDirty=1;sfx.snap();saveTile();return true}
 // tap a drawbridge to lift it, on stops where you run the bridge
 let rings=[],tapped=0,SOLC=null;const ringAt=(x,y)=>rings.push({x,y,t0:performance.now()/1000});
+// the win card's numbers tick up from zero, one row after another, like a scoreboard
+function countUp(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const bs=[...document.querySelectorAll('#endp .scores.win .score b')],t0=performance.now();
+  const J=bs.map((b,i)=>{const t=b.textContent,m=t.match(/\d+(?:\.\d+)?/);if(!m)return null;const d=(m[0].split('.')[1]||'').length;return{b,t,m,v:+m[0],d,s:t0+250+i*220}}).filter(Boolean);
+  const put=(j,x)=>{j.b.textContent=j.t.slice(0,j.m.index)+x.toFixed(j.d)+j.t.slice(j.m.index+j.m[0].length)};for(const j of J)put(j,0);
+  const f=now=>{let more=false;for(const j of J){const k=Math.max(0,Math.min(1,(now-j.s)/650));put(j,j.v*(1-(1-k)**3));if(k<1)more=true;else if(!j.done){j.done=1;j.b.textContent=j.t}}if(more)requestAnimationFrame(f)};requestAnimationFrame(f)}
 function bridgeTap(x,y){if(!S?.L?.boats)return false;let best=null,bd=1.1;for(const b of bridges){const d=Math.hypot(b.x-x,b.y-y);if(d<bd){bd=d;best=b}}if(!best)return false;
   if(S.L.boats.mode!=='manual'){ringAt(best.x,best.y);toast('This bridge opens by itself when a boat comes.');return true}
   if(state!=='run'){ringAt(best.x,best.y);sfx.deny?.();if(state==='build')toast('Press Start, then tap the bridge to open it.');return true}tapped=1;
@@ -3878,7 +3884,7 @@ function win(){
     // one short line per star: what it is on the left, how you did on the right
     const row=(k,v,ok,old)=>`<div class="score ${ok?'ok':old?'was':''}"><span>${k}</span><b>${v}</b><i>${ok||old?'★':''}</i></div>`;
     const goldP=goldNow&&rec.stars>=3?'<p class="gold">New record!</p>':'';
-    $('endp').innerHTML=(card?`<img class="post" src="${card}" alt="Postcard of your roads at ${T.name}">`:'')+(tg?`<div class="scores win"><div class="score ok"><span>Trips</span><b>${delivered}/${S.goal}</b><i>★</i></div>${row(`Under ${money(tg.a)}`,money(mA),met[0],was[0])}${g3?row(STAR3SH[T.name]||g3.lab,v3,met[1],was[1]):row(`${tS}+ mph`,`${mS} mph`,met[1],was[1])}${lost?`<p class="lost">${S.L.moon?`${lost} bugg${lost>1?'ies':'y'} floated off.`:`${lost} car${lost>1?'s':''} gave up.`}</p>`:''}${goldP}</div>`:'');
+    $('endp').innerHTML=(card?`<img class="post" src="${card}" alt="Postcard of your roads at ${T.name}">`:'')+(tg?`<div class="scores win"><div class="score ok"><span>Trips</span><b>${delivered}/${S.goal}</b><i>★</i></div>${row(`Under ${money(tg.a)}`,money(mA),met[0],was[0])}${g3?row(STAR3SH[T.name]||g3.lab,v3,met[1],was[1]):row(`${tS}+ mph`,`${mS} mph`,met[1],was[1])}${lost?`<p class="lost">${S.L.moon?`${lost} bugg${lost>1?'ies':'y'} floated off.`:`${lost} car${lost>1?'s':''} gave up.`}</p>`:''}${goldP}</div>`:'');countUp();
     const nx=TILES[T.id+1];
     $('endrow').innerHTML=(nx?'<button class="pri" id="enext">Next</button>':'')+'<button id="ekeep2">Watch</button>'+`<button ${nx?'':'class="pri" '}id="${T.id<LEVELS.length?'ecity':'emap'}">Levels</button>`;
     setTimeout(()=>{const sp=[...$('endstars').children];sp.forEach((x,i)=>setTimeout(()=>{if(i<st){x.className='pop';tone(CH[i*2%CH.length]*2,{d:.35,v:.06,type:'triangle'})}},250+i*280))},50);
@@ -6464,7 +6470,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='318';
+const BUILD='319';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -6840,7 +6846,7 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
 const cityKey=()=>LEVELS.map((_,i)=>{const r=store.tiles[i];return r?.done?(r.stars||0)+':'+(r.net?.E?.length||0):'-'}).join(',');
 function cityPrep(){const k=cityKey();if(CITY.key===k&&CITY.st)return;CITY.key=k;CITY.lay=cityLayout();CITY.st=cityStatic();CITY.cars=null;CITY.walk=null;CITY.trips=null;cityUnfollow()}
 function cityOpen(){cityPrep();tileBackfill();CITY.sel=-1;CITY.hov=-1;
-  const cj=LEVELS.map((_,i)=>i).filter(onMap),done=cj.filter(i=>store.tiles[i]?.done).length;$('cprog').innerHTML=`<b>${done}</b> / ${cj.length}`;$('cradio').innerHTML='';
+  const cj=LEVELS.map((_,i)=>i).filter(onMap),done=cj.filter(i=>store.tiles[i]?.done).length;$('cprog').innerHTML=`<b>${done}</b>/${cj.length}`;$('cradio').innerHTML='';
   $('city').classList.add('on');cityFit();cancelAnimationFrame(CITY.raf);let last=performance.now();
   const tick=now=>{if(!$('city').classList.contains('on'))return;const dt=Math.min(.05,(now-last)/1000);last=now;cityDraw(dt,now/1000);CITY.raf=requestAnimationFrame(tick)};CITY.raf=requestAnimationFrame(tick)}
 // after a win: the city opens on the district you just finished, still dark, and its lights come on
@@ -7275,7 +7281,7 @@ window.__game={levels:()=>LEVELS,dbg2:()=>({mem:{puffs:puffs.length,fx:fx.length
 </script>
 <div id="turnup" aria-live="polite"><div><svg width="56" height="80" viewBox="0 0 14 20" shape-rendering="crispEdges"><rect x="1" y="1" width="12" height="18" fill="none" stroke="#ffb000" stroke-width="2"/><rect x="5" y="16" width="4" height="1" fill="#ffb000"/></svg><p>Turn your phone upright</p></div></div>
 <style>#turnup{display:none;position:fixed;inset:0;z-index:999;background:#07060c;color:#ffb000;font-size:16px;line-height:1.4;align-items:center;justify-content:center;text-align:center}
-#turnup p{margin:14px 0 0;letter-spacing:.04em}
+#turnup p{margin:14px 0 0;font:500 16px/22px var(--read)}
 /* Cloverleaf is played upright: a phone turned on its side gets asked to turn back */
 @media (orientation:landscape) and (pointer:coarse) and (max-height:560px){#turnup{display:flex}}
 /* on a wide screen the game is the same tall column as on a phone, centred; the transform keeps every overlay inside it */
