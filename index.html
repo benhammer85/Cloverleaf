@@ -6407,7 +6407,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='312';
+const BUILD='313';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -6778,7 +6778,7 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
   return{NET,plan,xwOn,connOn,XWJ,base,gl,G2,Wp,Hp,xw,routes:routes.filter(r=>r.len>4),cranes,dawn,litAt,MAT}}
 // the built city is kept until a job's result changes, and is drawn ahead of time while the Jobs screen is open
 const cityKey=()=>LEVELS.map((_,i)=>{const r=store.tiles[i];return r?.done?(r.stars||0)+':'+(r.net?.E?.length||0):'-'}).join(',');
-function cityPrep(){const k=cityKey();if(CITY.key===k&&CITY.st)return;CITY.key=k;CITY.lay=cityLayout();CITY.st=cityStatic();CITY.cars=null;CITY.trips=null;cityUnfollow()}
+function cityPrep(){const k=cityKey();if(CITY.key===k&&CITY.st)return;CITY.key=k;CITY.lay=cityLayout();CITY.st=cityStatic();CITY.cars=null;CITY.walk=null;CITY.trips=null;cityUnfollow()}
 function cityOpen(){cityPrep();tileBackfill();CITY.sel=-1;CITY.hov=-1;
   const cj=LEVELS.map((_,i)=>i).filter(onMap),done=cj.filter(i=>store.tiles[i]?.done).length;$('cprog').innerHTML=`<b>${done}</b> / ${cj.length}`;$('cradio').innerHTML='';
   $('city').classList.add('on');cityFit();cancelAnimationFrame(CITY.raf);let last=performance.now();
@@ -6829,9 +6829,30 @@ function cityCar(c,k,x,y,ux,uy,q,brk){if(k<1.6){c.fillStyle='#ffe2a8';c.fillRect
   c.fillStyle='rgba(3,2,8,.55)';c.fillRect(-L/2+.3,-W/2+.3,L,W);c.drawImage(sp,-L/2,-W/2,L,W);
   if(!brk){c.globalCompositeOperation='lighter';c.globalAlpha=a0*.22;c.fillStyle='#ffe2a8';c.fillRect(L/2,-W/2+.15,1.8,W-.3);c.globalAlpha=a0*.12;c.fillRect(L/2+1.8,-W/2,1.4,W)}
   c.restore()}
+// the city's own traffic: cars that wander the whole road network, junction to junction and job to job, with no
+// destination. They mostly go straight, turn around only where a two-way road ends, and leave town (fading out,
+// another fading in elsewhere) only where a one-way road runs off the map
+const cityOnScr=(c,x,y)=>{const m=c.getTransform(),X_=m.a*x+m.c*y+m.e,Y_=m.b*x+m.d*y+m.f;return X_>-30&&Y_>-30&&X_<c.canvas.width+30&&Y_<c.canvas.height+30};
+function cityWander(c,dt,S,k,A,pa){const N=S.NET,R_=Math.random;
+  if(!CITY.walk){CITY.walk=[];const ok=[];for(let i=0;i<N.n;i++)if(N.Ds[i]!==-2&&N.A[i].length)ok.push(i);CITY.wok=ok;
+    CITY.wcap=Math.min(200,ok.length/3|0);for(let j=0;j<CITY.wcap;j++){const a=ok[R_()*ok.length|0],b=N.A[a][R_()*N.A[a].length|0];CITY.walk.push({a,b,f:R_(),v:4+R_()*5,fi:1})}}
+  // trips that arrive join the wanderers, so drop one that is out of sight to keep the count steady
+  if(CITY.walk.length>CITY.wcap){const j=CITY.walk.findIndex(q=>q.x!=null&&!cityOnScr(c,q.x,q.y));if(j>=0)CITY.walk.splice(j,1)}
+  const bdk=cityDark(),X=N.X,Y=N.Y;
+  const next=q=>{const{a,b}=q,o=N.A[b].filter(n=>n!==a);if(!o.length){if(N.A[b].includes(a))return a;return -1}
+    const ux=X[b]-X[a],uy=Y[b]-Y[a],l=Math.hypot(ux,uy)||1;let tot=0;const w=o.map(n=>{const vx=X[n]-X[b],vy=Y[n]-Y[b],m=Math.hypot(vx,vy)||1,cs=(ux*vx+uy*vy)/(l*m);const v=Math.pow(Math.max(.04,1+cs),3);tot+=v;return v});
+    let r=R_()*tot;for(let i=0;i<o.length;i++){r-=w[i];if(r<=0)return o[i]}return o[o.length-1]};
+  for(const q of CITY.walk){if(q.out!=null){q.out-=dt;if(q.out<=0){const a=CITY.wok[R_()*CITY.wok.length|0];q.a=a;q.b=N.A[a][R_()*N.A[a].length|0];q.f=0;q.fi=0;q.out=null;q.hx=null}}
+    else{const l=Math.hypot(X[q.b]-X[q.a],Y[q.b]-Y[q.a])||1;q.f+=q.v*dt*(bdk>=0&&N.Ds[q.b]===bdk?.35:1)/l;let g=0;
+      while(q.f>=1&&g++<8){const n=next(q);if(n<0){q.f=1;q.out=.8;break}q.f-=1;q.a=q.b;q.b=n}}
+    q.fi=Math.min(1,q.fi+dt);const a=q.a,b=q.b,f=Math.min(1,q.f),l=Math.hypot(X[b]-X[a],Y[b]-Y[a])||1,ux=(X[b]-X[a])/l,uy=(Y[b]-Y[a])/l;
+    if(q.hx==null){q.hx=ux;q.hy=uy}else{const e=Math.min(1,dt*9);q.hx+=(ux-q.hx)*e;q.hy+=(uy-q.hy)*e;const m=Math.hypot(q.hx,q.hy)||1;q.hx/=m;q.hy/=m}
+    const x0=X[a]+(X[b]-X[a])*f,y0=Y[a]+(Y[b]-Y[a])*f,x=x0-q.hy*.8,y=y0+q.hx*.8,i=(q.x=x,q.y=y,Math.round(y)*S.Wp)+Math.round(x),dim=S.litAt(i)?1:.5;
+    c.globalAlpha=dim*Math.min(q.fi,q.out!=null?q.out/.8:1)*(A?Math.max(.35,pa):1);cityCar(c,k,x,y,q.hx,q.hy,q,0)}
+  c.globalAlpha=1}
 function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=window.devicePixelRatio||1,L=CITY.lay;
   if(cv_.width!==Math.round(r.width*dp)||cv_.height!==Math.round(r.height*dp)){cv_.width=Math.round(r.width*dp);cv_.height=Math.round(r.height*dp)}
-  if(!CITY.st)cityPrep();if(!CITY.cars){const R7=rng(91);CITY.cars=[];const rs=CITY.st.routes;if(rs.length)for(let k=0;k<Math.min(240,rs.length*2);k++){const q=rs[R7()*rs.length|0];CITY.cars.push({r:q,s:R7()*q.len,v:(4+R7()*5),d:R7()<.5?1:-1})}}
+  if(!CITY.st)cityPrep();if(!CITY.cars){const R7=rng(91);CITY.cars=[];const rs=CITY.st.routes.filter(r_=>r_.xw);if(rs.length)for(let k=0;k<Math.min(60,rs.length*2);k++){const q=rs[R7()*rs.length|0];CITY.cars.push({r:q,s:R7()*q.len,v:(4+R7()*5),d:R7()<.5?1:-1})}}
   const S=CITY.st,c=cv_.getContext('2d'),V=cityView();c.setTransform(dp,0,0,dp,0,0);c.fillStyle='#07060c';c.fillRect(0,0,r.width,r.height);if(V.rot){c.translate(r.width,0);c.rotate(Math.PI/2)}
   const A=CITY.anim,pa=A?Math.max(0,Math.min(1,(performance.now()-A.t0-700)/1600)):1;
   if(A&&pa>0&&!A.chimed){A.chimed=1;[523,659,784].forEach((f,j)=>tone(f,{at:j*.16,d:.5,v:.05,type:'triangle'}))}
@@ -6895,6 +6916,7 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
     const ofa=q.r.ow?Math.max(0,Math.min(1,q.s/4,(q.r.len-q.s)/4)):1;
     const R_=q.r;let j=1;while(j<R_.cum.length-1&&R_.cum[j]<q.s)j++;const a=R_.p[j-1],b=R_.p[j],l=(R_.cum[j]-R_.cum[j-1])||1,t=(q.s-R_.cum[j-1])/l,ux=(b[0]-a[0])/l*q.d,uy=(b[1]-a[1])/l*q.d,x=a[0]+(b[0]-a[0])*t-uy*.8,y=a[1]+(b[1]-a[1])*t+ux*.8;
     const i=Math.round(y)*S.Wp+Math.round(x),dim=S.litAt(i)?1:.5;c.globalAlpha=(q.r.xw?xa:1)*dim*ofa*(A?Math.max(.35,pa):1);cityCar(c,k,x,y,ux,uy,q,0)}
+  cityWander(c,dt,S,k,A,pa);
   c.globalAlpha=1;
   cityTrips(c,dt,S);
   {const bd=cityDark();if(bd>=0){const m=L.D.find(o=>o.i===bd),u=(performance.now()-CITY.bo.t0)/1000,fl=u<.9&&(now*16|0)%2,back=(CITY.bo.end-performance.now())/1000;
@@ -6965,7 +6987,7 @@ function cityTrips(c,dt,S){const K=CITY.z/CPU,N=S.NET,nd=new Set(N.Ds.filter(d=>
   if(!CITY.trips)CITY.trips=[];const want=Math.min(70,10+14*nd),now_=performance.now();let tries=0;
   // after seeding, look for a new trip only every 120 ms: each try searches the whole road graph
   const cap=CITY.trips.length?(now_-(CITY.tripT||0)>120?(CITY.tripT=now_,1):0):30;
-  while(CITY.trips.length<want&&tries++<cap){const t=cityTripNew(S);if(t){if(!CITY.trips.length||CITY.tripsSeeded)CITY.trips.push(t);else{t.s=Math.random()*t.path.length*.8;CITY.trips.push(t)}}}
+  while(CITY.trips.length<want&&tries++<cap){const t=cityTripNew(S);if(t&&CITY.tripsSeeded&&cityOnScr(c,N.X[t.path[0]],N.Y[t.path[0]]))continue;if(t){if(!CITY.trips.length||CITY.tripsSeeded)CITY.trips.push(t);else{t.s=Math.random()*t.path.length*.8;CITY.trips.push(t)}}}
   CITY.tripsSeeded=1;
   cityBlackout(S);const bdk=cityDark();
   for(const t of CITY.trips){const ink=bdk>=0&&N.Ds[t.path[Math.floor(t.s)]]===bdk;t.s+=t.v*dt*(ink?.25:.7);const k=Math.min(t.path.length-2,Math.floor(t.s)),a=t.path[k],b=t.path[k+1],f=t.s-k,x0=N.X[a]+(N.X[b]-N.X[a])*f,y0=N.Y[a]+(N.Y[b]-N.Y[a])*f,
@@ -6975,7 +6997,8 @@ function cityTrips(c,dt,S){const K=CITY.z/CPU,N=S.NET,nd=new Set(N.Ds.filter(d=>
     c.globalAlpha=Math.min(1,t.s/4);cityCar(c,K,x,y,ux,uy,t,0);c.globalAlpha=1}
   const gone=CITY.trips.filter(t=>t.s>=t.path.length-1.01);CITY.trips=CITY.trips.filter(t=>t.s<t.path.length-1.01);
   // and when it gets there it parks: brake lights on, then the lights go off, rather than vanishing
-  CITY.parked=(CITY.parked||[]).concat(gone.filter(t=>t!==CITY.fol&&t.x!=null).map(t=>({x:t.x,y:t.y,ux:t.ux,uy:t.uy,t0:now_,col:t.col,tr:t.tr}))).filter(p_=>now_-p_.t0<1600);
+  for(const t of gone)if(t!==CITY.fol&&CITY.walk&&t.path.length>1){const n_=t.path.length;CITY.walk.push({a:t.path[n_-2],b:t.path[n_-1],f:1,v:4+Math.random()*5,fi:1,col:t.col,tr:t.tr,hx:t.ux,hy:t.uy})}
+  CITY.parked=[];
   for(const p_ of CITY.parked){const u=(now_-p_.t0)/1600;c.globalAlpha=u<.5?1:2-u*2;cityCar(c,K,p_.x,p_.y,p_.ux,p_.uy,p_,1)}c.globalAlpha=1;
   if(CITY.fol&&gone.includes(CITY.fol)){const f=CITY.fol;CITY.fol=null;CITY.ghost={x:f.x,y:f.y,ux:f.ux,uy:f.uy,t0:performance.now()};CITY.folNext=performance.now()+1800;CITY.folAuto=1;$('cradio').innerHTML='Arrived at <b>'+(f.to>=0?LEVELS[f.to].name:'the edge of town')+'</b>'}
   // the car you followed stays put for a moment after it arrives, ring and all, then fades
