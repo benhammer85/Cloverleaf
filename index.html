@@ -6472,7 +6472,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='321';
+const BUILD='322';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -6584,9 +6584,9 @@ function renderAtlas(){
   const A=$('atlas');A.innerHTML='';const NX=LEVELS.findIndex((_,i)=>unlocked(i)&&!store.tiles[i]?.done);
   const CH=CHAPTERS.map(([n,t,w])=>[LEVELS.findIndex(L=>L.name===n),t,w]).filter(c=>c[0]>=0);
   LEVELS.forEach((L,i)=>{const ci=CH.findIndex(c=>c[0]===i);if(ci>=0){const e=CH[ci+1]?.[0]??LEVELS.length,dn=LEVELS.slice(i,e).filter((_,k)=>store.tiles[i+k]?.done).length,h=document.createElement('div');h.className='chap';
-      h.innerHTML=`<h2>${ci+1<CH.length?'District '+(ci+1):'Bonus'}</h2><span>${CH[ci][1]}</span><span class="${dn===e-i?'n':''}">${dn} of ${e-i}</span><p>${CH[ci][2]}</p>`;A.appendChild(h)}const rec=store.tiles[i],op=unlocked(i),d=document.createElement('div');d.className='card'+(op?'':' locked');
+      h.innerHTML=`<h2>${CH[ci][1]}</h2><span class="${dn===e-i?'n':''}">${dn} of ${e-i}</span><p>${CH[ci][2]}</p>`;A.appendChild(h)}const rec=store.tiles[i],op=unlocked(i),d=document.createElement('div');d.className='card'+(op?'':' locked');
     const st=op?[0,1,2].map(k=>`<span class="${rec?.done&&k<rec.stars?'on':''}">★</span>`).join(''):'';if(i===NX)d.classList.add('next');
-    d.innerHTML=`<div class="pic">${op?'<canvas></canvas>':''}${i===NX?'<span class="tag">Next</span>':''}</div><div class="cap"><h3>${op?L.name:'Locked'}${op&&L.fin?'<span class="fin" title="District finale">◆</span>':''}</h3><span class="st">${st}</span></div>${op?'':`<div class="sub">Opens after ${LEVELS[i-1].name}</div>`}`;
+    d.innerHTML=`<div class="pic">${op?'<canvas></canvas>':''}${i===NX?'<span class="tag">Next</span>':''}</div><div class="cap"><h3>${op?L.name:'Locked'}${op&&L.fin?'<span class="fin" title="Finale">◆</span>':''}</h3><span class="st">${st}</span></div>${op?'':`<div class="sub">Opens after ${LEVELS[i-1].name}</div>`}`;
     if(op)cardPic(d.querySelector('canvas'),L,rec)
     d.tabIndex=0;d.setAttribute('role','button');d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();d.onclick()}};
     d.onclick=()=>{if(op)enter(i);else toast2(`Finish ${LEVELS[i-1].name} first`)};A.appendChild(d)});
