@@ -191,7 +191,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
   </div>
   <div class="spacer"></div>
   <button id="setb" class="ico" aria-expanded="false" title="Settings" aria-label="Settings"><i data-ico="gear"></i></button>
-  <button id="levels" title="Jobs (Esc)"><i data-ico="atlas"></i><span class="lab">Jobs</span></button>
+  <button id="levels" title="Levels (Esc)"><i data-ico="atlas"></i><span class="lab">Levels</span></button>
 </header>
 <main id="main">
   <canvas id="cv" aria-label="Puzzle map: draw roads joining each pair of matching exits"></canvas>
@@ -204,7 +204,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
   <button id="radio" aria-pressed="false" title="Radio (M)"><i data-ico="radio"></i><span class="lab" id="radl">Radio: off</span></button>
   <button id="cbm" aria-pressed="false" title="Shapes on exits">Symbols: off</button>
   <button id="calm" aria-pressed="false" title="Less wind and water motion">Calm city: off</button>
-  <button id="clearjob" class="quiet" hidden>Clear this job</button>
+  <button id="clearjob" class="quiet" hidden>Clear this level</button>
   <button id="newcity" class="quiet">Reset progress</button>
 </div>
 <footer id="tools">
@@ -233,7 +233,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 </div>
 
 <div class="ov" id="city">
-  <div class="ovhead"><div class="logo big">The City</div><div class="prog" id="cprog"></div><div class="spacer"></div><button id="cfollow">Follow</button><button id="cback"><span>Jobs</span></button></div>
+  <div class="ovhead"><div class="logo big">The City</div><div class="prog" id="cprog"></div><div class="spacer"></div><button id="cfollow">Follow</button><button id="cback"><span>Levels</span></button></div>
   <div id="cwrap"><canvas id="cityv"></canvas><div class="radio" id="cradio"></div></div>
 </div>
 
@@ -380,7 +380,7 @@ const LEVELS=[
   city:[[6,0,9.4,5.4],[14.6,0,18,5.4],[6,8.6,9.4,14],[14.6,8.6,18,14]],
   routes:[[0,1],[0,2],[0,3],[1,0],[1,2],[1,3],[2,0],[2,1],[2,3],[3,0],[3,1],[3,2]],mesh:1,fly:0,tun:false,budget:250,goal:80,R:1.8,
   target:{a:120,c:2.1}},
- {name:'Grid',mood:'sodium',deco:[['tower',3,1]],twist:'Long greens on the avenue. Long reds for anyone crossing it.',
+ {name:'Grid',mood:'sodium',deco:[['tower',3,1]],twist:'Long greens on the avenue, long reds across it.',
   towns:[],gates:[['W',7,1],['E',7,1],['N',9.5,2],['S',14.5,2],['N',14.5,3],['S',9.5,3]],frame:[1,1.5,23,12.5],
   city:[[1,1.5,8.1,5.6],[10.9,1.5,13.1,5.6],[15.9,1.5,23,5.6],[1,8.4,8.1,12.5],[10.9,8.4,13.1,12.5],[15.9,8.4,23,12.5]],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:3,tun:false,budget:210,goal:80,R:2.4,sig:{v:2.4},
@@ -401,7 +401,7 @@ const LEVELS=[
   rocks:[[10.4,-1,13.6,6.3],[10.4,7.7,13.6,15]],
   routes:[[0,3],[3,0],[0,3],[3,0],[1,2],[2,1],[4,5],[5,4]],fly:1,tun:true,budget:340,goal:90,R:3.4,
   target:{a:190,c:1.36},},
- {name:'Railroad Crossing',mood:'sodium',deco:[['roof',4.6,2,2.1,1.2,'DEPOT','amber'],['lot',10.6,10.9,2.6,1.3],['tower',18.9,2.6]],twist:'Long freights block the crossing for twenty seconds. Widen the street before the tracks so the line fits without backing into the junction. You get one underpass.',
+ {name:'Railroad Crossing',mood:'sodium',deco:[['roof',4.6,2,2.1,1.2,'DEPOT','amber'],['lot',10.6,10.9,2.6,1.3],['tower',18.9,2.6]],twist:'Long freights block the crossing. Leave room for the line, or go under once.',
   towns:[],gates:[['N',8,2],['S',8,2],['N',16,4],['S',16,4],['W',4.5,6],['E',10.5,6]],frame:[2,3,22,12],rails:[{w:.9,p:[[-1,11.8],[2.5,10.6],[8,8.4],[13,6.6],[17,5.2],[21.5,3.4],[25,2]]}],
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:0,tun:true,budget:290,goal:80,R:2.6,rail:{every:6,freight:{every:3,n:18,v:2.6}},tunMax:1,
   target:{a:135,c:1.67}},
@@ -426,7 +426,7 @@ const LEVELS=[
    city:[[10.6,1.5,13.4,3.7],[10.6,5.1,13.4,8.9],[10.6,10.3,13.4,12.5]],
    routes:[[0,3],[3,0],[1,2],[2,1],[4,5],[5,4]],rush:{home:[0,1],work:[2,3],period:60,first:8},fly:2,tun:false,budget:250,goal:90,R:2.4,
    target:{a:175,c:1.3},},
- {name:'Crossover',mood:'sodium',deco:[['roof',2,1.2,2.4,1.2,'TIRES','amber'],['lot',18.6,11.4,2.6,1.3]],twist:'Left turns wait for a gap in oncoming traffic. Swap the two sides of the avenue before the bridge, and nobody turns across anybody.',hint:{txt:'Swap the two sides of the avenue where the dashed arrows are.',arrows:[[7.8,7.58,9.4,6.42],[9.4,7.58,7.8,6.42],[14.6,6.42,16.2,7.58],[16.2,6.42,14.6,7.58]]},
+ {name:'Crossover',mood:'sodium',deco:[['roof',2,1.2,2.4,1.2,'TIRES','amber'],['lot',18.6,11.4,2.6,1.3]],twist:'Left turns wait for a gap. Swap sides before the bridge and nobody waits.',hint:{txt:'Swap the two sides of the avenue where the dashed arrows are.',arrows:[[7.8,7.58,9.4,6.42],[9.4,7.58,7.8,6.42],[14.6,6.42,16.2,7.58],[16.2,6.42,14.6,7.58]]},
   towns:[],gates:[['W',7,1,1.6],['E',7,2,1.6],['N',12,3,1.6],['S',12,4,1.6]],uniq:1,
   mway:[[2,3,1],[3,2,1]],
   routes:[[0,1],[1,0],[0,1],[1,0],[0,2],[1,3],[2,1],[3,0],[0,2],[1,3],[2,1],[3,0],[0,3],[1,2],[2,0],[3,1],[2,3],[3,2]],noRing:true,fly:1,tun:false,budget:150,goal:100,R:2.0,
@@ -457,7 +457,7 @@ const LEVELS=[
   old:[{p:[[9.6,7.1],[11,7],[12.2,7.1],[13.5,7],[14.9,7.1]],lim:1}],
   stress:1,routes:[[2,3],[3,2],[1,0],[0,1],[4,5],[5,4]],freight:[1,0],fly:1,tun:true,budget:220,goal:90,R:2.8,
   target:{a:112,c:1.36}},
- {name:'Flood Zone',seed:1,mood:'harbor',deco:[['roof',10.4,1.9,2.6,1.2,'CANNERY','cyan'],['lot',4.8,10.9,2.6,1.3]],twist:'The low streets flood every half minute. Put a high deck before the water on every road, or the line backs up to the edge.',
+ {name:'Flood Zone',seed:1,mood:'harbor',deco:[['roof',10.4,1.9,2.6,1.2,'CANNERY','cyan'],['lot',4.8,10.9,2.6,1.3]],twist:'The low streets flood every half minute. Build high near the water.',
   towns:[],gates:[['N',8.5,2],['S',8.5,2],['N',15.5,4],['S',15.5,4],['W',4.4,6],['E',10.4,6]],frame:[4,0,20,14],
   flats:[[8.2,7.3,5.4,1.55],[15.8,7.1,5.4,1.7]],tide:{every:34,high:16,first:10},gravel:1,bay:'deck',
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:false,budget:280,goal:110,R:3.3,
@@ -474,7 +474,7 @@ const LEVELS=[
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4],[6,7],[7,6]],fly:2,tun:true,budget:520,goal:100,R:3.2,boats:{every:12,mode:'auto'},rail:{every:8},trucks:.12,
   target:{a:360,c:1.4}},
  // Bad night: trouble that changes which road is best
- {name:'Ice Road',mood:'cold',deco:[],twist:'Busy ice cracks, then gives way, and it gets weaker toward dawn. Tap cracked ice to send a crew to flood it. Trucks need a bridge.',
+ {name:'Ice Road',mood:'cold',deco:[],twist:'Busy ice cracks. Tap cracks to flood them. Trucks need a bridge.',
   towns:[],gates:[['W',3.2,1],['E',3.2,1],['W',8,2],['E',9.2,2]],frame:[1,1.5,23,12.5],
   ice:[[12.2,7,2.3,9.5]],crack:{k:.012,heal:.01,dawn:40},trk:[0,0,.15,.15],
   routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:false,budget:130,goal:100,R:2.2,target:{a:118,c:1.5}},
@@ -483,7 +483,7 @@ const LEVELS=[
   rivers:[{w:1.5,p:[[3,8.7],[9,8.2],[15,8.9],[21,8.3]]}],snow:{every:36,first:4,len:18,rate:.09},winter:1,sweepMax:1,sweepC:40,
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:260,goal:90,R:2.7,
   target:{a:175,c:1.324}},
- {name:'Hot Tar',mood:'sodium',deco:[['roof',3.2,1.2,2.4,1.2,'ASPHALT','amber']],twist:'Roads go down as bare gravel. Once the shift starts, the crew paves out from the tar kettle, and cars wait for the tar. Build close to the kettle.',
+ {name:'Hot Tar',mood:'sodium',deco:[['roof',3.2,1.2,2.4,1.2,'ASPHALT','amber']],twist:'The crew paves out from the tar kettle. Build close to it.',
   towns:[],gates:[['W',7,1],['E',7,1],['N',12,2],['S',12,2],['W',11.5,3],['E',2.5,3]],frame:[2,0,22,14],
   tar:{x:12,y:7,v:2.2},
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:240,goal:110,R:3.2,
@@ -513,7 +513,7 @@ const LEVELS=[
   old:[{p:[[6.4,7],[8.4,7.15],[10.4,6.9],[12.2,7]],ow:1}],
   routes:[[0,4],[1,4],[2,4],[3,4],[5,0],[5,1],[5,2],[5,3]],rush:{home:[0,1,2,3],work:[5],period:60,first:6},fly:1,tun:false,budget:200,goal:90,R:1.8,
   target:{a:100,c:2.8}},
- {name:'Last Call',mood:'neon',deco:[['tower',3,1]],twist:'2 AM. Club Row is for club traffic only. When the club closes, everybody comes out at once. Put cab stands a short walk from the door so riders aren\'t hailing cabs in the street.',sbus:{every:30},
+ {name:'Last Call',mood:'neon',deco:[['tower',3,1]],twist:'2 AM. Club Row is for club traffic only, and the club empties all at once. Put cab stands near the door.',sbus:{every:30},
   towns:[],gates:[['W',7,1,1.6],['E',7,1,1.6],['N',12,2],['S',12,3],{door:'in',x:11,y:7,face:'W'},{door:'out',x:13,y:7,face:'E'}],frame:[2,0,22,14],
   city:[[2,0,6.5,2.6],[17.5,0,22,2.6],[2,11.4,6.5,14],[17.5,11.4,22,14]],lots:[[11,6,13,8,'club']],
   local:{zone:[[8.5,4,15.5,10]],ends:[4,5]},
@@ -534,7 +534,7 @@ const LEVELS=[
  garage:{x:12,y:7,r:1,floors:3},
  routes:[[1,0],[0,1],[2,3],[3,2]],fly:1,tun:true,bus:.12,budget:280,goal:110,R:3.2,
  target:{a:225,c:1.4}},
- {name:'Streetcar Hill',mood:'dusk',deco:[['roof',2.2,11.2,2.4,1.2,'BAKERY','amber'],['roof',19.4,2.1,2.4,1.2,'DIM SUM','pink']],twist:'Streetcars climb the hill every few seconds and the gates drop for each one. The hill is steep, so climb it at an angle.',
+ {name:'Streetcar Hill',mood:'dusk',deco:[['roof',2.2,11.2,2.4,1.2,'BAKERY','amber'],['roof',19.4,2.1,2.4,1.2,'DIM SUM','pink']],twist:'Streetcars drop the gates. The hill is steep, so climb at an angle.',
   towns:[],gates:[['N',5,1],['S',5.5,1],['N',18.5,2],['S',18,2],['W',3.4,3],['E',3.4,3]],frame:[1,1,23,13],
   hill:{x:12,y:7,r0:1.4,r1:6.2,H:1.2},rails:[{w:.8,p:[[-1,7],[25,7.1]]}],rail:{every:6,tram:2,v:1.6},
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],bus:.1,fly:1,tun:true,budget:260,goal:90,R:2.6,
@@ -608,7 +608,9 @@ const DAILY={id:TILES.length,c:TILES.length,r:0,x0:0,y0:0,x1:TW,y1:TH,name:'Dail
 TILES.forEach(t=>t.fr=[t.x0,t.y0,t.x1,t.y1]);
 // testing build: every stop and Endless open from the start (set to false for release)
 const OPEN_ALL=true;
-const ENDLESS_AT=()=>String(LEVELS.findIndex(l=>l.name==='Rush Downtown')+1).padStart(2,'0');
+const ENDLESS_AT=()=>lvNo(LEVELS.findIndex(l=>l.name==='Rush Downtown'));
+// a level's number reads district-position, 1-1 First Road; the last district is the bonus one, B-1
+function lvNo(i){const st=CHAPTERS.map(c=>LEVELS.findIndex(L=>L.name===c[0])).filter(x=>x>=0);let d=-1;st.forEach((x,k)=>{if(x<=i)d=k});if(d<0)return String(i+1);return(d+1<st.length?d+1:'B')+'-'+(i-st[d]+1)}
 const ENDLESS_OPEN=()=>OPEN_ALL||!!store.tiles[LEVELS.findIndex(l=>l.name==='Rush Downtown')]?.done;// after the first chapter
 // the daily city: the same streets for everyone on the same date
 const today=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
@@ -674,11 +676,11 @@ const holding=en=>en.grace&&t<en.grace&&!routeOK(pairOf(en));
 function endlessOver(en,why0){
   state='fail';paused=true;setTimeout(()=>sfx.fail(),460);cv.classList.remove('shake');void cv.offsetWidth;cv.classList.add('shake');
   const{b,nb}=keepBest();
-  setHead('Gridlock','#ff3b30');$('endstars').innerHTML='';
+  setHead('Gridlock!','#ff3b30');$('endstars').innerHTML='';
   $('endp').innerHTML=`<p>${why0||`Backed up ${en.kind==='town'?'at '+en.name:'at '+exitName(en,'a')}.`}</p><div class="scores"><div class="score ok"><span>Trips</span><b>${delivered}</b><small>${nb?'<span class="nb">new best</span>':`best ${b.cars}`}</small><i></i></div><div class="score"><span>Lasted</span><b>${Math.round(t)} min</b><small>${pairList.length} routes</small><i></i></div></div>`;
   const sk=T.daily?streakUp():0;
   if(T.daily)$('endp').innerHTML+=`<p class="lost" style="color:var(--dim)">${sk>1?`${sk} days in a row`:'New city tomorrow'}</p>`;
-  failHint=null;$('endrow').innerHTML=`<button class="pri" id="enew">${T.daily?'Try again':'New city'}</button>${T.daily?'<button id="eshare">Copy result</button>':''}<button id="emap">Jobs</button>`;
+  failHint=null;$('endrow').innerHTML=`<button class="pri" id="enew">${T.daily?'Try again':'New city'}</button>${T.daily?'<button id="eshare">Copy result</button>':''}<button id="emap">Levels</button>`;
   endBtns();$('enew').onclick=()=>enter(T.id);
   if(T.daily){const line=`Cloverleaf daily, ${dayName()}: ${delivered} trips, ${pairList.length} routes, ${Math.round(t)} min${sk>1?`. ${sk}-day streak`:''}`;
     $('eshare').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(line);ok=true}catch(e){}if(!ok){const ta=document.createElement('textarea');ta.value=line;document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(e){}ta.remove()}
@@ -1096,7 +1098,7 @@ const cutLive=()=>!GONE&&[...edges].some(e=>e.old&&S.L.old?.[oiOf(e)]?.rmv&&(e.a
 function laneLen(){let s=0;for(const e of edges)if(!e.stub&&!e.old)s+=e.len*(e.wide?2:1)*(e.ow?.5:1);return s}
 function mktStep(){const M=S.L.market;if(!M){mktShut=false;return}const u=t-M.first,was=mktShut;
   mktShut=u>=0&&u%M.every<M.len;mktK=u>=0?Math.floor(u/M.every)%Math.max(1,(S.L.old||[]).filter(o=>!o.lim).length):0;
-  if(!mktWarned&&u>-6&&state==='run'){mktWarned=true;toast('Roadwork soon','#ffc457')}
+  if(!mktWarned&&u>-6&&state==='run'){mktWarned=true;toast('Roadwork!','#ffc457')}
   if(was!==mktShut)dirty=1;if(mktShut&&S.L.alt0!==mktK){S.L.alt0=mktK;dirty=1}}
 // cars underground: only their headlights show, a soft pair moving along the shadow
 // tunnels show their way underground as a soft dashed line, over the embankments too. While building, open tunnel mouths pulse so a road can find them
@@ -1474,7 +1476,7 @@ function drawTideOver(){if(!tideQ||tideL<=0||!tideC)return;g.save();g.setTransfo
 function tideStep(){const TD=S.L.tide;if(!TD){tideL=0;tideShut=false;return}
   const u=t-TD.first;let L=0,rising=false;
   if(u>=0){const k=u%TD.every,RS=3.5;if(k<RS){L=k/RS;rising=true}else if(k<RS+TD.high)L=1;else if(k<RS*2+TD.high)L=1-(k-RS-TD.high)/RS}
-  if(!tideWarned&&u>-5&&state==='run'){tideWarned=true;toast('River rising','#45e8ff')}
+  if(!tideWarned&&u>-5&&state==='run'){tideWarned=true;toast('Flood!','#45e8ff')}
   const was=tideShut;tideL=L;tideShut=rising||L>.25;if(was!==tideShut)dirty=1}
 let rushS=0;
 // morning: the suburbs pour into town; evening: town pours home. Endless gets a city-wide swell instead
@@ -2119,7 +2121,7 @@ function liftAt(x,y){
   const near=(R,st)=>[...edges].find(e=>e.lift&&(!st||e.lift[2]===st)&&(e.lift[3]||[e.lift]).some(c=>Math.hypot(c[0]-x,c[1]-y)<R));
   const fe=near(.8);
   let n=null;if(!fe){let bd=.8;for(const m of nodes){const d=Math.hypot(m.x-x,m.y-y);if(d<bd&&liftable(m)){bd=d;n=m}}if(!n)return false}
-  if(!S.fly){toast(T.id<LEVELS.findIndex(L=>L.name==='Crossroads')?'Overpasses open next job':'No overpasses here');return true}
+  if(!S.fly){toast(T.id<LEVELS.findIndex(L=>L.name==='Crossroads')?'Overpasses open next level':'No overpasses here');return true}
   pushHist();const h=hist.length;
   let r;
   if(fe){const st=fe.lift[2],ax=[fe.b.x-fe.a.x,fe.b.y-fe.a.y],al=Math.hypot(...ax)||1;r='flat';
@@ -2624,7 +2626,7 @@ function failBoat(){
   state='fail';paused=true;sfx.fail();cv.classList.remove('shake');void cv.offsetWidth;cv.classList.add('shake');
   setHead('Bridge stuck','#ff3b30');$('endstars').innerHTML='';
   $('endp').textContent='A boat waited too long. Tap the bridge when one comes.';
-  failHint=null;$('endrow').innerHTML='<button class="pri" id="ekeep">Fix my roads</button><button id="erestart">Start over</button><button id="emap">Jobs</button>';
+  failHint=null;$('endrow').innerHTML='<button class="pri" id="ekeep">Edit</button><button id="erestart">Start over</button><button id="emap">Levels</button>';
   endBtns();$('end').classList.add('on');$('end').classList.remove('strip','top','side','left');hud()}
 
 /* ---- the car ferry: a boat that carries a few cars at a time across water no road has to cross ---- */
@@ -3081,19 +3083,19 @@ function fireRoads(Fr){Fr.rd.fill(0);const c=Fr.c;for(const e of edges){if(e.f==
 function fireStep(){const F=S.L.fire;if(!F)return;if(!FIRE)FIRE=fireMake();const Fr=FIRE;if(state!=='run')return;
   if(t-Fr.rdT>1){Fr.rdT=t;fireRoads(Fr)}
   for(const s0 of Fr.starts)if(!s0.done&&t>=s0.at){s0.done=true;const i=Math.floor(s0.x/Fr.c),j=Math.floor(s0.y/Fr.c),k=j*Fr.nx+i;
-    if(Fr.st[k]===1&&!Fr.rd[k]){Fr.st[k]=2;Fr.tb[k]=t}toast(Fr.lit?'Another fire, and it\u2019s spreading':'Fire in the brush','#ff8a3d');if(!Fr.lit){Fr.lit=true;Fr.next=t}}
+    if(Fr.st[k]===1&&!Fr.rd[k]){Fr.st[k]=2;Fr.tb[k]=t}toast(Fr.lit?'Another fire!':'Fire!','#ff8a3d');if(!Fr.lit){Fr.lit=true;Fr.next=t}}
   // the wind drives it: fast downwind, slow against it. It can turn during the night
-  {const[w,k]=fireWind(F,t);if(k!==Fr.wk){if(Fr.wk>=0)toast('The wind turns','#ffb070');Fr.wk=k;Fr.wind=w}}
+  {const[w,k]=fireWind(F,t);if(k!==Fr.wk){if(Fr.wk>=0)toast('Wind change!','#ffb070');Fr.wk=k;Fr.wind=w}}
   while(Fr.lit&&t>=Fr.next){Fr.next+=F.step;Fr.step++;const{nx,ny,st,tb,rd}=Fr,on=[],W=Fr.wind;
     for(let k=0;k<st.length;k++)if(st[k]===2){if(t-tb[k]>F.burn){st[k]=3;continue}on.push(k)}
     for(const k of on){const i=k%nx,j=k/nx|0;for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a<0||b<0||a>=nx||b>=ny)continue;const q=b*nx+a;
         const dw=W?di*W[0]+dj*W[1]:0,pr=W?(dw>0?.9:dw<0?.08:.38):.8;if(st[q]===1&&!rd[q]&&hsh(q,Fr.step)<pr){st[q]=2;tb[q]=t}}
       // now and then an ember rides the wind a few yards ahead and starts a new spot, even over a narrow road
       if(W&&F.spot&&hsh(k*7+3,Fr.step)<F.spot){const a=i+W[0]*(2+(hsh(k,Fr.step)*2|0)),b=j+W[1]*(2+(hsh(k,Fr.step)*2|0));if(a>=0&&b>=0&&a<nx&&b<ny){const q=b*nx+a;if(st[q]===1&&!rd[q]){st[q]=2;tb[q]=t}}}}
-    for(const k of on){const x=(k%nx+.5)*Fr.c,y=((k/nx|0)+.5)*Fr.c;(F.town||[]).forEach((r,ri)=>{if(x>r[0]-.6&&x<r[2]+.6&&y>r[1]-.6&&y<r[3]+.6&&!Fr.homes.has(ri)){Fr.homes.add(ri);QS.homes=Fr.homes.size;toast('The fire reached the houses','#ff5030')}})}}}
+    for(const k of on){const x=(k%nx+.5)*Fr.c,y=((k/nx|0)+.5)*Fr.c;(F.town||[]).forEach((r,ri)=>{if(x>r[0]-.6&&x<r[2]+.6&&y>r[1]-.6&&y<r[3]+.6&&!Fr.homes.has(ri)){Fr.homes.add(ri);QS.homes=Fr.homes.size;toast('Homes burning!','#ff5030')}})}}}
 function closeStep(){const L=S.L;fireStep();
-  const dk=darkNow();if(dk!==darkWas){darkWas=dk;computeMerges();dirty=1;if(dk)toast('Blackout. The lights are out','#ffc457')}
-  if(L.quake&&state==='run'&&t>=L.quake.at&&!quakeHit){quakeHit=true;sfx.crack?.();toast('Earthquake','#ffb060')}
+  const dk=darkNow();if(dk!==darkWas){darkWas=dk;computeMerges();dirty=1;if(dk)toast('Blackout!','#ffc457')}
+  if(L.quake&&state==='run'&&t>=L.quake.at&&!quakeHit){quakeHit=true;sfx.crack?.();toast('Earthquake!','#ffb060')}
   const rs=raceSpan(),ps=null,sl=(L.slides||[]).filter(slideOn);AVZ=sl;const ml=meltNow(),Fr=FIRE&&FIRE.lit?FIRE:null;
   const pts=(A,C,sp,w)=>{const o=[];for(let s=sp[0];s<=sp[1]+1e-6;s+=.25){const q=polyAt(A,C,s);o.push([q[0],q[1],w])}return o};
   const zs=[];if(rs)zs.push(...pts(L.race.p,L.race.C,rs,L.race.w).map(q=>[...q,1]));if(ps)zs.push(...pts(L.plane.p,L.plane.C,ps,L.plane.w).map(q=>[...q,0]));
@@ -3688,14 +3690,14 @@ function win(){
   const opened=TILES.filter(o=>!store.tiles[o.id]?.done&&unlocked(o.id)).length;
   const tapeOn=S.L&&!S.L.endless&&runTape.length>=8&&(!navigator.webdriver||window.__replayOn);if(tapeOn){snapTape();replay={t0:performance.now()/1000+.9}}
   const showCard=()=>{replay=null;lastCard=showCard;
-    setHead('Job done','#ffb000');
+    setHead('Clear!','#ffb000');
     $('endstars').innerHTML=starHTML(0);
     // one short line per star: what it is on the left, how you did on the right
     const row=(k,v,ok,old)=>`<div class="score ${ok?'ok':old?'was':''}"><span>${k}</span><b>${v}</b><i>${ok||old?'★':''}</i></div>`;
-    const goldP=goldNow&&rec.stars>=3?'<p class="gold">Matched our best.</p>':'';
-    $('endp').innerHTML=(card?`<img class="post" src="${card}" alt="Postcard of your roads at ${T.name}">`:'')+(tg?`<div class="scores win"><div class="score ok"><span>Trips</span><b>${delivered}, all in</b><i>★</i></div>${row('Cost',`${money(mA)} / ${money(tg.a)}`,met[0],was[0])}${g3?row(STAR3SH[T.name]||g3.lab,v3,met[1],was[1]):row('Speed',`${mS} / ${tS}+ mph`,met[1],was[1])}${lost?`<p class="lost">${S.L.moon?`${lost} bugg${lost>1?'ies':'y'} floated off.`:`${lost} car${lost>1?'s':''} gave up.`}</p>`:''}${goldP}</div>`:'');
+    const goldP=goldNow&&rec.stars>=3?'<p class="gold">New record!</p>':'';
+    $('endp').innerHTML=(card?`<img class="post" src="${card}" alt="Postcard of your roads at ${T.name}">`:'')+(tg?`<div class="scores win"><div class="score ok"><span>Everyone home</span><b>${delivered}</b><i>★</i></div>${row(`Under ${money(tg.a)}`,money(mA),met[0],was[0])}${g3?row(STAR3SH[T.name]||g3.lab,v3,met[1],was[1]):row(`${tS}+ mph`,`${mS} mph`,met[1],was[1])}${lost?`<p class="lost">${S.L.moon?`${lost} bugg${lost>1?'ies':'y'} floated off.`:`${lost} car${lost>1?'s':''} gave up.`}</p>`:''}${goldP}</div>`:'');
     const nx=TILES[T.id+1];
-    $('endrow').innerHTML=(nx?'<button class="pri" id="enext">Next job</button>':'')+'<button id="ekeep2">Keep going</button>'+`<button ${nx?'':'class="pri" '}id="${T.id<LEVELS.length?'ecity':'emap'}">Jobs</button>`;
+    $('endrow').innerHTML=(nx?'<button class="pri" id="enext">Next</button>':'')+'<button id="ekeep2">Watch</button>'+`<button ${nx?'':'class="pri" '}id="${T.id<LEVELS.length?'ecity':'emap'}">Levels</button>`;
     setTimeout(()=>{const sp=[...$('endstars').children];sp.forEach((x,i)=>setTimeout(()=>{if(i<st){x.className='pop';tone(CH[i*2%CH.length]*2,{d:.35,v:.06,type:'triangle'})}},250+i*280))},50);
     endBtns();$('end').classList.add('on');$('end').classList.remove('strip','top','side','left');
   };
@@ -3738,17 +3740,17 @@ function fail(en,why0,now_){
   if(!now_){if(slowFail)return;if(state==='run'){slowFail={t0:performance.now()/1000,en,why0,spot:jamSpot()};failSpot=slowFail.spot;return}}
   if(S.L?.endless){endlessOver(en,why0);return}
   state='fail';paused=true;sfx.fail();cv.classList.remove('shake');void cv.offsetWidth;cv.classList.add('shake');
-  setHead('Gridlock','#ff3b30');$('endstars').innerHTML='';
+  setHead('Gridlock!','#ff3b30');$('endstars').innerHTML='';
   const lit=nodes.some(isCross),dbj=bridges.length&&S.L.boats?.mode==='auto',rlj=xings.length>0;
   failSpot=failSpot||jamSpot();
   const why=why0||(S.L.market&&mktShut?'Roadwork closed the only way.':FERRY&&!lit&&FERRY.e.A.length+FERRY.e.B.length>=4?'The ferry fell behind.':rlj&&!lit?'Trains held the gates.':dbj&&!lit?'The drawbridge kept rising.':jamWhy(failSpot))||(en?`${S.L.space?'Buggies':'Cars'} piled up at ${en.name?'the '+en.name.toLowerCase():'an exit'}: the road can't clear them fast enough. ${WORLD.hill?'Steep grades and tight bends':'Tight bends'} slow everyone down.`:'');
   if(!keepGoing)failN[S.L.name]=(failN[S.L.name]||0)+1;
-  $('endp').textContent=keepGoing?`Jammed after ${delivered} trips. The job still counts.`:`${delivered} of ${S.goal} made it. ${why}`+(S.L.hint?' '+S.L.hint.txt:'');if(keepGoing)setHead('Jammed','#ffb43c');
+  $('endp').textContent=keepGoing?`Jammed after ${delivered} trips. Still counts.`:`${delivered} of ${S.goal} made it. ${why}`+(S.L.hint?' '+S.L.hint.txt:'');if(keepGoing)setHead('Jammed','#ffb43c');
   /* the card moves out of the way of the jam: to the top if the jam is low on screen */
   {const E_=$('end');E_.classList.add('strip');let low=true;if(failSpot){const[,sy]=toS(failSpot.x,failSpot.y);low=sy>cv.clientHeight*.5}const side=innerHeight<500&&innerWidth>innerHeight*1.3;E_.classList.toggle('side',side);if(side){let lft=false;if(failSpot){const[sx]=toS(failSpot.x,failSpot.y);lft=sx>cv.clientWidth*.5}E_.classList.toggle('left',lft)}E_.classList.toggle('top',!side&&!!failSpot&&low);E_.style.paddingTop=E_.classList.contains('top')?Math.round(document.querySelector('header').getBoundingClientRect().bottom+6)+'px':''}
   for(let h_=0;h_<4;h_++)setTimeout(()=>sfx.honk?.(),h_*110);
   failHint=lit?(S.fly?'fly':S.tun?'tun':'road'):null;
-  $('endrow').innerHTML='<button class="pri" id="ekeep">Fix it</button><button id="erestart">Start over</button><button id="emap">Jobs</button>';
+  $('endrow').innerHTML='<button class="pri" id="ekeep">Edit</button><button id="erestart">Start over</button><button id="emap">Levels</button>';
   endBtns();$('end').classList.add('on');hud();
 }
 function ledHead(txt,col){
@@ -6182,7 +6184,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='300';
+const BUILD='301';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -6216,7 +6218,7 @@ function signs(now){
   // a new message replaces the job card, so the two never stack
   if(intro&&msg&&!intro.out&&msg.t0>intro.t0)intro.out=now;
   if(intro&&T){if(!intro.out&&now-intro.t0>7&&!(S?.L?.tar&&!spent))intro.out=now;if(!intro.out&&S?.L?.tar&&spent>0)intro.out=now;const age=now-intro.t0,out=intro.out?now-intro.out:0/* up for 7 s, or until you tap the map or press Start */,a=Math.max(0,1-out/.4);
-    if(a<=0)intro=null;else vms(d,[T.name,...(T.L.twist?wrapText(T.L.twist,maxW):[])],cx,my+8,'#ffb000',a,true)}
+    if(a<=0)intro=null;else vms(d,[(T.id<LEVELS.length?lvNo(T.id)+'  ':'')+T.name,...(T.L.twist?wrapText(T.L.twist,maxW):[])],cx,my+8,'#ffb000',a,true)}
   // a route message goes once that route is joined
   if(msg?.q&&msg.rv!==netVer){msg.rv=netVer;if(state!=='build'||routeOK(msg.q)){msg=null;$('say').textContent=''}}
   if(msg){const age=now-msg.t0,dur=2+msg.m.length*.045,a=Math.max(0,Math.min(1,(dur-age)/.35));
@@ -6279,17 +6281,17 @@ function renderAtlas(){
   const A=$('atlas');A.innerHTML='';
   const CH=CHAPTERS.map(([n,t,w])=>[LEVELS.findIndex(L=>L.name===n),t,w]).filter(c=>c[0]>=0);
   LEVELS.forEach((L,i)=>{const ci=CH.findIndex(c=>c[0]===i);if(ci>=0){const e=CH[ci+1]?.[0]??LEVELS.length,dn=LEVELS.slice(i,e).filter((_,k)=>store.tiles[i+k]?.done).length,h=document.createElement('div');h.className='chap';
-      h.innerHTML=`<h2>${ci+1<CH.length?'Chapter '+(ci+1):'Bonus'}</h2><span>${CH[ci][1]}</span><span class="${dn===e-i?'n':''}">${dn} of ${e-i}</span><p>${CH[ci][2]}</p>`;A.appendChild(h)}const rec=store.tiles[i],op=unlocked(i),d=document.createElement('div');d.className='card'+(op?'':' locked');
-    const b=rec?.best,no=String(i+1).padStart(2,'0'),st=op&&rec?.done?[0,1,2].map(k=>`<span class="${k<rec.stars?'on':''}">★</span>`).join(''):'';
-    d.innerHTML=`<div class="pic">${op?'<canvas></canvas>':''}</div><div class="cap"><span class="no">${no}</span><h3>${op?L.name:'Locked'}${op&&L.fin?'<span class="fin" title="Chapter finale">◆</span>':''}</h3><span class="st">${st}</span></div><div class="sub">${!op?`Opens after job ${String(i).padStart(2,'0')}`:(rec?.done&&b?`Best ${money(b.a)}`:'')+(STAR3[L.name]?`${rec?.done&&b?' · ':''}★ ${STAR3[L.name].lab}${b?.q?': done':''}`:rec?.done&&b?.r?`, ${mphOf(b.r)} mph`:'')}</div>`;
+      h.innerHTML=`<h2>${ci+1<CH.length?'District '+(ci+1):'Bonus'}</h2><span>${CH[ci][1]}</span><span class="${dn===e-i?'n':''}">${dn} of ${e-i}</span><p>${CH[ci][2]}</p>`;A.appendChild(h)}const rec=store.tiles[i],op=unlocked(i),d=document.createElement('div');d.className='card'+(op?'':' locked');
+    const b=rec?.best,no=lvNo(i),st=op&&rec?.done?[0,1,2].map(k=>`<span class="${k<rec.stars?'on':''}">★</span>`).join(''):'';
+    d.innerHTML=`<div class="pic">${op?'<canvas></canvas>':''}</div><div class="cap"><span class="no">${no}</span><h3>${op?L.name:'Locked'}${op&&L.fin?'<span class="fin" title="District finale">◆</span>':''}</h3><span class="st">${st}</span></div><div class="sub">${!op?`Opens after ${lvNo(i-1)}`:(rec?.done&&b?`Best ${money(b.a)}`:'')+(STAR3[L.name]?`${rec?.done&&b?' · ':''}★ ${STAR3[L.name].lab}${b?.q?': done':''}`:rec?.done&&b?.r?`, ${mphOf(b.r)} mph`:'')}</div>`;
     if(op)cardPic(d.querySelector('canvas'),L,rec)
     d.tabIndex=0;d.setAttribute('role','button');d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();d.onclick()}};
-    d.onclick=()=>{if(op)enter(i);else toast2(`Finish job ${String(i).padStart(2,'0')} first`)};A.appendChild(d)});
+    d.onclick=()=>{if(op)enter(i);else toast2(`Finish ${lvNo(i-1)} first`)};A.appendChild(d)});
   {const op=ENDLESS_OPEN(),b=store.endless,d=document.createElement('div');d.className='card endless'+(op?'':' locked');
-    d.innerHTML=`<div class="pic">${op?'<canvas></canvas>':''}</div><div class="cap"><span class="no">∞</span><h3>${op?'Endless':'Locked'}</h3><span class="st"></span></div><div class="sub">${!op?`Opens after job ${ENDLESS_AT()}`:b?`Best ${b.cars} cars, ${b.t} min`:''}</div>`;
+    d.innerHTML=`<div class="pic">${op?'<canvas></canvas>':''}</div><div class="cap"><span class="no">∞</span><h3>${op?'Endless':'Locked'}</h3><span class="st"></span></div><div class="sub">${!op?`Opens after ${ENDLESS_AT()}`:b?`Best ${b.cars} cars, ${b.t} min`:''}</div>`;
     if(op)thumbV(d.querySelector('canvas'),{towns:[],routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],gates:[['W',4,0],['E',10,0],['N',6,0],['S',17,0],['W',11,0],['N',19,0]],rivers:[{w:1.8,p:[[12.4,-.5],[11.7,4],[12.5,9],[11.8,14.5]]}]},null);
     d.tabIndex=0;d.setAttribute('role','button');d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();d.onclick()}};
-    d.onclick=()=>{if(op)enter(ENDLESS.id);else toast2(`Finish job ${ENDLESS_AT()} first`)};const fh=document.createElement('div');fh.className='chap';fh.innerHTML='<h2>Free play</h2>';A.appendChild(fh);A.appendChild(d)
+    d.onclick=()=>{if(op)enter(ENDLESS.id);else toast2(`Finish ${ENDLESS_AT()} first`)};const fh=document.createElement('div');fh.className='chap';fh.innerHTML='<h2>Free play</h2>';A.appendChild(fh);A.appendChild(d)
     if(op){const dy=store.daily?.day===today()?store.daily:null,e=document.createElement('div');e.className='card endless';
       e.innerHTML=`<div class="pic"><canvas></canvas></div><div class="cap"><span class="no">↻</span><h3>Daily</h3><span class="st"></span></div><div class="sub">${dy?`Today's best ${dy.cars} cars, ${dy.t} min`:dayName()}${streakNow()>1?` ${streakNow()} days in a row.`:''}</div>`;
       thumbV(e.querySelector('canvas'),dailyThumb(),null);
@@ -6587,7 +6589,7 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
     if(dn){if(post||Math.min(sw,sh)<30)continue;const n=rec.stars||0,tw=3*16+10;if(cx<-tw||cx>r.width+tw||cy<-20||cy>r.height+20)continue;if(LB.some(o=>Math.abs(o[0]-cx)<(o[2]+tw)/2+4&&Math.abs(o[1]-cy)<(o[3]+22)/2+2))continue;c.fillStyle='rgba(8,6,14,.72)';c.fillRect(cx-tw/2,cy-11,tw,22);
       for(let j=0;j<3;j++){c.fillStyle=j<n?'#ffc457':'#4a4466';c.fillText('★',cx-16+j*16,cy+1)}continue}
     if(d.i!==nx&&(!unlocked(d.i)||Math.min(sw,sh)<34||chI(d.i)!==chN))continue;
-    const t=d.i===nx?'NEXT  '+String(d.i).padStart(2,'0'):String(d.i).padStart(2,'0'),tw=c.measureText(t).width+(d.i===nx?20:12),th=d.i===nx?28:22;
+    const t=d.i===nx?'NEXT  '+lvNo(d.i):lvNo(d.i),tw=c.measureText(t).width+(d.i===nx?20:12),th=d.i===nx?28:22;
     if(d.i===nx){const fo=CITY.fol||CITY.ghost||CITY.folNext;if(fo&&(cx<0||cy<0||cx>r.width||cy>r.height))continue;
       // pinned to the edge so it's never lost, but kept clear of the caption at the bottom
       const cap=$('cradio').innerHTML?$('cradio').offsetHeight+24:0;cx=Math.max(tw/2+6,Math.min(r.width-tw/2-6,cx));cy=Math.max(th/2+6,Math.min(r.height-th/2-6-cap,cy))}
@@ -6620,7 +6622,7 @@ function cityBlackout(S){const now=performance.now();if(!CITY.boNext){CITY.boNex
   // cars already headed through the dark district find another way; cars inside it sit tight
   for(const t of CITY.trips||[]){const k=Math.floor(t.s);if(N.Ds[t.path[k]]===d)continue;const rest=t.path.slice(k);if(!rest.some(u=>N.Ds[u]===d))continue;
     if(t.to===d)continue;const tgt=new Set([t.path[t.path.length-1]]),np=cityPath(N,t.path[k],tgt,d);if(np&&np.length>1){t.path=t.path.slice(0,k).concat(np);t.seq=[...new Set(t.path.map(u=>N.Ds[u]).filter(x=>x>=0))]}}
-  if(!CITY.fol)$('cradio').innerHTML='Blackout in <b>'+LEVELS[d].name+'</b>. Traffic is going around it'+(gen.length?'. Three-star jobs have their own generators':'')}
+  if(!CITY.fol)$('cradio').innerHTML='Blackout in <b>'+LEVELS[d].name+'</b>. Traffic is going around it'+(gen.length?'. Three-star levels have their own generators':'')}
 function cityTripNew(S){const N=S.NET,ds=[...new Set(N.Ds.filter(d=>d>=0))];if(!ds.length)return null;const R_=Math.random,pick=a=>a[(R_()*a.length)|0];
   const nodesOf=d=>{const o=[];for(let i=0;i<N.n;i+=3)if(N.Ds[i]===d)o.push(i);return o};
   const d0=pick(ds),o=pick(nodesOf(d0));let tgt;
@@ -6651,20 +6653,20 @@ const tripName=d=>d>=0?LEVELS[d].name:'the edge of town';
 function cityFollow(t){const T_=CITY.trips||[],auto=CITY.folAuto;CITY.folAuto=0;if(!t){const c_=T_.filter(q=>q.path.length-q.s>q.path.length*.6&&q.x!=null);
     if(auto&&c_.length){const fx=(-CITY.x+cityView().vw/2)/CITY.z*CPU,fy=(-CITY.y+cityView().vh/2)/CITY.z*CPU;t=c_.sort((a,b)=>Math.hypot(a.x-fx,a.y-fy)-Math.hypot(b.x-fx,b.y-fy))[0]}
     else t=c_.sort((a,b)=>(b.seq.length*400+b.path.length-b.s)-(a.seq.length*400+a.path.length-a.s))[0]}
-  if(!t){$('cradio').innerHTML=Object.values(store.tiles).some(r=>r?.done)?'No car on the road right now. Try again in a moment':'Finish a job and its cars will drive out into the city';CITY.fol=null;return}
+  if(!t){$('cradio').innerHTML=Object.values(store.tiles).some(r=>r?.done)?'No car on the road right now. Try again in a moment':'Clear a level and its cars will drive out into the city';CITY.fol=null;return}
   CITY.fol=t;CITY.folTxt='';$('cfollow').textContent='Stop'}
 function cityUnfollow(){CITY.fol=null;CITY.folNext=0;CITY.folAuto=0;CITY.ghost=null;CITY.folTxt='';const b=document.getElementById('cfollow');if(b)b.textContent='Follow';const r=document.getElementById('cradio');if(r){r.innerHTML='';r.classList.remove('fol')}}
 function cityFollowCam(dt){const t=CITY.fol;if(!t||t.x==null)return;const V=cityView(),zt=CPU*3.4;CITY.z+=(zt-CITY.z)*Math.min(1,dt*2.5);
   const tx=V.vw/2-t.x/CPU*CITY.z,ty=V.vh/2-t.y/CPU*CITY.z,k=Math.min(1,dt*5);CITY.x+=(tx-CITY.x)*k;CITY.y+=(ty-CITY.y)*k;
   const u=t.path[Math.min(t.path.length-1,Math.floor(t.s))],here=CITY.st.NET.Ds[u],via=t.seq.filter(d=>d!==t.from&&d!==t.to).map(d=>LEVELS[d].name),
-    txt='<i>'+tripName(t.from)+' → '+tripName(t.to)+'</i><br>'+(here>=0?'Now in '+LEVELS[here].name:'On the avenues')+(via.length?', '+via.length+(via.length>1?' jobs':' job')+' on the way':'');
+    txt='<i>'+tripName(t.from)+' → '+tripName(t.to)+'</i><br>'+(here>=0?'Now in '+LEVELS[here].name:'On the avenues')+(via.length?', '+via.length+(via.length>1?' levels':' level')+' on the way':'');
   if(txt!==CITY.folTxt){CITY.folTxt=txt;$('cradio').innerHTML=txt;$('cradio').classList.add('fol')}}
 // the next job to play: the first one that's open and not done
 function cityNext(){for(let i=0;i<LEVELS.length;i++)if(onMap(i)&&unlocked(i)&&!store.tiles[i]?.done)return i;return -1}
 // tap a district: its name and stars, your best, and what a second tap does
-function cityCard(c,V,d){const rec=store.tiles[d.i],dn=!!rec?.done,op=unlocked(d.i),n=String(d.i).padStart(2,'0'),
+function cityCard(c,V,d){const rec=store.tiles[d.i],dn=!!rec?.done,op=unlocked(d.i),n=lvNo(d.i),
     l1=n+'  '+LEVELS[d.i].name.toUpperCase()+(dn?'  '+'★'.repeat(rec.stars||0)+'☆'.repeat(Math.max(0,3-(rec.stars||0))):''),
-    l2=dn?(rec.best?.a!=null?'BEST '+money(rec.best.a)+'  ·  ':'')+'TAP AGAIN TO IMPROVE':op?'TAP AGAIN TO PLAY':'FINISH JOB '+String(d.i-1).padStart(2,'0')+' FIRST',
+    l2=dn?(rec.best?.a!=null?'BEST '+money(rec.best.a)+'  ·  ':'')+'TAP AGAIN TO IMPROVE':op?'TAP AGAIN TO PLAY':'FINISH '+lvNo(d.i-1)+' FIRST',
     [cx,cy]=V.rot?V.toS(CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z):[CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z],
     tw=Math.max(c.measureText(l1).width,c.measureText(l2).width)+20,X=Math.max(4,Math.min(c.canvas.width/(window.devicePixelRatio||1)-tw-4,cx-tw/2));
   c.fillStyle='rgba(8,6,14,.92)';c.fillRect(X,cy-24,tw,48);c.strokeStyle=dn?'#ffc457':op?'#aaa4c8':'#3a3456';c.lineWidth=2;c.strokeRect(X,cy-24,tw,48);
@@ -6684,7 +6686,7 @@ function cityZoom(f,px,py){const z0=CITY.z,L=CITY.lay,V=cityView(),zmin=Math.min
     {const lk=(CITY.locks||[]).find(o=>Math.hypot(o.vx-p[0],o.vy-p[1])<18);if(lk){const S=CITY.st;cityUnfollow();$('cradio').innerHTML='Expressway, closed for now. Finish <b>'+LEVELS[S.XWJ[lk.kx]].name+'</b> to open it';return}}
     const i=cityHit(...p);if(i<0){CITY.sel=-1;return}
     if(e.pointerType!=='mouse'&&CITY.sel!==i){CITY.sel=i;return}
-    if(unlocked(i)){$('city').classList.remove('on');$('menu').classList.remove('on');enter(i)}else toast2(`Finish job ${String(i).padStart(2,'0')} first`)};
+    if(unlocked(i)){$('city').classList.remove('on');$('menu').classList.remove('on');enter(i)}else toast2(`Finish ${lvNo(i-1)} first`)};
   cv_.addEventListener('pointerup',up);cv_.addEventListener('pointercancel',up);
   cv_.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);cityZoom(Math.exp(-e.deltaY*.0015),...p)},{passive:false})}
 function menu(){
@@ -6712,8 +6714,8 @@ $('calm').onclick=()=>{store.calm=!calmOn();persist();calmLabel()};calmLabel();
  for(const id of['setb','setb2'])$(id).onclick=e=>{e.stopPropagation();$('clearjob').hidden=!(T&&!T.endless&&id==='setb');open($(id))};
  document.addEventListener('pointerdown',e=>{if(!P.hidden&&!P.contains(e.target)&&!e.target.closest('#setb,#setb2'))P.hidden=true},true);
  $('newcity').addEventListener('click',()=>{P.hidden=true});$('clearjob').addEventListener('click',()=>{P.hidden=true})}
-$('clearjob').onclick=()=>confirmBox('Clear this job?','Deletes your roads here. Stars stay.','Clear',()=>{failSpot=null;tileRec(T.id).net=null;enter(T.id)});
-$('newcity').onclick=()=>confirmBox('Reset all jobs?','Deletes all roads and stars.','Start over',()=>{store={tiles:{},cur:0,cb:store.cb};persist();T=null;menu()});
+$('clearjob').onclick=()=>confirmBox('Clear this level?','Deletes your roads here. Stars stay.','Clear',()=>{failSpot=null;tileRec(T.id).net=null;enter(T.id)});
+$('newcity').onclick=()=>confirmBox('Reset all levels?','Deletes all roads and stars.','Start over',()=>{store={tiles:{},cur:0,cb:store.cb};persist();T=null;menu()});
 addEventListener('keydown',e=>{
   if(e.key===' '){e.preventDefault();togglePlay()}
   else if(e.key==='z'||e.key==='Z')undo();
