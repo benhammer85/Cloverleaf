@@ -614,7 +614,7 @@ const LEVELS=[
   lakes:[[12,2.3,5.2,4.7],[12,12.7,5.2,4.7]],islands:[[10.4,6.7,.8],[13.6,8.3,.8]],
   old:[{p:[[6.2,7.5],[9,7.5],[12,7.5],[15,7.5],[17.8,7.5]],one:1}],
   routes:[[1,3],[3,1],[2,0],[0,2]],oldfast:1,fly:1,tun:false,budget:160,goal:50,R:.4,
-  target:{a:63,c:3}},
+  target:{a:58,c:3}},
  {name:'Dam Road',mood:'cold',deco:[['roof',1.2,10.8,2.4,1.2,'TACKLE','cyan']],twist:"Trucks aren't allowed on the dam. When the spillway opens, the low road floods.",
   towns:[[16.2,8,'Powerhouse']],gates:[['N',20.6,1],['W',3.4,2],['S',6,1],['S',18,2]],frame:[1,1,23,13],
   lakes:[[12.4,1,6.8,3]],flats:[[12,10.8,1.5,4.9]],tide:{every:30,high:12,first:14},dam:{x0:5.2,x1:19.6,y:4.7},
@@ -6407,7 +6407,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='310';
+const BUILD='311';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
