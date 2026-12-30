@@ -182,9 +182,11 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 .m .k{font-family:var(--read);font-size:13px;line-height:18px;font-weight:500;letter-spacing:.02em;-webkit-font-smoothing:antialiased}
 #endp,#endp p{font-family:var(--read);font-size:17px;line-height:24px;font-weight:500;-webkit-font-smoothing:antialiased}
 .chap p{font-family:var(--read);font-size:15px;line-height:21px;font-weight:500;color:#b4adc0;-webkit-font-smoothing:antialiased}
-.vbox{position:fixed;z-index:4;pointer-events:none;padding:9px 14px 10px;background:#09080cf0;box-shadow:0 0 0 2px #3b3646,0 0 0 3px #000;text-align:center;
+.vbox{position:fixed;z-index:4;pointer-events:none;width:max-content;box-sizing:border-box;padding:9px 14px 10px;background:#09080cf0;box-shadow:0 0 0 2px #3b3646,0 0 0 3px #000;text-align:center;
   font:500 16px/22px var(--read);-webkit-font-smoothing:antialiased;color:var(--bone);transition:opacity .3s ease,transform .3s cubic-bezier(.2,.8,.2,1)}
-.vbox[hidden]{display:none!important}.vbox.in{opacity:0;transform:translate(-50%,8px)!important}
+.vbox[hidden]{display:none!important}
+/* while cars run, a notice is a thin see-through line on the map's bottom edge, so it never hides the traffic */
+.vbox.slim{padding:4px 10px 5px;font:500 13px/17px var(--read);background:#09080ca8;box-shadow:0 0 0 1px #3b3646aa}.vbox.in{opacity:0;transform:translate(-50%,8px)!important}
 .vbox#vintro{text-align:left}
 .vbox .t{display:block;font:20px/26px 'Cloverleaf Sign',monospace;-webkit-font-smoothing:none;margin-bottom:2px}
 .end.on{animation:endbg .35s ease both}.end:not(.strip){-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
@@ -356,8 +358,8 @@ function drawDam(){const D=S.L?.dam;if(!D)return;const G=g;G.setTransform(...FM)
   G.fillStyle='#6a6a76';G.fillRect(ax,ay,bx-ax,by-ay);G.fillStyle='#8a8a96';G.fillRect(ax,ay,bx-ax,u*2);G.fillStyle='#55555f';for(let y=ay+u*4;y<by;y+=u*4)G.fillRect(ax,y,bx-ax,u);
   for(let x=ax+u*10;x<bx-u*4;x+=u*14)G.fillRect(Math.round(x),ay,u,by-ay);G.fillStyle='rgba(0,0,0,.35)';G.fillRect(ax,by,bx-ax,u*2);
   const F=WORLD.flats[0];if(!F)return;const[gx0]=toF(F[0]-F[2]*.8,0),[gx1]=toF(F[0]+F[2]*.8,0),n=3,w=(gx1-gx0)/n,op=tideL||0;
-  for(let k=0;k<n;k++){const x=gx0+k*w;G.fillStyle='#2a2a34';G.fillRect(Math.round(x+u),ay,Math.round(w-u*2),by-ay);G.fillStyle='#9a9aa8';G.fillRect(Math.round(x+u),Math.round(ay+(by-ay)*op*.7),Math.round(w-u*2),u*2);
-    if(op>0){G.globalAlpha=Math.min(1,op*1.6);for(let j=0;j<5;j++){const yy=ay+((now*90+j*37+k*13)%(by-ay+u*8));G.fillStyle=j%2?'#dff4ff':'#8ad0f0';G.fillRect(Math.round(x+u*2+((j*5+k*3)%Math.max(1,Math.round(w-u*5)))),Math.round(yy),u*2,u*3)}G.globalAlpha=1}}}
+  for(let k=0;k<n;k++){const x=gx0+k*w;G.fillStyle=op>0?'#1d3a78':'#2a2a34';G.fillRect(Math.round(x+u),ay,Math.round(w-u*2),by-ay);G.fillStyle='#9a9aa8';G.fillRect(Math.round(x+u),Math.round(ay+(by-ay)*op*.7),Math.round(w-u*2),u*2);
+    if(op>0){G.globalAlpha=Math.min(1,op*1.6);for(let j=0;j<5;j++){const yy=ay+((now*90+j*37+k*13)%(by-ay+u*8));G.fillStyle=j%2?'#9ab4e0':'#4a7ac0';G.fillRect(Math.round(x+u*2+((j*5+k*3)%Math.max(1,Math.round(w-u*5)))),Math.round(yy),u*2,u*3)}G.globalAlpha=1}}}
 let LAMPS=[];
 // street lamps, drawn live: a post with its shadow, the arm over the curb, a bright head, and a warm pool that runs along the street
 function drawLamps(){if(!LAMPS.length)return;const G=g;G.setTransform(...FM);const u=Math.max(1,Math.round(PPU/14)),now=performance.now()/1000;
@@ -459,7 +461,7 @@ const LEVELS=[
   old:[{p:[[12,4.6],[12.1,7.1],[12,9.6]]}],waterX:12,
   routes:[[0,1],[2,3],[4,5]],fly:0,tun:false,budget:180,goal:60,R:1.3,
   target:{a:59,c:2.05}},
- {name:'Through Traffic',mood:'night',deco:[['roof',4.6,1.9,2.4,1.2,'MOTEL','pink'],['lot',16.6,10.8,2.6,1.3],['tower',18.9,2.6]],twist:'Tap the ramp light to pace cars.',
+ {name:'Through Traffic',mood:'night',deco:[['roof',4.6,1.9,2.4,1.2,'MOTEL','pink'],['lot',16.6,10.8,2.6,1.3],['tower',18.9,2.6]],twist:'Tap the ramp light to let cars on one at a time.',
   towns:[],gates:[['W',7,1,2],['E',7,1,2],['N',9,2,.8],['S',15,3,.8]],frame:[0,2.5,24,11.5],uniq:1,
   mway:[[0,1],[1,0]],meter:1,
   routes:[[0,1],[1,0],[2,1],[1,2],[3,0],[0,3]],fly:1,tun:true,budget:180,goal:90,R:2.8,
@@ -567,6 +569,10 @@ const LEVELS=[
   wreck:{at:18,len:60},
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:280,goal:140,R:3.2,
   target:{a:255,c:1.4}},
+ {name:'Lights Out',mood:'sodium',deco:[],twist:"The power's out. Build in the dark, then watch the headlights to see what you missed. Roads torn up while cars run pay back half.",
+  towns:[],gates:[['W',4,1],['E',10,1],['N',6,2],['S',18,2]],frame:[1,1,23,13],dark:1,
+  lakes:[[12,7,3.6,2.4]],old:[{p:[[5.2,6.4],[7.4,9.2],[10.4,10.3],[13.6,10.4],[16.2,9.2],[19.2,7.8]]}],oldv:.5,
+  routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:false,budget:200,goal:80,R:1.2,target:{a:71,c:1.5}},
  {name:'Shortcut',mood:'dust',deco:[['roof',.6,4.6,2.8,2.4,'QUARRY','amber'],['lot',17,12.4,2.4,1.2]],twist:'The shortcut draws extra traffic. Tear it out, or give drivers a better way.',
   towns:[],gates:[['W',3.5,1],['E',10.5,1],['W',10.5,2],['E',3.5,2],['N',12,3],['S',12,3]],frame:[0,2,24,12],
   old:[{p:[[4.5,3.6],[8,4.8],[12,7],[16,9.2],[19.5,10.4]],rmv:1}],rmCost:25,cutThru:1.7,
@@ -604,7 +610,7 @@ const LEVELS=[
  garage:{x:12,y:7,r:1,floors:3},
  routes:[[1,0],[0,1],[2,3],[3,2]],fly:1,tun:true,bus:.12,budget:280,goal:110,R:3.2,
  target:{a:181,c:1.4}},
- {name:'Streetcar Hill',mood:'dusk',deco:[['roof',2.2,11.2,2.4,1.2,'BAKERY','amber'],['roof',19.4,2.1,2.4,1.2,'DIM SUM','pink']],twist:'Streetcars drop the gates. The hill is steep, so climb at an angle.',
+ {name:'Streetcar Hill',mood:'dusk',deco:[['roof',2.2,11.2,2.4,1.2,'BAKERY','amber'],['roof',19.4,2.1,2.4,1.2,'DIM SUM','pink']],twist:'Cars wait at the tracks while a streetcar goes by. The hill is steep, so climb it at an angle.',
   towns:[],gates:[['N',5,1],['S',5.5,1],['N',18.5,2],['S',18,2],['W',3.4,3],['E',3.4,3]],frame:[1,1,23,13],
   hill:{x:12,y:7,r0:1.4,r1:6.2,H:1.2},rails:[{w:.8,p:[[-1,7],[25,7.1]]}],rail:{every:6,tram:2,v:1.6},
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],bus:.1,fly:1,tun:true,budget:260,goal:90,R:2.6,
@@ -615,9 +621,9 @@ const LEVELS=[
   old:[{p:[[6.2,7.5],[9,7.5],[12,7.5],[15,7.5],[17.8,7.5]],one:1}],
   routes:[[1,3],[3,1],[2,0],[0,2]],oldfast:1,fly:1,tun:false,budget:160,goal:50,R:.4,
   target:{a:58,c:3}},
- {name:'Dam Road',mood:'cold',deco:[['roof',1.2,10.8,2.4,1.2,'TACKLE','cyan']],twist:"Trucks aren't allowed on the dam. When the spillway opens, the low road floods.",
-  towns:[[16.2,8,'Powerhouse']],gates:[['N',20.6,1],['W',3.4,2],['S',6,1],['S',18,2]],frame:[1,1,23,13],
-  lakes:[[12.4,1,6.8,3]],flats:[[12,10.8,1.5,4.9]],tide:{every:30,high:12,first:14},dam:{x0:5.2,x1:19.6,y:4.7},
+ {name:'Dam Road',mood:'cold',deco:[['roof',1.2,10.8,2.4,1.2,'TACKLE','cyan']],twist:"Trucks can't use the dam. Now and then the dam opens its gates, and water rushes down the spillway over the low road.",
+  towns:[[16.2,8,'Power Plant']],gates:[['N',20.6,1],['W',3.4,2],['S',6,1],['S',18,2]],frame:[1,1,23,13],
+  lakes:[[12.4,1,6.8,3],[12.4,3.2,6.2,1.12]],flats:[[12,10.8,1.5,4.9]],tide:{every:30,high:12,first:14},dam:{x0:5.2,x1:19.6,y:4.7},
   old:[{p:[[4.8,4.7],[8,4.7],[12,4.7],[16,4.7],[20.2,4.7]],lim:1}],
   routes:[[0,2],[2,0],[1,3],[3,1],[2,4],[4,2]],trk:[.35,.2,0,0,0],fly:1,tun:false,budget:240,goal:60,R:.8,
   target:{a:87,c:1.5}},
@@ -957,7 +963,7 @@ function mkEdge(a,b,f,P,ow=0,demo=0,pre=0,z=0){
   const e={a,b,f,pts:P,...an,tt:an.tt/2.4/(f===1?FLYV():1),bb:[x0,y0,x1,y1],A:[],B:[],jam:0,ow:ow?1:0,demo};
   if(!f&&WORLD.flats.length)for(let i=0;i<P.length/2-1;i++)if(inFlat((P[2*i]+P[2*i+2])/2,(P[2*i+1]+P[2*i+3])/2)){e.tidal=1;break}
   e.cost=pre?0:an.cost+demo*DEMO;e.pre=+pre||0;e.z=z;if(gravNow&&!f&&!pre)e.grav=1;if(wideNow&&!f&&!pre){e.wide=1;e.A.wide=e.B.wide=1}if(an.ice){e.icy=1;e.lim=1}if(S?.L?.local&&!f&&!e.stub&&inLocal(P)){e.lim=1;e.loc=1}
-  if(pre>=2){e.old=1;if(pre===3)e.lim=1;if(!S?.L?.market&&!S?.L?.mway&&!S?.L?.oldfast){e.sf=e.sf.map(v=>v*OLDV);e.tt/=OLDV}}
+  if(pre>=2){e.old=1;if(pre===3)e.lim=1;if(!S?.L?.market&&!S?.L?.mway&&!S?.L?.oldfast){const ov=S?.L?.oldv||OLDV;e.sf=e.sf.map(v=>v*ov);e.tt/=ov}}
   e.arrows=[];for(let d=1.1;d<e.len-1.1;d+=2.6)e.arrows.push(d);
   if(WORLD.hill&&!f)hillProf(e);
   a.adj.push(e);b.adj.push(e);edges.add(e);spent+=e.cost;dirty=1;return e;
@@ -1534,7 +1540,12 @@ function drawTide(){if(!tideQ)return;g.setTransform(...FM);const dc=()=>{for(con
   if(k!==tideK||!tideC||tideC.width!==Fw){tideK=k;if(!tideC||tideC.width!==Fw||tideC.height!==Fh)tideC=mkC(Fw,Fh);const x=tideC.getContext('2d'),im=x.createImageData(Fw,Fh),o=new Uint32Array(im.data.buffer),lv=k/30*1.12,R2=RAMPS[M_WATER];
     for(let i=0;i<o.length;i++){const q=tideQ[i];if(q<lv){const y=i/Fw|0,xx=i%Fw,rp=Math.sin(y*.9+Math.sin(xx*.13)*1.6);o[i]=q>lv-.05?R2[3]:rp>.9?R2[2]:R2[1]}}
     x.putImageData(im,0,0)}
-  g.drawImage(tideC,0,0);dc()}
+  g.drawImage(tideC,0,0);if(S.L?.dam)spillRun();dc()}
+// white water down the spillway, in the colors of the water pouring through the gates
+function spillRun(){const F=WORLD.flats[0],D=S.L.dam;if(!F||!D)return;const now=performance.now()/1000,u=Math.max(1,Math.round(PPU/14)),y0=D.y+1.05,len=F[1]+F[3]-y0,lv=tideL*1.12;
+  g.save();g.globalAlpha=Math.min(1,tideL*1.6);for(let j=0;j<46;j++){const h=h3(j*7+3,j*13+T.id),wx=F[0]+(h-.5)*F[2]*1.5,wy=y0+((now*1.6*(.7+h*.6)+j*.37)%1)*len;
+    if(!inFlat(wx,wy))continue;const[a,b]=toF(wx,wy),qi=Math.round(b)*Fw+Math.round(a);if(!(tideQ[qi]<lv))continue;const[c,d]=toF(wx,wy+.28);
+    g.strokeStyle=j%3?'#4a7ac0':'#9ab4e0';g.lineWidth=u*2;g.beginPath();g.moveTo(Math.round(a),Math.round(b));g.lineTo(Math.round(c),Math.round(d));g.stroke()}g.restore()}
 // the water again, thinner, over the cars: anything in the flood sits half under
 // fog bank: on fog and storm nights a thick bank rolls across the map now and then, and hides the cars under it.
 // you can't see a jam forming in there until the bank moves on. visual only: the drivers inside slow down already (wxK)
@@ -2064,7 +2075,8 @@ function clearRoads(){
   trips=[];lost=0;lostToast=0;follow=null;t=0;delivered=0;bonus=0;bonusN=0;fx=[];state='build';paused=true;dirty=1;treesDirty=1;
   $('end').classList.remove('on');recompute();saveTile();sfx.erase();hud();
 }
-function undo(){
+function undo(){const sp0=spent;undo0();darkFee(sp0)}
+function undo0(){
   const o=hist.pop();if(!o)return;
   for(const e of edges)for(const c of[...e.A,...e.B])ends[c.src]?.q.unshift(c);
   const keep=ends.map(en=>({q:en.q,pat:en.pat}));
@@ -2312,7 +2324,7 @@ cv.addEventListener('pointermove',e=>{
     if(drag.cut==null&&drag.acc>budgetLeft())drag.cut=drag.w.length-1;
     if(!mode&&drag.w.length%3===0){const L=loopOf(drag.w);drag.circ=L&&!L.tight?L:null}
   }
-  if(drag.tool==='erase'){const q=drag.w[drag.w.length-2],st=Math.max(1,Math.ceil(Math.hypot(w[0]-q[0],w[1]-q[1])/.2));for(let i=1;i<=st;i++)if(scrapeAt(q[0]+(w[0]-q[0])*i/st,q[1]+(w[1]-q[1])*i/st))drag.erased=true;hud()}
+  if(drag.tool==='erase'){const q=drag.w[drag.w.length-2],st=Math.max(1,Math.ceil(Math.hypot(w[0]-q[0],w[1]-q[1])/.2)),sp0=spent;for(let i=1;i<=st;i++)if(scrapeAt(q[0]+(w[0]-q[0])*i/st,q[1]+(w[1]-q[1])*i/st))drag.erased=true;darkFee(sp0);hud()}
   else if(drag.w.length>4&&drag.w.length%3===0){
     const P=smooth(resample(drag.w,SP));
     if(P.length>2){const f=[];P.forEach(q=>f.push(q[0],q[1]));const an=analyze(f,drag.tool==='fly'?1:drag.tool==='tun'?2:0);drag.eff=an.eff;drag.cost=drag.acc}
@@ -2322,7 +2334,7 @@ const up=e=>{
   if(!drag||e&&e.pointerId!==drag.pid)return;
   // the system took the touch away (an edge swipe, a notification): drop the half-drawn road rather than build it
   if(e?.type==='pointercancel'&&drag.tool!=='erase'){drag=null;hud();return}
-  if(drag.tool==='erase'){if(drag.w.length<3&&eraseAt(...drag.w[0]))drag.erased=true;if(!drag.erased)hist.pop();else{recompute();saveTile();sfx.erase();hud()}}
+  if(drag.tool==='erase'){const sp0=spent;if(drag.w.length<3&&eraseAt(...drag.w[0]))drag.erased=true;darkFee(sp0);if(!drag.erased)hist.pop();else{recompute();saveTile();sfx.erase();hud()}}
   else if(drag.scr.length<4&&Math.hypot(drag.scr.at(-1)[0]-drag.scr[0][0],drag.scr.at(-1)[1]-drag.scr[0][1])<10&&(carTap(...drag.w[0])||iceTap(...drag.w[0])||bridgeTap(...drag.w[0])||ferryTap(...drag.w[0])||meterTap(...drag.w[0])||revTap(...drag.w[0])||hintTap(...drag.w[0])||wideTap(...drag.w[0])||bayTap(...drag.w[0])||(tool!=='fly'&&owTap(...drag.w[0]))||liftAt(...drag.w[0])||owTap(...drag.w[0]))){}
   else{const mode=drag.tool==='fly'?1:drag.tool==='tun'?2:0,before=new Set(edges);gravNow=drag.tool==='grav';wideNow=drag.tool==='wide';try{commitRoad(drag.w,mode)}finally{gravNow=false;wideNow=false}
     const W_=drag.w,near=(x,y)=>W_.some(q=>Math.abs(q[0]-x)<.9&&Math.abs(q[1]-y)<.9);
@@ -3406,6 +3418,28 @@ function drawClose(now){const L=S.L;if(!L)return;const px=v=>Math.round(v);
     g.restore()}
   // a blackout: the whole map goes dark but for headlights and the odd generator
   if(darkNow()){const u=t-L.blackout.at,fl=u<.8&&(now*14|0)%2;g.fillStyle=`rgba(2,2,8,${fl?.2:.5})`;g.fillRect(0,0,Fw,Fh)}}
+// ---- lights out: the map is pitch black. Headlights show the ground ahead of each car, and ground they've lit stays
+// faintly visible, so the map fills in as traffic explores it. The exits keep their lit signs and the roads you drew
+// keep reflective lane lines. Roads torn up while cars are running pay back only half
+let DKH=null,DKM=null,DKC=null,DKid=null;
+function darkFee(sp0){if(S?.L?.dark&&state==='run'&&spent<sp0)spent+=(sp0-spent)/2}
+function darkCone(x,fx,fy,ux,uy,a,R){x.save();x.translate(fx+ux*R*.95,fy+uy*R*.95);x.rotate(Math.atan2(uy,ux));x.scale(1,.6);
+  const gr=x.createRadialGradient(0,0,0,0,0,R*1.25);gr.addColorStop(0,`rgba(255,255,255,${a})`);gr.addColorStop(.55,`rgba(255,255,255,${a*.6})`);gr.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=gr;x.fillRect(-R*1.25,-R*1.25,R*2.5,R*2.5);x.restore();
+  const gl=x.createRadialGradient(fx,fy,0,fx,fy,R*.45);gl.addColorStop(0,`rgba(255,255,255,${a*.8})`);gl.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gl;x.fillRect(fx-R*.45,fy-R*.45,R*.9,R*.9)}
+function drawDark(){const L=S.L,H=DKH;DKH=L?.dark?[]:null;if(!L?.dark)return;
+  if(!DKM||DKid!==T.id||DKM.width!==Fw||DKM.height!==Fh){DKM=mkC(Fw,Fh);DKC=mkC(Fw,Fh);DKid=T.id}
+  const m=DKM.getContext('2d'),k=DKC.getContext('2d'),R=PPU*1.6,lt=H||[];
+  if(state==='run'&&!paused){m.globalCompositeOperation='lighter';for(let i=0;i<lt.length;i+=4)darkCone(m,lt[i],lt[i+1],lt[i+2],lt[i+3],.05,R)}
+  k.globalCompositeOperation='source-over';k.globalAlpha=1;k.fillStyle='#020205';k.fillRect(0,0,Fw,Fh);
+  k.globalCompositeOperation='destination-out';k.globalAlpha=.42;k.drawImage(DKM,0,0);k.globalAlpha=1;
+  for(let i=0;i<lt.length;i+=4)darkCone(k,lt[i],lt[i+1],lt[i+2],lt[i+3],1,R);
+  g.setTransform(...FM);g.imageSmoothingEnabled=true;g.drawImage(DKC,0,0);g.imageSmoothingEnabled=false;
+  // reflective lane lines on the roads you drew, and cat's-eyes at the exits
+  g.save();g.strokeStyle='rgba(190,200,255,.32)';g.lineWidth=1;g.setLineDash([Math.max(2,PPU*.22),Math.max(2,PPU*.22)]);
+  for(const e of edges){if(e.stub||e.pre||e.old)continue;const P=e.pts;g.beginPath();for(let j=0;j<P.length;j+=2){const[fx,fy]=toF(P[j],P[j+1]);j?g.lineTo(fx,fy):g.moveTo(fx,fy)}g.stroke()}
+  g.setLineDash([]);g.restore();
+  for(const en of ends){if(!en.n)continue;const[fx,fy]=toF(en.n.x,en.n.y),gr=g.createRadialGradient(fx,fy,0,fx,fy,PPU*.9);gr.addColorStop(0,en.col+'88');gr.addColorStop(1,en.col+'00');g.fillStyle=gr;g.fillRect(fx-PPU*.9,fy-PPU*.9,PPU*1.8,PPU*1.8)}}
 // ---- the moon: low gravity. A buggy gathers speed down a long straight and bounces higher; too fast and it floats off
 let MOONF=[],moonWarned=0;
 const MOON=()=>S?.L?.moon||null;
@@ -3770,8 +3804,8 @@ function celebrate(){if(!S.L){sfx.win();return}sfx.win();const now=performance.n
   pairList.forEach((q,i)=>{q.flash=now+i*.16;for(const en of[ends[q.a],ends[q.b]])for(const o of[0,1]){const[x,y]=laneEnd(en,o);fx.push({burst:1,x,y,col:en.col,t:-i*.25-o*.1})}})}
 function postcard(){try{msg=null;intro=null;draw();const p0=toF(T.fr[0],T.fr[1]),p1=toF(T.fr[2],T.fr[3]),fw=p1[0]-p0[0],fh=p1[1]-p0[1],[a,b]=fToS(...p0),[c2,d2]=fToS(...p1),x=Math.min(a,c2),y=Math.min(b,d2),ws=Math.abs(c2-a),hs=Math.abs(d2-b),Wp=360,sc=Wp/fw,Hp=Math.round(fh*sc),k=sc/Sc;
   const pc=mkC(Wp,Hp),c=pc.getContext('2d');c.imageSmoothingEnabled=true;c.fillStyle=P.ink;c.fillRect(0,0,Wp,Hp);
-  // a turned phone shows the map sideways with upright labels, so build the card from the map layers instead
-  if(rot){c.imageSmoothingEnabled=false;const cut=L=>c.drawImage(L,p0[0],p0[1],fw,fh,0,0,Wp,Hp);cut(F);for(let z=1;z<=3;z++){if(flyS?.[z])cut(flyS[z]);if(flyL?.[z])cut(flyL[z])}
+  // a turned phone: the card is the map just as it stood on screen, upright, garage, bridges and all
+  if(rot){const W2=360,H2=Math.round(W2*hs/ws),k2=W2/ws;pc.width=W2;pc.height=H2;c.setTransform(k2,0,0,k2,0,0);c.drawImage(cv,x*dpr,y*dpr,ws*dpr,hs*dpr,0,0,ws,hs);c.setTransform(1,0,0,1,0,0)
     /* every card is a plain snapshot of the city at work, never the light-trail replay */}
   else{c.setTransform(k,0,0,k,0,0);c.drawImage(cv,x*dpr,y*dpr,ws*dpr,hs*dpr,0,0,ws,hs)}return pc.toDataURL('image/jpeg',.78)}catch(e){return null}}
 let lastCard=null,FORCEB=null;
@@ -3887,10 +3921,12 @@ function fail(en,why0,now_){
   endBtns();$('end').classList.add('on');hud();
 }
 function ledHead(txt,col){
-  const c=$('endled'),w=textW(txt,1,true)+4,h=11,S_=4;c.width=w*S_;c.height=h*S_;const x=c.getContext('2d');
+  // the board is as tall as the letters plus one unlit row above and below, so no dead rows hang under the word
+  const c=$('endled'),w=textW(txt,1,true)+4,H0=14,S_=4,m=mkC(w,H0),mx=m.getContext('2d');text(mx,txt,2,2,'#fff',1,null,true);const px=mx.getImageData(0,0,w,H0).data;
+  let y0=H0,y1=-1;for(let yy=0;yy<H0;yy++)for(let xx=0;xx<w;xx++)if(px[(yy*w+xx)*4+3]>0){y0=Math.min(y0,yy);y1=Math.max(y1,yy)}if(y1<0){y0=2;y1=8}
+  const top=y0-1,h=y1-y0+3;c.width=w*S_;c.height=h*S_;const x=c.getContext('2d');
   x.fillStyle='#0a090e';x.fillRect(0,0,c.width,c.height);x.fillStyle='#1a1610';for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)x.fillRect(xx*S_+1,yy*S_+1,2,2);
-  const m=mkC(w,h),mx=m.getContext('2d');text(mx,txt,2,1,'#fff',1,null,true);const px=mx.getImageData(0,0,w,h).data;
-  x.fillStyle=col;x.shadowColor=col;x.shadowBlur=6;for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)if(px[(yy*w+xx)*4+3]>0)x.fillRect(xx*S_,yy*S_,3,3);
+  x.fillStyle=col;x.shadowColor=col;x.shadowBlur=6;for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)if(px[((yy+top)*w+xx)*4+3]>0)x.fillRect(xx*S_,yy*S_,3,3);
   c.style.width=Math.min(c.width,520)+'px';
 }
 function setHead(t_,col){$('endh').textContent=t_;ledHead(t_.toUpperCase(),col)}
@@ -4544,6 +4580,7 @@ function buildLayers(){
   // sand flats: wet ripples running with the shore
   tideQ=null;tideK=-1;if(WORLD.flats.length){tideQ=new Float32Array(N).fill(9);
     for(let i=0;i<N;i++){const wx=x0+(i%W+.5)/PPU,wy=y0+((i/W|0)+.5)/PPU;let q=9;for(const[cx,cy,rx,ry]of WORLD.flats)q=Math.min(q,blobQ(wx,wy,cx,cy,rx,ry));
+      if(q<1&&S.L?.dam){tideQ[i]=q;MAT[i]=M_BANK;const xx=i%W,yy=i/W|0,sl=Math.max(7,Math.round(1.2*PPU));LVL[i]=q>.9?3:q>.84?0:(xx%sl===0||yy%sl===0)?0:2;continue}
       if(q<1){tideQ[i]=q;MAT[i]=M_BANK;const xx=i%W,yy=i/W|0,sl=Math.max(7,Math.round(1.2*PPU)),hw=[.45,.7,.88].some(v=>Math.abs(q-v)<.012);
         LVL[i]=hw?3:(xx%sl===0||yy%sl===0)?0:q>.92?1:h3(xx>>2,(yy>>2)+T.id)<.2?2:1;
         if(xx%(sl*2)===3&&yy%sl===3&&q<.8)for(let a=0;a<3;a++)for(let b=0;b<2;b++){const j=i+b*W+a;if(j<N){MAT[j]=M_RAIL;LVL[j]=(a+b)%2?0:2}}}}}
@@ -5206,7 +5243,7 @@ function townMark(c,en,fx,fy){const u=Math.max(1,Math.round(OPU/14)),R_=(x,y,w,h
     R_(-3,-15,6,3,'#15111f');R_(-2,-14,4,2,'#fff4c0');R_(-2,-16,4,1,'#a83a2a');R_(-1,-17,2,1,'#15111f');
     {const a=(performance.now()/1600)%(Math.PI*2),L=14;c.globalAlpha=.22;c.fillStyle='#fff4c0';for(let k=3;k<L;k++)c.fillRect(fx+Math.round(Math.cos(a)*k)*u-u,fy+Math.round(-13+Math.sin(a)*k*.5)*u,2*u,u);c.globalAlpha=1}
     return 1}
-  if(nm==='Powerhouse'){R_(-13,7,27,1,sh);
+  if(nm==='Power Plant'){R_(-13,7,27,1,sh);
     // the turbine hall: tall lit windows, three penstocks running down from the dam, a transformer yard with a red light
     R_(-10,-6,20,13,'#5a5a66');R_(-10,-6,20,1,'#8a8a98');R_(-10,-7,20,1,'#3a3a46');for(let x=-8;x<9;x+=4){R_(x,-4,2,8,win);R_(x,-4,2,1,'#ffe8b0')}R_(-10,4,20,1,col);R_(-10,5,20,2,'#3a3446');
     for(let q=0;q<3;q++){R_(-13+q*2,-12+q,1,19-q,'#6a7486');R_(-13+q*2,-12+q,1,1,'#9aa4b6')}
@@ -5272,7 +5309,7 @@ function drawTown(c,en){if(en.roof)return;
   // the name goes on whichever side of the building is clear: not over a road, not on the line an exit's road
   // will most likely take, not out on the water
   // the terminal building is far wider than a badge: its name keeps clear of the whole building
-  const big=en.name==='Terminal'&&!S.L?.space?Math.max(1,Math.round(OPU/14))*16:en.name==='Docks'||en.name==='Boatyard'||en.name==='Market'||en.name==='Lodge'||en.name==='Powerhouse'||en.name==='School'||en.name==='Mall'||/ Ct$/.test(en.name)||en.name==='Ice House'?Math.max(1,Math.round(OPU/14))*13:0,ring=Math.max(Math.ceil(.85*OPU+4),big+2),hb=Math.max(B/2+3,big+3);
+  const big=en.name==='Terminal'&&!S.L?.space?Math.max(1,Math.round(OPU/14))*16:en.name==='Docks'||en.name==='Boatyard'||en.name==='Market'||en.name==='Lodge'||en.name==='Power Plant'||en.name==='School'||en.name==='Mall'||/ Ct$/.test(en.name)||en.name==='Ice House'?Math.max(1,Math.round(OPU/14))*13:0,ring=Math.max(Math.ceil(.85*OPU+4),big+2),hb=Math.max(B/2+3,big+3);
   const opts=en.tank?[[X,fy+Math.round(OPU*.5)+3],[fx+hb+4,fy-4],[fx-hb-w-4,fy-4]]:[[X,fy-ring-9],[X,fy+ring+4],[fx+hb,fy-4],[fx-hb-w,fy-4]];
   const roadsE=[...edges].filter(e=>!e.stub&&e.f!==2),lines=(S.gates||[]).map(g=>[g.bx,g.by,g.ux,g.uy]),[X0,Y0,X1,Y1]=S.L?.frame||[0,0,TW,TH];
   const bad=(x,y)=>inWater(x,y)||roadsE.some(e=>segD(x,y,e.pts)<RW*.75)||lines.some(([bx,by,ux,uy])=>{const k=(x-bx)*ux+(y-by)*uy;return k>0&&Math.abs((x-bx)*uy-(y-by)*ux)<.55});
@@ -5669,6 +5706,7 @@ function drawCars(list,sel){
     let[px,py,ux,uy]=pose(c,e,from,sd*sdW(e,c)*(1+.75*(c.po||0)));c.wx=px;c.wy=py;
         const lo=(c.lat||0)*(.4+(c.stop||0));
     let hd=null;if(e.hx&&hxSide==='z'&&garZ){const DN0=upDN(),G_=GAR(),h=hxH(e,from===e.a?c.pos:e.len-c.pos);hd=(px-G_.x)*DN0[0]+(py-G_.y)*DN0[1]+h}const[fx,fy]=toF(...(e.hx?hxLift(e,c,from,px-uy*lo,py+ux*lo):liftXY(e,px-uy*lo,py+ux*lo)));
+    if(DKH&&!(c.vis>0))DKH.push(fx,fy,ux,uy);
     if(window.__rec)__rec(c,px-uy*lo,py+ux*lo,ux,uy,e);
     // on a deck the car rides the arch it's drawn on: point it along the lifted path, not the flat road under it
     if(e.f===1&&!e.hx){const a_=liftXY(e,px-ux*.12,py-uy*.12),b_=liftXY(e,px+ux*.12,py+uy*.12),vx=b_[0]-a_[0],vy=b_[1]-a_[1],m_=Math.hypot(vx,vy);if(m_>1e-6){const bx=(ux+vx/m_)/2,by=(uy+vy/m_)/2,bm=Math.hypot(bx,by)||1;ux=bx/bm;uy=by/bm}}
@@ -6063,6 +6101,7 @@ function draw(){
   if(wreck?.e?.f===1&&!replay&&!expoCard)drawWreck(now);
   drawFogBank(now);
   if(GAR())drawGarage(now);
+  drawDark();
   if(drag&&drag.tool!=='erase'&&drag.w.length>1){const pv=previewBand();if(pv){g.setTransform(...FM);g.drawImage(pv,0,0)}}
   // paused mid-run the city cools and dims; the win replay looks like traffic-camera footage
   // sunset: the sky's glow lies across the map in hard bands, amber at the top edge through magenta to violet
@@ -6093,8 +6132,9 @@ function draw(){
   d.fillStyle='#4a5a90';d.globalAlpha=.55;
   for(const r of rain){r[0]-=1.5*r[2];r[1]+=4.5*r[2];if(r[1]>Oh){r[1]=-6;r[0]=Math.random()*(Ow+20)}if(r[0]<0)r[0]+=Ow;const x=Math.round(r[0]),y=Math.round(r[1]);for(let q=0;q<4;q++)d.fillRect(x+(q>>1),y-q*2,1,2)}
   d.globalAlpha=1;
-  drawWeather(d,now,wx);drawAmbient(d,now);
-  drawCityLife(d,lifeNow(now));
+  // with the lights out, nothing out there shows but what the headlights catch
+  if(!S.L?.dark){drawWeather(d,now,wx);drawAmbient(d,now);
+  drawCityLife(d,lifeNow(now))}
   // the ferry's ramps get the same dotted ring until a road reaches them
   if(FERRY&&(state==='build'||state==='run'))for(const n of[FERRY.e.a,FERRY.e.b])if(n.adj.length<2){const[cx,cy]=toO(n.x,n.y),R0=.42*OPU+3;d.fillStyle='#9ff5ff';
     for(let k=0;k<12;k++){const a=k/12*Math.PI*2;d.fillRect(Math.round(cx+Math.cos(a)*R0)-1,Math.round(cy+Math.sin(a)*R0)-1,2,2)}}
@@ -6407,7 +6447,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='313';
+const BUILD='314';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -6452,7 +6492,10 @@ function signs(now){
   // a route message goes once that route is joined
   if(msg?.q&&msg.rv!==netVer){msg.rv=netVer;if(state!=='build'||routeOK(msg.q)){msg=null;$('say').textContent=''}}
   if(msg&&!intro){if(!msg.shown)msg.shown=now;const a=msg.out?Math.max(0,1-(now-msg.out)/.3):Math.max(.05,Math.min(1,(now-msg.shown)/.2));
-    if(a<=0){msg=null;vboxOff('vmsg')}else{const top=probe&&(probe.marks||probe.wrong||probe.gap);vbox('vmsg','m'+msg.t0,'',msg.m,cx,top?Math.max(my,0)+10:my+mh-8,msg.col,a,maxW,!top)}}
+    const run=state==='run'||state==='pause';$('vmsg').classList.toggle('slim',run);
+    // during a run nobody should have to tap a notice away: it fades by itself
+    if(run&&!msg.out&&now-msg.shown>4.5)msg.out=now;
+    if(a<=0){msg=null;vboxOff('vmsg')}else{const top=probe&&(probe.marks||probe.wrong||probe.gap);vbox('vmsg','m'+msg.t0,'',msg.m,cx,run?Math.min(my+mh,h)-3:top?Math.max(my,0)+10:my+mh-8,msg.col,a,run?Math.min(vx1-vx0-16,560):maxW,run||!top)}}
   g.setTransform(dpr,0,0,dpr,0,0);g.drawImage(SG,0,0,w*2,h*2);
 }
 const starHTML=n=>[0,1,2].map(i=>`<span class="${i<n?'':'off'}">★</span>`).join('');
@@ -6550,7 +6593,7 @@ const CITYMAP=[
  ['Shortcut','Snow Day','Ice Road','Rooftop','No Left Turn','The Stack','Wildfire','Fault Line','Passing Place'],
  ['Hot Tar','Wider Road','Freight','Game Night','Crossover','Cloverleaf','Crossroads','Streetcar Hill','Dam Road'],
  ['First Road','Four Corners','Terminus','Grid','Last Call','Through Traffic','Ring Road','Main Drag','Cul-de-Sac'],
- ['Water Works','Pileup','The Crossing','Rush Downtown','Parking Garage','Rail Yard','Baggage','Swap Sides','~'],
+ ['Water Works','Pileup','The Crossing','Rush Downtown','Parking Garage','Rail Yard','Baggage','Swap Sides','Lights Out'],
  ['Zipper','Drawbridge','Low Bridge','Dockside','Railroad Crossing','Under the Tracks','Runway','Bypass','~'],
  ['~','~','Island Hop','Fish Market','~','~','The Piers','Flood Zone','~']];
 // between two districts runs a strip of town CGAP wide: each district's picture covers its half of it, and every road
@@ -6834,16 +6877,26 @@ function cityCar(c,k,x,y,ux,uy,q,brk){if(k<1.6){c.fillStyle='#ffe2a8';c.fillRect
 // another fading in elsewhere) only where a one-way road runs off the map
 const cityOnScr=(c,x,y)=>{const m=c.getTransform(),X_=m.a*x+m.c*y+m.e,Y_=m.b*x+m.d*y+m.f;return X_>-30&&Y_>-30&&X_<c.canvas.width+30&&Y_<c.canvas.height+30};
 function cityWander(c,dt,S,k,A,pa){const N=S.NET,R_=Math.random;
-  if(!CITY.walk){CITY.walk=[];const ok=[];for(let i=0;i<N.n;i++)if(N.Ds[i]!==-2&&N.A[i].length)ok.push(i);CITY.wok=ok;
-    CITY.wcap=Math.min(200,ok.length/3|0);for(let j=0;j<CITY.wcap;j++){const a=ok[R_()*ok.length|0],b=N.A[a][R_()*N.A[a].length|0];CITY.walk.push({a,b,f:R_(),v:4+R_()*5,fi:1})}}
+  // wanderers may use cut-off pieces too (only cross-town trips need the big one)
+  // every built level keeps its own share of cars, so none of them sits empty while the big ones soak up traffic
+  if(!CITY.walk){CITY.walk=[];const ok=[],D=CITY.lay.D,ti=new Int16Array(N.n).fill(-1);
+    for(let i=0;i<N.n;i++){if(!N.A[i].length)continue;ok.push(i);const x=N.X[i]/CPU,y=N.Y[i]/CPU;for(let t=0;t<D.length;t++){const m=D[t];if(x>=m.x&&x<m.x+m.w&&y>=m.y&&y<m.y+m.h){ti[i]=t;break}}}
+    const by=D.map(()=>[]);for(const i of ok)if(ti[i]>=0)by[ti[i]].push(i);
+    CITY.wok=ok;CITY.wti=ti;CITY.wby=by;CITY.wq=by.map(v=>v.length<4?0:Math.max(4,Math.min(12,v.length/8|0)));CITY.wcap=CITY.wq.reduce((s,v)=>s+v,0);CITY.wbal=0;
+    by.forEach((v,t)=>{for(let j=0;j<CITY.wq[t];j++){const a=v[R_()*v.length|0],b=N.A[a][R_()*N.A[a].length|0];CITY.walk.push({a,b,f:R_(),v:4+R_()*5,fi:1})}})}
+  const needy=()=>{const n=CITY.wq.map(()=>0);for(const q of CITY.walk){const t=CITY.wti[q.a];if(t>=0)n[t]++}let bt=-1,bd=0;CITY.wq.forEach((v,t)=>{const d=v-n[t];if(d>bd){bd=d;bt=t}});return{n,bt,bd}};
+  const spawnAt=t=>{const v=t>=0?CITY.wby[t]:CITY.wok,a=v[R_()*v.length|0];return[a,N.A[a][R_()*N.A[a].length|0]]};
+  // twice a second, a car out of sight in a crowded level moves to a level that has run short
+  if((CITY.wbal-=dt)<=0){CITY.wbal=.5;const{n,bt,bd}=needy();if(bt>=0&&bd>=2){const q=CITY.walk.find(q=>{const t=CITY.wti[q.a];return q.out==null&&t>=0&&n[t]>CITY.wq[t]&&q.x!=null&&!cityOnScr(c,q.x,q.y)});
+    if(q){[q.a,q.b]=spawnAt(bt);q.f=R_()*.5;q.fi=0;q.hx=null}}}
   // trips that arrive join the wanderers, so drop one that is out of sight to keep the count steady
   if(CITY.walk.length>CITY.wcap){const j=CITY.walk.findIndex(q=>q.x!=null&&!cityOnScr(c,q.x,q.y));if(j>=0)CITY.walk.splice(j,1)}
-  const bdk=cityDark(),X=N.X,Y=N.Y;
+  const X=N.X,Y=N.Y;
   const next=q=>{const{a,b}=q,o=N.A[b].filter(n=>n!==a);if(!o.length){if(N.A[b].includes(a))return a;return -1}
     const ux=X[b]-X[a],uy=Y[b]-Y[a],l=Math.hypot(ux,uy)||1;let tot=0;const w=o.map(n=>{const vx=X[n]-X[b],vy=Y[n]-Y[b],m=Math.hypot(vx,vy)||1,cs=(ux*vx+uy*vy)/(l*m);const v=Math.pow(Math.max(.04,1+cs),3);tot+=v;return v});
     let r=R_()*tot;for(let i=0;i<o.length;i++){r-=w[i];if(r<=0)return o[i]}return o[o.length-1]};
-  for(const q of CITY.walk){if(q.out!=null){q.out-=dt;if(q.out<=0){const a=CITY.wok[R_()*CITY.wok.length|0];q.a=a;q.b=N.A[a][R_()*N.A[a].length|0];q.f=0;q.fi=0;q.out=null;q.hx=null}}
-    else{const l=Math.hypot(X[q.b]-X[q.a],Y[q.b]-Y[q.a])||1;q.f+=q.v*dt*(bdk>=0&&N.Ds[q.b]===bdk?.35:1)/l;let g=0;
+  for(const q of CITY.walk){if(q.out!=null){q.out-=dt;if(q.out<=0){[q.a,q.b]=spawnAt(needy().bt);q.f=0;q.fi=0;q.out=null;q.hx=null}}
+    else{const l=Math.hypot(X[q.b]-X[q.a],Y[q.b]-Y[q.a])||1;q.f+=q.v*dt/l;let g=0;
       while(q.f>=1&&g++<8){const n=next(q);if(n<0){q.f=1;q.out=.8;break}q.f-=1;q.a=q.b;q.b=n}}
     q.fi=Math.min(1,q.fi+dt);const a=q.a,b=q.b,f=Math.min(1,q.f),l=Math.hypot(X[b]-X[a],Y[b]-Y[a])||1,ux=(X[b]-X[a])/l,uy=(Y[b]-Y[a])/l;
     if(q.hx==null){q.hx=ux;q.hy=uy}else{const e=Math.min(1,dt*9);q.hx+=(ux-q.hx)*e;q.hy+=(uy-q.hy)*e;const m=Math.hypot(q.hx,q.hy)||1;q.hx/=m;q.hy/=m}
@@ -6919,11 +6972,6 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
   cityWander(c,dt,S,k,A,pa);
   c.globalAlpha=1;
   cityTrips(c,dt,S);
-  {const bd=cityDark();if(bd>=0){const m=L.D.find(o=>o.i===bd),u=(performance.now()-CITY.bo.t0)/1000,fl=u<.9&&(now*16|0)%2,back=(CITY.bo.end-performance.now())/1000;
-    if(m){const fa=back<1?Math.max(0,back):1;c.fillStyle=`rgba(2,2,8,${(fl?.25:.62)*fa})`;c.fillRect(m.x*CPU,m.y*CPU,m.w*CPU,m.h*CPU);
-      }
-    // three-star districts keep a small green generator light burning
-    for(const g_ of L.D)if((store.tiles[g_.i]?.stars||0)>=3&&store.tiles[g_.i]?.done&&Math.sin(now*4+g_.i)>-.6){c.fillStyle='#5dff9a';c.fillRect(Math.round((g_.x+g_.w-.5)*CPU),Math.round((g_.y+.5)*CPU),1,1)}}}
   for(const[x,y]of S.cranes)if(Math.sin(now*3+x)>0){c.fillStyle='#ff3b30';c.fillRect(x,y,1,1)}
   c.restore();cityFollowCam(dt);
   const hv=L.D.find(o=>o.i===(CITY.sel>=0?CITY.sel:CITY.hov));if(hv){c.strokeStyle=store.tiles[hv.i]?.done?'#ffc457':'#8a84a8';c.lineWidth=2;c.strokeRect(CITY.x+hv.x*CITY.z-2,CITY.y+hv.y*CITY.z-2,hv.w*CITY.z+4,hv.h*CITY.z+4)}
@@ -6946,8 +6994,6 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
     if(LB.some(o=>Math.abs(o[0]-cx)<(o[2]+tw)/2+4&&Math.abs(o[1]-cy)<(o[3]+th)/2+2))continue;LB.push([cx,cy,tw,th]);
     c.fillStyle='rgba(8,6,14,.88)';c.fillRect(cx-tw/2,cy-th/2,tw,th);if(d.i===nx){c.strokeStyle='#ffc457';c.lineWidth=2;c.strokeRect(cx-tw/2+1,cy-th/2+1,tw-2,th-2)}
     c.fillStyle=d.i===nx?'#ffc457':'#8a84a8';c.fillText(t,cx,cy+1)}}
-  {const bd=cityDark(),d=L.D.find(o=>o.i===bd);if(d){const[cx,cy]=V.rot?V.toS(CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z):[CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z],t='BLACKOUT',tw=c.measureText(t).width+12;
-    if(d.i!==CITY.sel&&d.i!==CITY.hov){c.fillStyle='rgba(8,6,14,.85)';c.fillRect(cx-tw/2,cy-11,tw,22);c.strokeStyle='#ffc457';c.lineWidth=1;c.strokeRect(cx-tw/2+.5,cy-10.5,tw-1,21);c.fillStyle=(now*2|0)%2?'#ffc457':'#a07a30';c.fillText(t,cx,cy+1)}}}
   // the planned expressways say what opens them, once you're close enough to read it
   CITY.locks=[];L.xway.forEach((p,kx)=>{if(S.xwOn(kx))return;const q=p[Math.round(p.length*(kx?.62:.38))],vx=CITY.x+q[0]*CITY.z,vy=CITY.y+q[1]*CITY.z,[cx,cy]=V.rot?V.toS(vx,vy):[vx,vy];
     if(cx<-12||cy<-12||cx>r.width+12||cy>r.height+12)return;CITY.locks.push({vx,vy,kx});const X=Math.round(cx),Y=Math.round(cy);
@@ -6958,29 +7004,16 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
     c.fillStyle='rgba(8,6,14,.88)';c.fillRect(cx-tw/2,cy-12,tw,24);c.strokeStyle=dn?'#ffc457':'#3a3456';c.lineWidth=2;c.strokeRect(cx-tw/2,cy-12,tw,24);c.fillStyle=dn?'#ffc457':'#8a84a8';c.fillText(nm,cx,cy+1)}}
 // trips across town: a car leaves a finished job on the roads you built, takes the avenues and the streets between jobs,
 // and drives into another finished job. With one job done, cars drive out of it to the edge of the city
-// rolling blackouts: now and then a finished district loses power. Traffic goes around it; three-star jobs run their own generators
 function cityPath(N,o,tgt,bd){const prev=new Int32Array(N.n).fill(-1),Q=[o];prev[o]=o;let end=-1;
   for(let h=0;h<Q.length;h++){const u=Q[h];if(tgt.has(u)&&h>0){end=u;break}for(const v of N.A[u])if(prev[v]<0&&(bd<0||N.Ds[v]!==bd||tgt.has(v))){prev[v]=u;Q.push(v)}}
   if(end<0)return null;const path=[];for(let u=end;u!==o;u=prev[u])path.push(u);path.push(o);return path.reverse()}
-const cityDark=()=>CITY.bo&&performance.now()<CITY.bo.end?CITY.bo.d:-1;
-function cityBlackout(S){const now=performance.now();if(!CITY.boNext){CITY.boNext=now+9000;return}
-  if(CITY.bo&&now>=CITY.bo.end){if(!CITY.fol)$('cradio').innerHTML='Power is back in <b>'+LEVELS[CITY.bo.d].name+'</b>';CITY.bo=null}
-  if(CITY.bo||now<CITY.boNext)return;CITY.boNext=now+26000+Math.random()*14000;
-  const N=S.NET,ok=[...new Set(N.Ds.filter(d=>d>=0))].filter(d=>store.tiles[d]?.done&&(store.tiles[d].stars||0)<3&&d!==CITY.bo?.d);
-  const gen=[...new Set(N.Ds.filter(d=>d>=0))].filter(d=>(store.tiles[d]?.stars||0)>=3);
-  if(!ok.length||ok.length+gen.length<2)return;const d=ok[(Math.random()*ok.length)|0];CITY.bo={d,t0:now,end:now+14000+Math.random()*6000};
-  // cars already headed through the dark district find another way; cars inside it sit tight
-  for(const t of CITY.trips||[]){const k=Math.floor(t.s);if(N.Ds[t.path[k]]===d)continue;const rest=t.path.slice(k);if(!rest.some(u=>N.Ds[u]===d))continue;
-    if(t.to===d)continue;const tgt=new Set([t.path[t.path.length-1]]),np=cityPath(N,t.path[k],tgt,d);if(np&&np.length>1){t.path=t.path.slice(0,k).concat(np);t.seq=[...new Set(t.path.map(u=>N.Ds[u]).filter(x=>x>=0))]}}
-  if(!CITY.fol)$('cradio').innerHTML='Blackout in <b>'+LEVELS[d].name+'</b>. Traffic is going around it'+(gen.length?'. Three-star levels have their own generators':'')}
 function cityTripNew(S){const N=S.NET,ds=[...new Set(N.Ds.filter(d=>d>=0))];if(!ds.length)return null;const R_=Math.random,pick=a=>a[(R_()*a.length)|0];
   const nodesOf=d=>{const o=[];for(let i=0;i<N.n;i+=3)if(N.Ds[i]===d)o.push(i);return o};
   const d0=pick(ds),o=pick(nodesOf(d0));let tgt;
   if(ds.length>1){const d1=pick(ds.filter(d=>d!==d0)),q=nodesOf(d1);tgt=new Set(q.filter((_,k)=>k%4===0))}
   else{tgt=new Set();for(let i=0;i<N.n;i+=2)if(N.Ds[i]===-1&&(N.X[i]<4||N.Y[i]<4||N.X[i]>S.Wp-4||N.Y[i]>S.Hp-4))tgt.add(i)}
   if(o==null||!tgt.size)return null;
-  const bd=cityDark();if(bd>=0&&(d0===bd||[...tgt].some(i=>N.Ds[i]===bd)))return null;
-  const path=cityPath(N,o,tgt,bd);if(!path||path.length<40)return null;const end=path[path.length-1];
+  const path=cityPath(N,o,tgt,-1);if(!path||path.length<40)return null;const end=path[path.length-1];
   const seq=[];for(const u of path){const d=N.Ds[u];if(d>=0&&seq[seq.length-1]!==d)seq.push(d)}
   return{path,s:0,v:9+R_()*5,seq,from:d0,to:ds.length>1?N.Ds[end]:-1}}
 function cityTrips(c,dt,S){const K=CITY.z/CPU,N=S.NET,nd=new Set(N.Ds.filter(d=>d>=0)).size;if(!nd){CITY.trips=[];return}
@@ -6989,8 +7022,8 @@ function cityTrips(c,dt,S){const K=CITY.z/CPU,N=S.NET,nd=new Set(N.Ds.filter(d=>
   const cap=CITY.trips.length?(now_-(CITY.tripT||0)>120?(CITY.tripT=now_,1):0):30;
   while(CITY.trips.length<want&&tries++<cap){const t=cityTripNew(S);if(t&&CITY.tripsSeeded&&cityOnScr(c,N.X[t.path[0]],N.Y[t.path[0]]))continue;if(t){if(!CITY.trips.length||CITY.tripsSeeded)CITY.trips.push(t);else{t.s=Math.random()*t.path.length*.8;CITY.trips.push(t)}}}
   CITY.tripsSeeded=1;
-  cityBlackout(S);const bdk=cityDark();
-  for(const t of CITY.trips){const ink=bdk>=0&&N.Ds[t.path[Math.floor(t.s)]]===bdk;t.s+=t.v*dt*(ink?.25:.7);const k=Math.min(t.path.length-2,Math.floor(t.s)),a=t.path[k],b=t.path[k+1],f=t.s-k,x0=N.X[a]+(N.X[b]-N.X[a])*f,y0=N.Y[a]+(N.Y[b]-N.Y[a])*f,
+  
+  for(const t of CITY.trips){t.s+=t.v*dt*.7;const k=Math.min(t.path.length-2,Math.floor(t.s)),a=t.path[k],b=t.path[k+1],f=t.s-k,x0=N.X[a]+(N.X[b]-N.X[a])*f,y0=N.Y[a]+(N.Y[b]-N.Y[a])*f,
       l=Math.hypot(N.X[b]-N.X[a],N.Y[b]-N.Y[a])||1,ux=(N.X[b]-N.X[a])/l,uy=(N.Y[b]-N.Y[a])/l,x=x0-uy*.8,y=y0+ux*.8;t.x=x;t.y=y;t.ux=ux;t.uy=uy;
     if(t===CITY.fol){c.strokeStyle='#ffc457';c.lineWidth=.6;c.beginPath();c.arc(x,y,3.2,0,7);c.stroke()}
     // a car pulls out of its block, it doesn't pop into being
