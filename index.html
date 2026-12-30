@@ -354,12 +354,26 @@ function drawTank(now){const HL=WORLD.hill;if(!HL?.tank)return;const en=ends.fin
   if(Math.sin(now*2.2)>-.2){const[lx,ly]=P2(0,0,leg+th+hr+.06);G.fillStyle='#ff3040';G.fillRect(Math.round(lx)-px,Math.round(ly)-px,px*2,px*2)}}
 // a turnout: a paved pull-out beside the one-lane road, on whichever side has land, with a line where it meets the road
 // the dam: a concrete face below the crest road, stepped, with the spillway gates over the dry bed; they open when the flood comes
-function drawDam(){const D=S.L?.dam;if(!D)return;const G=g;G.setTransform(...FM);const u=Math.max(1,Math.round(PPU/14)),[ax,ay]=toF(D.x0,D.y+.32),[bx,by]=toF(D.x1,D.y+1.05),now=performance.now()/1000;
+function drawDam(){const D=S.L?.dam;if(!D)return;damWater(D);const G=g;G.setTransform(...FM);const u=Math.max(1,Math.round(PPU/14)),[ax,ay]=toF(D.x0,D.y+.32),[bx,by]=toF(D.x1,D.y+1.05),now=performance.now()/1000;
   G.fillStyle='#6a6a76';G.fillRect(ax,ay,bx-ax,by-ay);G.fillStyle='#8a8a96';G.fillRect(ax,ay,bx-ax,u*2);G.fillStyle='#55555f';for(let y=ay+u*4;y<by;y+=u*4)G.fillRect(ax,y,bx-ax,u);
   for(let x=ax+u*10;x<bx-u*4;x+=u*14)G.fillRect(Math.round(x),ay,u,by-ay);G.fillStyle='rgba(0,0,0,.35)';G.fillRect(ax,by,bx-ax,u*2);
   const F=WORLD.flats[0];if(!F)return;const[gx0]=toF(F[0]-F[2]*.8,0),[gx1]=toF(F[0]+F[2]*.8,0),n=3,w=(gx1-gx0)/n,op=tideL||0;
   for(let k=0;k<n;k++){const x=gx0+k*w;G.fillStyle=op>0?'#1d3a78':'#2a2a34';G.fillRect(Math.round(x+u),ay,Math.round(w-u*2),by-ay);G.fillStyle='#9a9aa8';G.fillRect(Math.round(x+u),Math.round(ay+(by-ay)*op*.7),Math.round(w-u*2),u*2);
     if(op>0){G.globalAlpha=Math.min(1,op*1.6);for(let j=0;j<5;j++){const yy=ay+((now*90+j*37+k*13)%(by-ay+u*8));G.fillStyle=j%2?'#9ab4e0':'#4a7ac0';G.fillRect(Math.round(x+u*2+((j*5+k*3)%Math.max(1,Math.round(w-u*5)))),Math.round(yy),u*2,u*3)}G.globalAlpha=1}}}
+// below the dam: pipes carry the lake down to the Power Plant, the used water runs out of it into the spillway,
+// and a shallow river always runs down the middle of the channel. Roads pass over all of it
+function damWater(D){const F=WORLD.flats[0];if(!F||!MAT)return;const G=g,u=Math.max(1,Math.round(PPU/14)),now=performance.now()/1000,RD=new Set([4,5,8,9,13,14]);
+  const road=(fx,fy)=>{const i=(fy|0)*Fw+(fx|0);return RD.has(MAT[i])};
+  const run=(x0,y0,x1,y1,w,body,lip,flow)=>{const[a,b]=toF(x0,y0),[c,d]=toF(x1,y1),L=Math.hypot(c-a,d-b)||1,ux=(c-a)/L,uy=(d-b)/L,hw=w*PPU/2;
+    for(let t=0;t<L;t+=u)for(let o=-hw;o<hw;o+=u){const px=Math.round(a+ux*t-uy*o),py=Math.round(b+uy*t+ux*o);if(px<0||py<0||px>=Fw||py>=Fh||road(px,py))continue;
+      let col=Math.abs(o)>hw-u*1.5?lip:body;if(flow){const ph=(t/u-now*flow*9+Math.abs(o)*.37/u)%11;if(ph>=0&&ph<1.6&&Math.abs(o)<hw-u*2)col=(Math.round(t/u)%3)?'#4a7ac0':'#9ab4e0'}G.fillStyle=col;G.fillRect(px,py,u,u)}};
+  G.setTransform(...FM);const town=S.towns?.[0]||null,tx=town?town.x:16.2,ty=town?town.y:8,y0=D.y+1.05,yEnd=Math.min(F[1]+F[3]*.92,(T.y1||14)-.2);
+  // the river down the spillway
+  run(F[0],y0,F[0],yEnd,.42,'#122452','#1d3a78',1.2);
+  // the plant's outflow into it
+  run(tx-.9,ty+.25,F[0]+.2,ty+.7,.26,'#122452','#1d3a78',1);
+  // three steel pipes from the foot of the dam down to the plant
+  for(const dx of[-.42,0,.42])run(tx+dx,y0,tx+dx,ty-.75,.2,'#8a8a98','#4a4a58',0)}
 let LAMPS=[];
 // street lamps, drawn live: a post with its shadow, the arm over the curb, a bright head, and a warm pool that runs along the street
 function drawLamps(){if(!LAMPS.length)return;const G=g;G.setTransform(...FM);const u=Math.max(1,Math.round(PPU/14)),now=performance.now()/1000;
@@ -2759,7 +2773,7 @@ function failBoat(){
   state='fail';paused=true;sfx.fail();cv.classList.remove('shake');void cv.offsetWidth;cv.classList.add('shake');
   setHead('Bridge stuck','#ff3b30');$('endstars').innerHTML='';
   $('endp').textContent='A boat waited too long. Tap the bridge when one comes.';
-  failHint=null;$('endrow').innerHTML='<button class="pri" id="ekeep">Edit</button><button id="erestart">Start over</button><button id="emap">Levels</button>';
+  failHint=null;$('endrow').innerHTML='<button class="pri" id="ekeep">Edit</button><button id="erestart">Start over</button>';
   endBtns();$('end').classList.add('on');$('end').classList.remove('strip','top','side','left');hud()}
 
 /* ---- the car ferry: a boat that carries a few cars at a time across water no road has to cross ---- */
@@ -3917,7 +3931,7 @@ function fail(en,why0,now_){
   {const E_=$('end');E_.classList.add('strip');let low=true;if(failSpot){const[,sy]=toS(failSpot.x,failSpot.y);low=sy>cv.clientHeight*.5}const side=innerHeight<500&&innerWidth>innerHeight*1.3;E_.classList.toggle('side',side);if(side){let lft=false;if(failSpot){const[sx]=toS(failSpot.x,failSpot.y);lft=sx>cv.clientWidth*.5}E_.classList.toggle('left',lft)}E_.classList.toggle('top',!side&&!!failSpot&&low);E_.style.paddingTop=E_.classList.contains('top')?Math.round(document.querySelector('header').getBoundingClientRect().bottom+6)+'px':''}
   for(let h_=0;h_<4;h_++)setTimeout(()=>sfx.honk?.(),h_*110);
   failHint=lit?(S.fly?'fly':S.tun?'tun':'road'):null;
-  $('endrow').innerHTML='<button class="pri" id="ekeep">Edit</button><button id="erestart">Start over</button><button id="emap">Levels</button>';
+  $('endrow').innerHTML='<button class="pri" id="ekeep">Edit</button><button id="erestart">Start over</button>';
   endBtns();$('end').classList.add('on');hud();
 }
 function ledHead(txt,col){
@@ -6447,7 +6461,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='314';
+const BUILD='315';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
