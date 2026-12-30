@@ -614,7 +614,7 @@ const LEVELS=[
   lakes:[[12,2.3,5.2,4.7],[12,12.7,5.2,4.7]],islands:[[10.4,6.7,.8],[13.6,8.3,.8]],
   old:[{p:[[6.2,7.5],[9,7.5],[12,7.5],[15,7.5],[17.8,7.5]],one:1}],
   routes:[[1,3],[3,1],[2,0],[0,2]],oldfast:1,fly:1,tun:false,budget:160,goal:50,R:.4,
-  target:{a:58,c:3}},
+  target:{a:63,c:3}},
  {name:'Dam Road',mood:'cold',deco:[['roof',1.2,10.8,2.4,1.2,'TACKLE','cyan']],twist:"Trucks aren't allowed on the dam. When the spillway opens, the low road floods.",
   towns:[[16.2,8,'Powerhouse']],gates:[['N',20.6,1],['W',3.4,2],['S',6,1],['S',18,2]],frame:[1,1,23,13],
   lakes:[[12.4,1,6.8,3]],flats:[[12,10.8,1.5,4.9]],tide:{every:30,high:12,first:14},dam:{x0:5.2,x1:19.6,y:4.7},
@@ -657,7 +657,7 @@ const LEVELS=[
 ];
 
 // gold: our own best plan, cost and speed together in one run. Shown once a stop has all three stars
-const GOLD={'Crossover':[99,15],'Hot Tar':[219,30],'Fault Line':[136,30],'Sunrunner':[30,30],'Red Canyon':[66,33],'Bypass':[150,30],'Baggage':[140,38],'Runway':[184,30],'Pileup':[236,30],'Drawbridge':[132,25],'First Road':[42,37],'Crossroads':[79,38],'Ring Road':[49,27],'Four Corners':[82,28],'Main Drag':[123,31],'Swap Sides':[158,30],'Under the Tracks':[178,38],'Through Traffic':[62,33],'Railroad Crossing':[120,27],'The Piers':[242,24],'The Crossing':[117,23],'Freight':[84,39],'Game Night':[195,23],'Grid':[135,30],'No Left Turn':[101,21],'Parking Garage':[92,16],'Rush Downtown':[160,27],'Flood Zone':[203,32],'Snow Day':[171,39],'Terminus':[343,37],'Cloverleaf':[89,29],'The Stack':[261,32],'Zipper':[52,24],'Last Call':[107,24],'Wider Road':[115,30],'Shortcut':[253,34],'Wildfire':[130,30],'Ice Road':[115,30],'Dockside':[116,30],'Streetcar Hill':[170,30],'Moon Base':[31,30]};
+const GOLD={'Rail Yard':[180,22],'Water Works':[78,30],'Rooftop':[167,30],'Dam Road':[77,30],'Passing Place':[56,15],'Low Bridge':[179,30],'Fish Market':[146,30],'Island Hop':[118,30],'Cul-de-Sac':[125,17],'Crossover':[99,15],'Hot Tar':[219,30],'Fault Line':[136,30],'Sunrunner':[30,30],'Red Canyon':[66,33],'Bypass':[150,30],'Baggage':[140,38],'Runway':[184,30],'Pileup':[236,30],'Drawbridge':[132,25],'First Road':[42,37],'Crossroads':[79,38],'Ring Road':[49,27],'Four Corners':[82,28],'Main Drag':[123,31],'Swap Sides':[158,30],'Under the Tracks':[178,38],'Through Traffic':[62,33],'Railroad Crossing':[120,27],'The Piers':[242,24],'The Crossing':[117,23],'Freight':[84,39],'Game Night':[195,23],'Grid':[135,30],'No Left Turn':[101,21],'Parking Garage':[92,16],'Rush Downtown':[160,27],'Flood Zone':[203,32],'Snow Day':[171,39],'Terminus':[343,37],'Cloverleaf':[89,29],'The Stack':[261,32],'Zipper':[52,24],'Last Call':[107,24],'Wider Road':[115,30],'Shortcut':[253,34],'Wildfire':[130,30],'Ice Road':[115,30],'Dockside':[116,30],'Streetcar Hill':[170,30],'Moon Base':[31,30]};
 // hand-drawn roads wobble: speed by a mile an hour, cost by a thousand. Matching our best allows both
 LEVELS.forEach(L=>{const g=GOLD[L.name];if(g)L.gold={a:g[0],s:g[1]-1}});
 // every level is played upright on a phone, so a frame that is too thin or too square for the screen grows until
@@ -2453,7 +2453,7 @@ const STAR3={
   'Water Works':B3('Max grade 8%',()=>hillMaxG()>0&&hillMaxG()<=.085,()=>hillMaxG()?Math.round(hillMaxG()*100)+'%':'–'),
   'Rooftop':B3('Ramp grade 8% or less',()=>hxMaxG()>0&&hxMaxG()<=.08,()=>hxMaxG()?(hxMaxG()*100).toFixed(1)+'%':'–'),
 };
-const STAR3SH={'Hot Tar':'Paved 15 s','Fault Line':'Max wait 10 s','Baggage':'Bags lost','Water Works':'Grade 8%','Rooftop':'Grade 8%','Pileup':'Max wait 30 s','Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Main St stops','Wider Road':'Extra cars','Swap Sides':'Max wait 4 s','Under the Tracks':'Max wait 16 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Max wait 30 s','The Piers':'Piers used','Zipper':'Max wait 50 s','The Crossing':'Ferry load','Freight':'No cracks','Shortcut':'Max wait 15 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Last Call':'Club Row 17 s','Rush Downtown':'Bus max 12 s','Flood Zone':'Flood holds','Wildfire':'No homes burn','Ice Road':'Ice held','Dockside':'Max wait 3 s','Streetcar Hill':'Max wait 5 s','Moon Base':'No liftoffs','Sunrunner':'Lose 1 or less','Bypass':'Max wait 8 s','Runway':'Max wait 8 s','Snow Day':'Max wait 10 s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings'};
+const STAR3SH={'Dam Road':'Max wait 9 s','Fish Market':'Max wait 9 s','Low Bridge':'Train stops','Hot Tar':'Paved 15 s','Fault Line':'Max wait 10 s','Baggage':'Bags lost','Water Works':'Grade 8%','Rooftop':'Grade 8%','Pileup':'Max wait 30 s','Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Main St stops','Wider Road':'Extra cars','Swap Sides':'Max wait 4 s','Under the Tracks':'Max wait 16 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Max wait 30 s','The Piers':'Piers used','Zipper':'Max wait 50 s','The Crossing':'Ferry load','Freight':'No cracks','Shortcut':'Max wait 15 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Last Call':'Club Row 17 s','Rush Downtown':'Bus max 12 s','Flood Zone':'Flood holds','Wildfire':'No homes burn','Ice Road':'Ice held','Dockside':'Max wait 3 s','Streetcar Hill':'Max wait 5 s','Moon Base':'No liftoffs','Sunrunner':'Lose 1 or less','Bypass':'Max wait 8 s','Runway':'Max wait 8 s','Snow Day':'Max wait 10 s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings'};
 const star3=()=>S?.L&&!S.L.endless?STAR3[S.L.name]||null:null;
 const evNow=()=>Math.max(QS.ev,QS.evT!=null?t-QS.evT:0);
 function qsCar(c,e,dt,from){if(c.sp<.1&&!c.atStop&&!c.poW&&!c.yw&&!c.van&&!c.crash)c.qw=(c.qw||0)+dt;else{c.qw=0;c.hb=0}
@@ -6407,7 +6407,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='309';
+const BUILD='310';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
