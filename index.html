@@ -3667,10 +3667,10 @@ function cityWin(L){const f=L.frame||[0,0,TW,TH],w=f[2]-f[0],h=f[3]-f[1],s=Math.
 // a cell's window with a margin all round (TPAD City units), shifted by whole cells for a cell beside the job
 function tileWin(L,dc=0,dr=0){const W_=cityWin(L),p=TPAD/W_.s,sx=dc*TW/W_.s,sy=dr*TH/W_.s;return{x0:W_.x0-p+sx,y0:W_.y0-p+sy,x1:W_.x1+p+sx,y1:W_.y1+p+sy}}
 // drawn at the game's own sharpness: one picture pixel for each map pixel
-function cityTile(win){tileBusy=true;try{const W_=win||tileWin(S.L);FORCEB=[W_.x0,W_.y0,W_.x1,W_.y1];resize();msg=null;intro=null;draw();
+function cityTile(win,bg){tileBusy=true;try{const W_=win||tileWin(S.L);FORCEB=[W_.x0,W_.y0,W_.x1,W_.y1];resize();msg=null;intro=null;draw();
     const Wp=Math.min(900,F.width),Hp=Math.round(Wp*F.height/F.width),pc=mkC(Wp,Hp),c=pc.getContext('2d');c.imageSmoothingEnabled=Wp<F.width;c.fillStyle=P.ink;c.fillRect(0,0,Wp,Hp);
     const cut=L=>c.drawImage(L,0,0,L.width,L.height,0,0,Wp,Hp);cut(F);for(let z=1;z<=3;z++){if(flyS?.[z])cut(flyS[z]);if(flyL?.[z])cut(flyL[z])}
-    return{u:pc.toDataURL('image/jpeg',.84),v:TILEV,pad:TPAD}}catch(e){return null}finally{FORCEB=null;T.vk='';resize();draw();tileBusy=false}}
+    return{u:pc.toDataURL('image/jpeg',.84),v:TILEV,pad:TPAD}}catch(e){return null}finally{FORCEB=null;T.vk='';resize();if(!bg)draw();tileBusy=false}}
 function win(){
   const cm=commute();
   const tg=S.L?.target,g3=star3(),mA=Math.round(spent),mC=Math.round(cm*100)/100,mS=mphOf(cm),tS=mphOf(tg?.c),ok3=g3?!!g3.ok():mS>=tS,met=tg?[mA<=tg.a,ok3]:null,v3=g3?g3.val():'';
@@ -6184,7 +6184,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='302';
+const BUILD='303';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -6193,7 +6193,7 @@ function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.s
 if('serviceWorker'in navigator&&location.protocol==='https:'&&window.top===window.self)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 freshen();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')freshen()});
 $('levels').onclick=menu;
-$('back').onclick=()=>{$('menu').classList.remove('on')};
+$('back').onclick=()=>{tileStop?.();$('menu').classList.remove('on')};
 $('cityb').onclick=cityOpen;$('cfollow').onclick=()=>{if(CITY.fol||CITY.folNext)cityUnfollow();else cityFollow()};$('cback').onclick=()=>{cityUnfollow();$('city').classList.remove('on');CITY.anim=null;cancelAnimationFrame(CITY.raf)};
 // messages appear on a roadside sign at the foot of the map, never as web pop-ups
 let msg=null,intro=null;
@@ -6261,21 +6261,24 @@ function cardPic(cv,L,rec){cv.dataset.n=L.name;const o=rec?.done&&!L.space?tileG
   const im=new Image();im.onload=()=>{const k=im.naturalWidth/(TW+2*o.pad),p=o.pad*k;rotPic(cv,im,p,p,im.naturalWidth-2*p,im.naturalHeight-2*p)};im.src=o.u}
 // every City cell gets its picture in the background while the job list or the City is open, one cell at a time: jobs
 // you've won (as you left them), jobs still to do (as they stand) and the empty cells (the city running on past a neighbor)
-let backT=null;
+let backT=null,lastTouch=0,tileStop=null;
+// the background pictures cost a second or more of work each: they wait while a finger is on the screen or the list is moving
+for(const ev_ of['pointerdown','touchstart','wheel','scroll','keydown'])addEventListener(ev_,()=>{lastTouch=performance.now()},{capture:true,passive:true});
 function tileTodo(){const L=CITY.lay||(CITY.lay=cityLayout()),out=[];
   for(const m of L.D){const n=LEVELS[m.i].name,dn=!!store.tiles[m.i]?.done,k=dn?n:'base:'+n;if(!tileGet(k))out.push({k,i:m.i})}
   for(const e of L.E){const k='fill:'+e.r+','+e.c;if(!tileGet(k))out.push({k,i:e.i,dc:e.dc,dr:e.dr})}
   return out}
-function tileBackfill(){clearTimeout(backT);backT=setTimeout(()=>tilesReady.then(tileRun),700)}
+function tileBackfill(){clearTimeout(backT);backT=setTimeout(()=>tilesReady.then(tileRun),1500)}
 function tileRun(){clearTimeout(backT);if(T&&(T.endless||state!=='build'))return;const todo=tileTodo();if(!todo.length)return;
   const id0=T?T.id:null,cur=store.cur,mode=store.mode;let n=0;
   const quiet=i=>{const mo=$('menu').classList.contains('on');tileBusy=true;try{enter(i)}finally{tileBusy=false}if(mo)$('menu').classList.add('on')};
-  const fin=back=>{if(back&&id0!=null&&T?.id!==id0)quiet(id0);store.cur=cur;store.mode=mode;persist()};
+  const fin=back=>{tileStop=null;clearTimeout(backT);if(back&&id0!=null&&T?.id!==id0)quiet(id0);store.cur=cur;store.mode=mode;persist()};tileStop=()=>fin(true);
   const step=()=>{const inCity=$('city')?.classList.contains('on');if(!$('menu').classList.contains('on')&&!inCity){fin(false);return}
+    if(performance.now()-lastTouch<1800){backT=setTimeout(step,400);return}
     const j=todo.shift();if(!j){fin(true);return}
-    try{if(T?.id!==j.i)quiet(j.i);const o=cityTile(j.dc!=null?tileWin(LEVELS[j.i],j.dc,j.dr):null);if(o){tilePut(j.k,o);n++;
+    try{if(T?.id!==j.i)quiet(j.i);const o=cityTile(j.dc!=null?tileWin(LEVELS[j.i],j.dc,j.dr):null,true);if(o){tilePut(j.k,o);n++;
       if(!j.k.includes(':'))for(const cv of document.querySelectorAll('.card canvas'))if(cv.dataset.n===j.k)cardPic(cv,LEVELS[j.i],store.tiles[j.i])}}catch(e){}
-    backT=setTimeout(step,inCity?400:250)};
+    backT=setTimeout(step,inCity?900:700)};
   backT=setTimeout(step,50)}
 function renderAtlas(){
   const A=$('atlas');A.innerHTML='';
