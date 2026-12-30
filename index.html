@@ -488,9 +488,9 @@ const LEVELS=[
   tar:{x:12,y:7,v:2.2},
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],fly:1,tun:true,budget:240,goal:110,R:3.2,
   target:{a:240,c:1.4}},
- {name:'Wildfire',mood:'dust',deco:[],twist:'Fire is coming through the brush. Pavement stops it.',
+ {name:'Wildfire',mood:'dust',deco:[],twist:'Fires start through the night and the wind pushes them. Pavement stops them, mostly.',
   towns:[],gates:[['W',4,1],['S',15,1],['N',7,2],['E',10,2]],frame:[1,1.5,23,12.5],city:[[19.6,5.8,23,8.2]],
-  fire:{brush:[[11,7,10.5,3.6]],start:[2.6,7],at:5,step:.55,burn:9,town:[[19.6,5.8,23,8.2]]},
+  fire:{brush:[[11,7,10.5,3.6]],starts:[[2.6,7,4],[13.5,4.2,15],[9.5,8.8,27]],wind:[[0,1,0],[24,0,-1]],spot:.004,at:5,step:.55,burn:9,town:[[19.6,5.8,23,8.2]]},
   routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:true,budget:200,goal:80,R:2.2,target:{a:135,c:1.5}},
  {name:'Fault Line',mood:'dust',deco:[],twist:'A quake is due. Roads across the fault will break. Bridges ride it out.',
   towns:[],gates:[['W',4,1],['E',10,1],['N',6,2],['E',5.5,2],['S',18,3],['W',10,3]],frame:[1,1.5,23,12.5],
@@ -696,6 +696,10 @@ const inFlat=(x,y)=>WORLD.flats.some(([cx,cy,rx,ry])=>blobQ(x,y,cx,cy,rx,ry)<1)|
 const inCity=(x,y,m=0)=>(WORLD.city||[]).some(([a,b,c,d])=>x>a-m&&x<c+m&&y>b-m&&y<d+m);
 const inRock=(x,y,m=0)=>(WORLD.rocks||[]).some(r=>rockIn(x,y,r,m));
 const LANEW=.58,STUB=1.9;
+// an exit that only ever takes cars in, or only lets them out, is drawn as the one lane it is: like a door ('in' or 'out')
+function gOne(en){const g=en?.gt;if(!g)return null;if(g.door)return g.door;const RT_=!T?.endless&&!S?.L?.endless?S?.L?.routes:null;if(!RT_||en.i==null)return null;
+  const o=RT_.some(q=>q[0]===en.i),i_=RT_.some(q=>q[1]===en.i);return o&&!i_?'out':i_&&!o?'in':null}
+const gOneG=g=>gOne(ends.find(en=>en.gt===g));
 function levelGates(L){
   const[X0,Y0,X1,Y1]=L.box||L.frame||[0,0,TW,TH];
   return(L.gates||[]).map(G=>{if(!Array.isArray(G)){const f={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]}[G.face],ux=f[0],uy=f[1],rx=-uy,ry=ux;
@@ -1520,7 +1524,7 @@ function resize(){
   CAM.fit=fit0;CAM.max=dB*2;CAM.mX=mX;
   const keep=CAM.key===(T?.id)+'|'+Fw+'|'+Fh&&CAM.dpp;CAM.key=(T?.id)+'|'+Fw+'|'+Fh;
   setZoom(keep?CAM.dpp:CAM.fit,cw/2,chh/2,!keep);
-  if($('menu').classList.contains('on'))drawMap();
+  if($('menu').classList.contains('on')&&!tileBusy)drawMap();
 }
 // the camera: zoom is whole device pixels per city pixel; panning moves the map, never past its edges
 const CAM={dpp:0,fit:1,max:6,key:'',mX:0};
@@ -2326,7 +2330,7 @@ const STAR3={
   'Rooftop':B3('Ramp grade 8% or less',()=>hxMaxG()>0&&hxMaxG()<=.08,()=>hxMaxG()?(hxMaxG()*100).toFixed(1)+'%':'–'),
   'The Stack':W3('No car ever stops','any',1.5,'A car stopped for # s'),
 };
-const STAR3SH={'Hot Tar':'Paved 15 s','Fault Line':'Max wait 10 s','Baggage':'Bags lost','Water Works':'Grade 8%','Rooftop':'Grade 8%','Pileup':'Max wait 30 s','Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Avenue stops','Wider Road':'Extra cars','Swap Sides':'Max wait 4 s','Under the Tracks':'Max wait 14 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Max wait 30 s','The Piers':'Piers used','Zipper':'Max wait 45 s','The Crossing':'Ferry load','Freight':'No cracks','Shortcut':'Max wait 15 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Last Call':'Club Row 15 s','Rush Downtown':'Bus max 12 s','Flood Zone':'Flood holds','Wildfire':'No homes burn','Ice Road':'Ice held','Dockside':'Max wait 3 s','Streetcar Hill':'Max wait 5 s','Moon Base':'No liftoffs','Sunrunner':'Lose 1 or less','Bypass':'Max wait 8 s','Runway':'Max wait 8 s','Snow Day':'Max wait 10 s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings','The Stack':'Car stops'};
+const STAR3SH={'Hot Tar':'Paved 15 s','Fault Line':'Max wait 10 s','Baggage':'Bags lost','Water Works':'Grade 8%','Rooftop':'Grade 8%','Pileup':'Max wait 30 s','Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Main St stops','Wider Road':'Extra cars','Swap Sides':'Max wait 4 s','Under the Tracks':'Max wait 14 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Max wait 30 s','The Piers':'Piers used','Zipper':'Max wait 45 s','The Crossing':'Ferry load','Freight':'No cracks','Shortcut':'Max wait 15 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Last Call':'Club Row 15 s','Rush Downtown':'Bus max 12 s','Flood Zone':'Flood holds','Wildfire':'No homes burn','Ice Road':'Ice held','Dockside':'Max wait 3 s','Streetcar Hill':'Max wait 5 s','Moon Base':'No liftoffs','Sunrunner':'Lose 1 or less','Bypass':'Max wait 8 s','Runway':'Max wait 8 s','Snow Day':'Max wait 10 s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings','The Stack':'Car stops'};
 const star3=()=>S?.L&&!S.L.endless?STAR3[S.L.name]||null:null;
 const evNow=()=>Math.max(QS.ev,QS.evT!=null?t-QS.evT:0);
 function qsCar(c,e,dt,from){if(c.sp<.1&&!c.atStop&&!c.poW&&!c.yw&&!c.van&&!c.crash)c.qw=(c.qw||0)+dt;else{c.qw=0;c.hb=0}
@@ -3066,16 +3070,26 @@ const slideOn=z=>{const u=t-z.first;return state==='run'&&u>=0&&u%z.every<z.len}
 const meltNow=()=>!!(S?.L?.melt&&state==='run'&&t>=S.L.melt.at);
 function fireMake(){const F=S.L.fire,c=.5,nx=Math.ceil(TW/c),ny=Math.ceil(TH/c),st=new Uint8Array(nx*ny),tb=new Float32Array(nx*ny),rd=new Uint8Array(nx*ny);
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=(i+.5)*c,y=(j+.5)*c;if(F.brush.some(([cx,cy,rx,ry])=>blobQ(x,y,cx,cy,rx,ry)<1)&&!(F.town||[]).some(r=>x>r[0]&&x<r[2]&&y>r[1]&&y<r[3]))st[j*nx+i]=1}
-  return{c,nx,ny,st,tb,rd,step:0,next:F.at,rdT:-9,homes:new Set(),lit:false}}
+  // several fires can start through the night ([x,y,when]); the first one is the old single start
+  const starts=(F.starts||[[...F.start,F.at]]).map(q=>({x:q[0],y:q[1],at:q[2],done:false}));
+  return{c,nx,ny,st,tb,rd,step:0,next:Math.min(...starts.map(q=>q.at)),rdT:-9,homes:new Set(),lit:false,starts,wind:null,wk:-1}}
+// the wind at time u: [x,y] it blows toward, or none
+const fireWind=(F,u)=>{let w=null,k=-1;(F.wind||[]).forEach((q,i)=>{if(u>=q[0]){w=[q[1],q[2]];k=i}});return[w,k]};
 function fireRoads(Fr){Fr.rd.fill(0);const c=Fr.c;for(const e of edges){if(e.f===2)continue;const P=e.pts;for(let k=0;k+3<P.length;k+=2){const n=Math.ceil(Math.hypot(P[k+2]-P[k],P[k+3]-P[k+1])/.1);for(let q=0;q<=n;q++){const x=P[k]+(P[k+2]-P[k])*q/n,y=P[k+1]+(P[k+3]-P[k+1])*q/n;
   // the road and its verges: the cell it runs through, and the one either side of a lane that hugs a cell's edge
   for(const[ox,oy]of[[0,0],[.2,0],[-.2,0],[0,.2],[0,-.2]]){const i=Math.floor((x+ox)/c),j=Math.floor((y+oy)/c);if(i>=0&&j>=0&&i<Fr.nx&&j<Fr.ny)Fr.rd[j*Fr.nx+i]=1}}}}}
 function fireStep(){const F=S.L.fire;if(!F)return;if(!FIRE)FIRE=fireMake();const Fr=FIRE;if(state!=='run')return;
   if(t-Fr.rdT>1){Fr.rdT=t;fireRoads(Fr)}
-  if(!Fr.lit&&t>=F.at){Fr.lit=true;const i=Math.floor(F.start[0]/Fr.c),j=Math.floor(F.start[1]/Fr.c);Fr.st[j*Fr.nx+i]=2;Fr.tb[j*Fr.nx+i]=t;toast('Fire in the brush','#ff8a3d')}
-  while(Fr.lit&&t>=Fr.next){Fr.next+=F.step;Fr.step++;const{nx,ny,st,tb,rd}=Fr,on=[];
+  for(const s0 of Fr.starts)if(!s0.done&&t>=s0.at){s0.done=true;const i=Math.floor(s0.x/Fr.c),j=Math.floor(s0.y/Fr.c),k=j*Fr.nx+i;
+    if(Fr.st[k]===1&&!Fr.rd[k]){Fr.st[k]=2;Fr.tb[k]=t}toast(Fr.lit?'Another fire, and it\u2019s spreading':'Fire in the brush','#ff8a3d');if(!Fr.lit){Fr.lit=true;Fr.next=t}}
+  // the wind drives it: fast downwind, slow against it. It can turn during the night
+  {const[w,k]=fireWind(F,t);if(k!==Fr.wk){if(Fr.wk>=0)toast('The wind turns','#ffb070');Fr.wk=k;Fr.wind=w}}
+  while(Fr.lit&&t>=Fr.next){Fr.next+=F.step;Fr.step++;const{nx,ny,st,tb,rd}=Fr,on=[],W=Fr.wind;
     for(let k=0;k<st.length;k++)if(st[k]===2){if(t-tb[k]>F.burn){st[k]=3;continue}on.push(k)}
-    for(const k of on){const i=k%nx,j=k/nx|0;for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a<0||b<0||a>=nx||b>=ny)continue;const q=b*nx+a;if(st[q]===1&&!rd[q]&&hsh(q,Fr.step)<.8){st[q]=2;tb[q]=t}}}
+    for(const k of on){const i=k%nx,j=k/nx|0;for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a<0||b<0||a>=nx||b>=ny)continue;const q=b*nx+a;
+        const dw=W?di*W[0]+dj*W[1]:0,pr=W?(dw>0?.9:dw<0?.08:.38):.8;if(st[q]===1&&!rd[q]&&hsh(q,Fr.step)<pr){st[q]=2;tb[q]=t}}
+      // now and then an ember rides the wind a few yards ahead and starts a new spot, even over a narrow road
+      if(W&&F.spot&&hsh(k*7+3,Fr.step)<F.spot){const a=i+W[0]*(2+(hsh(k,Fr.step)*2|0)),b=j+W[1]*(2+(hsh(k,Fr.step)*2|0));if(a>=0&&b>=0&&a<nx&&b<ny){const q=b*nx+a;if(st[q]===1&&!rd[q]){st[q]=2;tb[q]=t}}}}
     for(const k of on){const x=(k%nx+.5)*Fr.c,y=((k/nx|0)+.5)*Fr.c;(F.town||[]).forEach((r,ri)=>{if(x>r[0]-.6&&x<r[2]+.6&&y>r[1]-.6&&y<r[3]+.6&&!Fr.homes.has(ri)){Fr.homes.add(ri);QS.homes=Fr.homes.size;toast('The fire reached the houses','#ff5030')}})}}}
 function closeStep(){const L=S.L;fireStep();
   const dk=darkNow();if(dk!==darkWas){darkWas=dk;computeMerges();dirty=1;if(dk)toast('Blackout. The lights are out','#ffc457')}
@@ -3166,12 +3180,25 @@ function drawClose(now){const L=S.L;if(!L)return;const px=v=>Math.round(v);
   if(L.fire){if(!FIRE)FIRE=fireMake();const Fr=FIRE,c=Fr.c,cp=c*PPU;
     for(let k=0;k<Fr.st.length;k++){const s_=Fr.st[k];if(!s_)continue;const i=k%Fr.nx,j=k/Fr.nx|0,[fx,fy]=toF(i*c,j*c),[gx,gy]=toF((i+1)*c,(j+1)*c),X=px(Math.min(fx,gx)),Y=px(Math.min(fy,gy)),W=Math.max(1,px(Math.abs(gx-fx))),H=Math.max(1,px(Math.abs(gy-fy)));
       if(s_===1){if(Fr.rd[k]&&Fr.lit)continue;g.fillStyle=hsh(i,j)<.5?'#5c5a30':'#7a6a3a';for(let q=0;q<3;q++)g.fillRect(X+px(hsh(i*3+q,j)*(W-1)),Y+px(hsh(i,j*5+q)*(H-1)),1,1)}
-      else if(s_===2){const f=(now*9+i*3+j*7|0)%3;g.fillStyle=['#ff5a1e','#ffb030','#ff3a20'][f];g.fillRect(X,Y,W,H);g.fillStyle='#fff0a0';g.fillRect(X+px(hsh(i+(now*6|0),j)*(W-2)),Y+px(hsh(i,j+(now*6|0))*(H-2)),2,2);
-        g.save();g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,110,40,.16)';g.fillRect(X-W,Y-H,W*3,H*3);g.restore()}
+      else if(s_===2){// a burning patch: glowing embers on the ground and flame tongues that flicker and lick upward, fewer as it burns down
+        const age=(t-Fr.tb[k])/L.fire.burn,front=[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>{const q=(j+b)*Fr.nx+i+a;return Fr.st[q]===1&&!Fr.rd[q]}),n=front?3:hsh(i,j)<.4?1:0;
+        g.fillStyle=age<.35?'#5a180c':age<.7?'#3e120a':'#2a0e0a';g.fillRect(X,Y,W,H);
+        for(let q=0;q<5;q++)if(hsh(i*5+q,j+(now*4|0))<.5){g.fillStyle=q%2?'#c8401c':'#ff6a20';g.fillRect(X+px(hsh(q,i*7+j)*(W-1)),Y+px(hsh(j,q*3+i)*(H-1)),1,1)}
+        // flames rise up the screen: on a turned map that is along the map's own x
+        for(let q=0;q<n;q++){const ft=(now*7+q*1.7+i*.9+j*1.3),D=rot?W:H,Wd=rot?H:W,fh=Math.max(2,px(D*(front?1.1:.5)*(.45+.55*Math.abs(Math.sin(ft)))*(1-age*.5))),o=px(((q+.5)/n)*Wd*.9+Wd*.05)-1,b0=px(hsh(q,j)*D*.3);
+          if(rot){const tx=X+W-b0-fh;g.fillStyle='#ff3a1a';g.fillRect(tx,Y+o,fh,3);g.fillStyle='#ff9a2a';g.fillRect(tx,Y+o,Math.ceil(fh*.65),2);g.fillStyle='#ffe07a';g.fillRect(tx,Y+o+(ft|0)%2,Math.ceil(fh*.3),1)}
+          else{const fx2=X+o,fb=Y+H-b0;g.fillStyle='#ff3a1a';g.fillRect(fx2,fb-fh,3,fh);g.fillStyle='#ff9a2a';g.fillRect(fx2,fb-fh,2,Math.ceil(fh*.65));g.fillStyle='#ffe07a';g.fillRect(fx2+(ft|0)%2,fb-fh,1,Math.ceil(fh*.3))}}
+        if(front){g.save();g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,110,40,.1)';g.fillRect(X-W,Y-H,W*3,H*3);g.restore()}}
       else{g.fillStyle='#1e1a18';g.fillRect(X,Y,W,H);if(t-Fr.tb[k]<L.fire.burn+6&&hsh(i,j+(now*2|0))<.2){g.fillStyle='#c8401c';g.fillRect(X+px(W/2),Y+px(H/2),1,1)}}}
     for(const ri of Fr.homes){const r=L.fire.town[ri],[ax,ay]=toF(r[0],r[1]),[bx,by]=toF(r[2],r[3]),X=px(Math.min(ax,bx)),Y=px(Math.min(ay,by)),W=px(Math.abs(bx-ax)),H=px(Math.abs(by-ay));
       for(let q=0;q<14;q++){const f=(now*8+q|0)%3;g.fillStyle=['#ff5a1e','#ffb030','#ff3a20'][f];g.fillRect(X+px(hsh(q,ri)*W),Y+px(hsh(ri,q+(now*3|0))*H),2,3)}}
-    if(!Fr.lit&&(now*3|0)%2){const[sx,sy]=toF(...L.fire.start);g.fillStyle='#ff8a3d';g.fillRect(px(sx)-1,px(sy)-2,3,4);g.fillStyle='#ffe080';g.fillRect(px(sx),px(sy)-1,1,2)}}
+    // where the next fires will start: a wisp of smoke and a glint, so they can be planned for
+    for(const s0 of Fr.starts){if(s0.done)continue;const[sx,sy]=toF(s0.x,s0.y);for(let q=0;q<3;q++){const u=(now*.6+q/3)%1;g.fillStyle=`rgba(150,140,140,${(.35*(1-u)).toFixed(2)})`;g.fillRect(px(sx)-1+Math.round(Math.sin(now+q)*2),px(sy)-3-Math.round(u*8),3,2)}
+      if((now*3|0)%2){g.fillStyle='#ff8a3d';g.fillRect(px(sx)-1,px(sy)-2,3,4);g.fillStyle='#ffe080';g.fillRect(px(sx),px(sy)-1,1,2)}}
+    // smoke from the burning front drifts away with the wind
+    if(Fr.lit){const W=Fr.wind||[0,-.4],[w0x,w0y]=toF(0,0),[w1x,w1y]=toF(W[0],W[1]),dx=(w1x-w0x),dy=(w1y-w0y);let n=0;
+      for(let k=0;k<Fr.st.length&&n<60;k++){if(Fr.st[k]!==2||hsh(k,3)>.35)continue;n++;const i=k%Fr.nx,j=k/Fr.nx|0,[fx,fy]=toF((i+.5)*c,(j+.5)*c);
+        for(let q=0;q<3;q++){const u=(now*.35+hsh(k,q))%1,r=Math.round(2+u*6),x=px(fx+dx*u*2.2+Math.sin(now*.7+k+q)*.5*PPU*.1),y=px(fy+dy*u*2.2-u*4);g.fillStyle=`rgba(70,62,66,${(.22*(1-u)).toFixed(3)})`;g.fillRect(x-r,y-r,r*2,r*2)}}}}
   // the marathon: the painted blue line down the course, and the pack running it
   if(L.race){const R_=L.race,C=R_.C||(R_.C=polyC(R_.p));g.fillStyle='rgba(90,160,255,.85)';for(let s=0;s<C.at(-1);s+=.3){const[x,y]=polyAt(R_.p,C,s),[fx,fy]=toF(x,y);g.fillRect(px(fx),px(fy),2,2)}
     // cones down both sides of the course
@@ -3623,17 +3650,25 @@ function postcard(){try{msg=null;intro=null;draw();const p0=toF(T.fr[0],T.fr[1])
     /* every card is a plain snapshot of the city at work, never the light-trail replay */}
   else{c.setTransform(k,0,0,k,0,0);c.drawImage(cv,x*dpr,y*dpr,ws*dpr,hs*dpr,0,0,ws,hs)}return pc.toDataURL('image/jpeg',.78)}catch(e){return null}}
 let lastCard=null,FORCEB=null;
-// City tiles live under their own keys, so a full store can't cost a player their progress
-const tileKey=n=>'cloverleaf-tile-'+n,tileMem={};
-function tileImg(n){if(n in tileMem)return tileMem[n];let u=null;try{u=localStorage.getItem(tileKey(n))}catch(e){}return tileMem[n]=u}
-function tileSave(n,u){tileMem[n]=u;try{localStorage.setItem(tileKey(n),u)}catch(e){}}
+// City tiles: the game's own picture of every cell of the City. They live in the browser's bigger picture store, apart
+// from the save, so they can't crowd out a player's progress. Keys: a job's name (as you left it), 'base:'+name (a job
+// not done yet) and 'fill:'+row+','+col (a cell with no job). A new TILEV redraws them all
+const TILEV=3,TPAD=1.6,tileMem={};let tdb=null,tileBusy=false;
+try{for(const k of Object.keys(localStorage))if(k.startsWith('cloverleaf-tile-'))localStorage.removeItem(k)}catch(e){}
+const tilesReady=new Promise(res=>{try{const q=indexedDB.open('cloverleaf',1);q.onupgradeneeded=()=>q.result.createObjectStore('tiles');q.onerror=()=>res();
+  q.onsuccess=()=>{tdb=q.result;try{const cu=tdb.transaction('tiles').objectStore('tiles').openCursor();cu.onsuccess=()=>{const r=cu.result;if(!r){res();return}if(r.value?.v===TILEV&&!(r.key in tileMem))tileMem[r.key]=r.value;r.continue()};cu.onerror=()=>res()}catch(e){res()}}}catch(e){res()}});
+const tileGet=k=>tileMem[k]||null;
+function tilePut(k,o){if(!o)return;tileMem[k]=o;try{tdb?.transaction('tiles','readwrite').objectStore('tiles').put(o,k)}catch(e){}}
 // the City tile: one window the same size for every job (the whole 24 by 14 world, centred on the job), drawn from the map
 // layers with the city that carries on past the job's own edges. Laid side by side on the City map, the tiles touch
 function cityWin(L){const f=L.frame||[0,0,TW,TH],w=f[2]-f[0],h=f[3]-f[1],s=Math.min(1,TW/w,TH/h),cx=(f[0]+f[2])/2,cy=(f[1]+f[3])/2;return{x0:cx-TW/2/s,y0:cy-TH/2/s,x1:cx+TW/2/s,y1:cy+TH/2/s,s}}
-function cityTile(){try{const W_=cityWin(S.L);FORCEB=[W_.x0,W_.y0,W_.x1,W_.y1];resize();msg=null;intro=null;draw();
-    const Wp=384,Hp=Math.round(Wp*TH/TW),pc=mkC(Wp,Hp),c=pc.getContext('2d');c.imageSmoothingEnabled=true;c.fillStyle=P.ink;c.fillRect(0,0,Wp,Hp);
+// a cell's window with a margin all round (TPAD City units), shifted by whole cells for a cell beside the job
+function tileWin(L,dc=0,dr=0){const W_=cityWin(L),p=TPAD/W_.s,sx=dc*TW/W_.s,sy=dr*TH/W_.s;return{x0:W_.x0-p+sx,y0:W_.y0-p+sy,x1:W_.x1+p+sx,y1:W_.y1+p+sy}}
+// drawn at the game's own sharpness: one picture pixel for each map pixel
+function cityTile(win){tileBusy=true;try{const W_=win||tileWin(S.L);FORCEB=[W_.x0,W_.y0,W_.x1,W_.y1];resize();msg=null;intro=null;draw();
+    const Wp=Math.min(900,F.width),Hp=Math.round(Wp*F.height/F.width),pc=mkC(Wp,Hp),c=pc.getContext('2d');c.imageSmoothingEnabled=Wp<F.width;c.fillStyle=P.ink;c.fillRect(0,0,Wp,Hp);
     const cut=L=>c.drawImage(L,0,0,L.width,L.height,0,0,Wp,Hp);cut(F);for(let z=1;z<=3;z++){if(flyS?.[z])cut(flyS[z]);if(flyL?.[z])cut(flyL[z])}
-    return pc.toDataURL('image/jpeg',.74)}catch(e){return null}finally{FORCEB=null;T.vk='';resize();draw()}}
+    return{u:pc.toDataURL('image/jpeg',.84),v:TILEV,pad:TPAD}}catch(e){return null}finally{FORCEB=null;T.vk='';resize();draw();tileBusy=false}}
 function win(){
   const cm=commute();
   const tg=S.L?.target,g3=star3(),mA=Math.round(spent),mC=Math.round(cm*100)/100,mS=mphOf(cm),tS=mphOf(tg?.c),ok3=g3?!!g3.ok():mS>=tS,met=tg?[mA<=tg.a,ok3]:null,v3=g3?g3.val():'';
@@ -3649,7 +3684,7 @@ function win(){
   const was=tg&&b0?[b0.a<=tg.a,g3?q0:mphOf(b0.r)>=tS]:[false,false];
   const st=tg?1+(met[0]||was[0])+(met[1]||was[1]):spent<=S.par?3:spent<=S.par*1.35?2:1;
   const G=S.L?.gold,goldNow=!!(G&&tg&&mA<=G.a+1&&(g3?ok3:mS>=G.s)),goldNew=goldNow&&!rec.gold;if(goldNow)rec.gold=1;
-  rec.done=true;if(card&&st>=prevStars)rec.card=card;if(tile&&(st>=prevStars||!tileImg(S.L.name)))tileSave(S.L.name,tile);rec.stars=Math.max(rec.stars,st);rec.eff=Math.max(rec.eff,eff);saveTile();
+  rec.done=true;if(card&&st>=prevStars)rec.card=card;if(tile&&(st>=prevStars||!tileGet(S.L.name)))tilePut(S.L.name,tile);rec.stars=Math.max(rec.stars,st);rec.eff=Math.max(rec.eff,eff);saveTile();
   const opened=TILES.filter(o=>!store.tiles[o.id]?.done&&unlocked(o.id)).length;
   const tapeOn=S.L&&!S.L.endless&&runTape.length>=8&&(!navigator.webdriver||window.__replayOn);if(tapeOn){snapTape();replay={t0:performance.now()/1000+.9}}
   const showCard=()=>{replay=null;lastCard=showCard;
@@ -4544,7 +4579,7 @@ function buildLayers(){
     if(b.s>.6&&fw>PPU*.9&&fh>PPU*.9)stampRoof(fx,fy,fw,fh,['tank','ac','sky','solar'],rng(Math.round(b.x*53+b.y*91)),1);
   }
   // roads
-  const ground=[...edges].filter(e=>!e.f&&!e.stub),slabs=ends.filter(en=>en.gt?.lane).map(en=>{const g=en.gt,h=LANEW+RW/2,a0=g.door?0:-.8,a1=STUB,l0=g.door==='out'?LANEW-RW/2:-h,l1=g.door==='in'?-LANEW+RW/2:h;return{g,P:[[a0,l0],[a1,l0],[a1,l1],[a0,l1]].map(([a,b])=>[g.bx+g.ux*a+g.rx*b,g.by+g.uy*a+g.ry*b])}}),stubs=ends.filter(en=>en.kind==='gate'&&!en.gt.lane).map(en=>({pts:[en.gt.x,en.gt.y,en.gt.ex,en.gt.ey],arrows:[]}));
+  const ground=[...edges].filter(e=>!e.f&&!e.stub),slabs=ends.filter(en=>en.gt?.lane).map(en=>{const g=en.gt,d1=gOne(en),h=LANEW+RW/2,a0=g.door?0:-.8,a1=STUB,l0=d1==='out'?LANEW-RW/2:-h,l1=d1==='in'?-LANEW+RW/2:h;return{g,d1,P:[[a0,l0],[a1,l0],[a1,l1],[a0,l1]].map(([a,b])=>[g.bx+g.ux*a+g.rx*b,g.by+g.uy*a+g.ry*b])}}),stubs=ends.filter(en=>en.kind==='gate'&&!en.gt.lane).map(en=>({pts:[en.gt.x,en.gt.y,en.gt.ex,en.gt.ey],arrows:[]}));
   if(FERRY){const e=FERRY.e;for(const[d0,d1]of[[0,FERRY.s0+.15],[FERRY.s1-.15,e.len]]){const[x0,y0]=at(e,e.a,d0),[x1,y1]=at(e,e.a,d1);stubs.push({pts:[x0,y0,x1,y1],arrows:[]})}}
   const rings=nodes.filter(n=>n.round);computeMerges();
   const mz=nodes.filter(n=>n.mg&&n.mg.z>.2).map(n=>{const{br,main,z}=n.mg,A_=[],B_=[];for(let s=0;s<=z+.001;s+=.1){A_.push(at(main,n,s));B_.push(at(br,n,s))}return{n,A:A_,B:B_,z}});
@@ -4626,12 +4661,12 @@ function buildLayers(){
   // wide roads: dashed lines between the lanes, a solid line down the middle of a two-way
   for(const e of ground)if(e.wide)for(let d=.45;d<e.len-.45;d+=.5/PPU){const[x,y,ux,uy]=at(e,e.a,d),dash=(d*3|0)%2===0;
     for(const o of e.ow?[-.3,0,.3]:[-.3,0,.3]){if(o&&!dash)continue;if(!o&&e.ow&&!dash)continue;const[fx,fy]=toF(x-uy*o,y+ux*o);setPx(fx,fy,!o&&!e.ow?M_YEL:M_WHT,2)}}
-  for(const sb of slabs){const g=sb.g;
-    if(!g.door)for(let a=-.8;a<STUB-.12;a+=.5/PPU)for(const o of[-1.2,1.2]){const[fx,fy]=toF(g.bx+g.ux*a,g.by+g.uy*a);setPx(fx+g.rx*o,fy+g.ry*o,M_YEL,2)}
+  for(const sb of slabs){const g=sb.g,d1=sb.d1;
+    if(!d1)for(let a=-.8;a<STUB-.12;a+=.5/PPU)for(const o of[-1.2,1.2]){const[fx,fy]=toF(g.bx+g.ux*a,g.by+g.uy*a);setPx(fx+g.rx*o,fy+g.ry*o,M_YEL,2)}
     // an exit lane no route ever uses gets no arrow: it would only point the way to nowhere
     const ei=ends.findIndex(en=>en.gt===g),RT_=!T?.endless&&!S.L.endless?S.L.routes:null;
-    for(const sd of g.door?[g.door==='in'?-1:1]:[1,-1]){if(RT_&&ei>=0&&!RT_.some(q=>q[sd>0?0:1]===ei))continue;const fwd=sd>0?1:-1,[fx,fy]=toF(g.bx+g.rx*LANEW*sd+g.ux*STUB*.55,g.by+g.ry*LANEW*sd+g.uy*STUB*.55);arrowAt(fx,fy,g.ux*fwd,g.uy*fwd,M_WHT,2)}
-    if(!g.door)for(let b=-LANEW-RW/2+.06;b<-.1;b+=.5/PPU){const[fx,fy]=toF(g.bx+g.ux*(STUB-.1)+g.rx*b,g.by+g.uy*(STUB-.1)+g.ry*b);setPx(fx,fy,M_WHT,3)}}
+    for(const sd of d1?[d1==='in'?-1:1]:[1,-1]){if(RT_&&ei>=0&&!RT_.some(q=>q[sd>0?0:1]===ei))continue;const fwd=sd>0?1:-1,[fx,fy]=toF(g.bx+g.rx*LANEW*sd+g.ux*STUB*.55,g.by+g.ry*LANEW*sd+g.uy*STUB*.55);arrowAt(fx,fy,g.ux*fwd,g.uy*fwd,M_WHT,2)}
+    if(!d1)for(let b=-LANEW-RW/2+.06;b<-.1;b+=.5/PPU){const[fx,fy]=toF(g.bx+g.ux*(STUB-.1)+g.rx*b,g.by+g.uy*(STUB-.1)+g.ry*b);setPx(fx,fy,M_WHT,3)}}
   // stop lines at flat crossings, where cars wait their turn
   for(const n of nodes)if(isCross(n))for(const e of n.adj){if(e.f||!inE(e,n)||e.len<1.6&&isCross(other(e,n))||walkJ(n))continue;const d0=Math.min(.55,e.len*.4),[x,y,ux,uy]=at(e,n,d0);
     for(let q=.02;q<RW/2-.04;q+=.5/PPU){const[fx,fy]=toF(x-uy*q,y+ux*q);setPx(fx,fy,M_WHT,3)}}
@@ -5010,6 +5045,13 @@ function townMark(c,en,fx,fy){const u=Math.max(1,Math.round(OPU/14)),R_=(x,y,w,h
     const rf='#6a6070',rl='#8a8094';for(let j=0;j<3;j++)R_(-8+j,-6+j,17-2*j,1,j?rf:rl);R_(-8,-3,17,1,'#4a4258');
     R_(-8,-2,17,7,'#3a3448');R_(-8,-2,17,1,rl);R_(-4,0,8,5,col);for(let y=1;y<5;y+=2)R_(-4,y,8,1,cd);R_(-4,0,8,1,shade(col,.3));R_(-7,0,2,2,win);R_(6,0,2,2,win);
     R_(9,1,4,3,'#a0583a');R_(9,1,4,1,'#c87850');R_(10,-2,3,3,'#3a6a8a');R_(10,-2,3,1,'#5a8aaa');R_(-11,3,2,2,'#2a2436');R_(-11,3,2,1,'#5a5268');return 1}
+  if(nm==='Docks'){R_(-12,8,24,1,sh);
+    // the transit shed: a sawtooth roof with its glass facing the water, roll-up doors on the dock, the office at one end
+    for(let q=0;q<3;q++){const x=-12+q*6;R_(x,-8,5,8,'#4e4a5e');R_(x,-8,5,1,'#6e6a80');for(let y=-6;y<0;y+=2)R_(x,y,5,1,'#45415a');R_(x+5,-8,1,8,'#7fa6c8');R_(x+5,-7,1,2,'#b8d4ea');R_(x,-1,6,1,'#2e2a3a')}
+    R_(-12,0,18,7,'#2a2436');R_(-12,0,18,1,col);R_(-12,1,18,1,cd);
+    for(const[x,op]of[[-11,0],[-5,1],[1,0]]){if(op){R_(x,2,4,5,'#3a2c20');R_(x,4,4,3,win);R_(x+1,5,2,2,'#e0b040');R_(x+1,5,2,1,'#f4d878')}else{R_(x,2,4,5,'#5a5268');for(let y=3;y<7;y+=2)R_(x,y,4,1,'#4a4258');R_(x,2,4,1,'#7a7290')}}
+    R_(-12,7,18,1,'#6a6a78');
+    R_(6,-4,5,11,'#3a3448');R_(6,-4,5,1,'#5a5268');R_(7,-2,3,2,win);R_(7,-2,3,1,'#ffe8b0');R_(7,2,3,2,win);R_(7,5,3,2,k);R_(8,5,1,2,shade(col,-.1));R_(10,-6,1,2,'#8a8094');R_(10,-7,1,1,'#ff3040');return 1}
   if(nm==='Quarry'){const k='#15111f';R_(-6,2,13,3,'#6a5e52');R_(-6,2,13,1,'#8a7e70');R_(-7,-4,1,7,'#3a3440');R_(7,-4,1,7,'#3a3440');for(let x=-6;x<7;x++)R_(x,-4,1,1,(x>>1)%2?'#e0b040':k);R_(-7,-5,1,1,'#ff3040');R_(7,-5,1,1,'#ff3040');return 1}
   if(nm==='Mine'){const r1='#7a4a34',r2='#9a6044',r3='#b8784e';R_(-10,6,21,1,sh);
     for(let j=0;j<7;j++){const w=10-Math.round(j*1.2);R_(-w,4-j,2*w+1,1,j>5?r3:j>2?r2:r1)}
@@ -5036,7 +5078,7 @@ function drawTown(c,en){if(en.roof)return;
   // the name goes on whichever side of the building is clear: not over a road, not on the line an exit's road
   // will most likely take, not out on the water
   // the terminal building is far wider than a badge: its name keeps clear of the whole building
-  const big=en.name==='Terminal'&&!S.L?.space?Math.max(1,Math.round(OPU/14))*16:0,ring=Math.max(Math.ceil(.85*OPU+4),big+2),hb=Math.max(B/2+3,big+3);
+  const big=en.name==='Terminal'&&!S.L?.space?Math.max(1,Math.round(OPU/14))*16:en.name==='Docks'?Math.max(1,Math.round(OPU/14))*12:0,ring=Math.max(Math.ceil(.85*OPU+4),big+2),hb=Math.max(B/2+3,big+3);
   const opts=en.tank?[[X,fy+Math.round(OPU*.5)+3],[fx+hb+4,fy-4],[fx-hb-w-4,fy-4]]:[[X,fy-ring-9],[X,fy+ring+4],[fx+hb,fy-4],[fx-hb-w,fy-4]];
   const roadsE=[...edges].filter(e=>!e.stub&&e.f!==2),lines=(S.gates||[]).map(g=>[g.bx,g.by,g.ux,g.uy]),[X0,Y0,X1,Y1]=S.L?.frame||[0,0,TW,TH];
   const bad=(x,y)=>inWater(x,y)||roadsE.some(e=>segD(x,y,e.pts)<RW*.75)||lines.some(([bx,by,ux,uy])=>{const k=(x-bx)*ux+(y-by)*uy;return k>0&&Math.abs((x-bx)*uy-(y-by)*ux)<.55});
@@ -5167,7 +5209,7 @@ function roadSigns(tc){if(!S?.L)return;
   // the avenue: a faint painted band where it should run, and no-left signs where side streets meet it
   if(S.L.avenue){const A=S.L.avenue,[X0,,X1]=S.L.frame||[0,0,TW,TH];tc.save();tc.globalAlpha=.22;tc.strokeStyle='#ffc457';tc.lineWidth=1;tc.setLineDash([3,6]);
     for(const yy of[A.y-A.h,A.y+A.h]){const[ax,ay]=toO(X0,yy),[bx,by]=toO(X1,yy);tc.beginPath();tc.moveTo(Math.round(ax)+.5,Math.round(ay)+.5);tc.lineTo(Math.round(bx)+.5,Math.round(by)+.5);tc.stroke()}tc.restore();
-    signPlate(tc,'AVENUE',X0+1.6,A.y-A.h-.45,0,-1,'#ffc457','#14101e');
+    signPlate(tc,'MAIN ST',X0+1.6,A.y-A.h-.45,0,-1,'#ffc457','#14101e');
     let k=0;for(const n of nodes)if(k<4&&!n.round&&!n.rj&&n.adj.length>=3&&n.adj.some(e=>e.avn)&&n.adj.some(e=>!e.avn&&!e.stub&&!e.ring)){k++}}
   // the shortcut and the reversible lane get their names
   const oBest={};for(const e of edges){if(!e.old)continue;const i=oiOf(e);if(!oBest[i]||e.len>oBest[i].len)oBest[i]=e}
@@ -5217,7 +5259,7 @@ function drawGate(c,en){
   if(window.__mark!=='badge'){
     // the exit's colour as a faint wash on its own road, fading in from the map edge (or the building's wall);
     // symbols only in colour-blind mode
-    const dsd=g.door?(g.door==='in'?-1:1)*LANEW:0,cx_=g.bx+g.rx*dsd,cy_=g.by+g.ry*dsd,hw=g.door?RW/2+.04:LANEW+RW/2,D=g.door?STUB*.8:1.6,bwW=Math.max(2,Math.round(OPU*.07))/OPU;
+    const d1=gOne(en),dsd=d1?(d1==='in'?-1:1)*LANEW:0,cx_=g.bx+g.rx*dsd,cy_=g.by+g.ry*dsd,hw=d1?RW/2+.04:LANEW+RW/2,D=g.door?STUB*.8:1.6,bwW=Math.max(2,Math.round(OPU*.07))/OPU;
     // work in world space and map the corners, so the wash follows the road however the map is turned
     const box=(pts)=>{const P=pts.map(([x,y])=>toO(x,y)),xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.round(Math.min(...xs)),y0=Math.round(Math.min(...ys));return[x0,y0,Math.round(Math.max(...xs))-x0,Math.round(Math.max(...ys))-y0]};
     const side=(u,h)=>[[cx_+g.rx*h,cy_+g.ry*h],[cx_-g.rx*h,cy_-g.ry*h],[cx_+g.rx*h+g.ux*u,cy_+g.ry*h+g.uy*u],[cx_-g.rx*h+g.ux*u,cy_-g.ry*h+g.uy*u]];
@@ -5746,9 +5788,9 @@ let frA=1;
 function drawFillRoads(){if(!T?.fr)return;frA+=((state==='build'?1:0)-frA)*.08;const[a,b,c,d]=T.fr;if(T.x0>=a-.01&&T.x1<=c+.01&&T.y0>=b-.01&&T.y1<=d+.01)return;
   g.save();g.transform(PPU,0,0,PPU,-T.x0*PPU,-T.y0*PPU);const p=1/PPU,wd=2*(LANEW+RW/2),ac=RAMPS[M_ASPH][1],asC=`rgb(${ac&255},${(ac>>8)&255},${(ac>>16)&255})`,cl=S.L?.space?'rgba(0,0,0,.25)':'#c8a040';
   g.fillStyle=`rgba(6,4,16,${(.16*frA).toFixed(3)})`;g.beginPath();g.rect(T.x0,T.y0,T.x1-T.x0,T.y1-T.y0);g.rect(a,b,c-a,d-b);g.fill('evenodd');
-  for(const q of fillGates()){const hz=!!q.ox;
-    if(hz){const x0=q.ox<0?T.x0:q.bx,x1=q.ox<0?q.bx:T.x1;g.fillStyle=asC;g.fillRect(x0,q.by-wd/2,x1-x0,wd);g.fillStyle=cl;g.fillRect(x0,q.by-p,x1-x0,p);g.fillRect(x0,q.by+p,x1-x0,p)}
-    else{const y0=q.oy<0?T.y0:q.by,y1=q.oy<0?q.by:T.y1;g.fillStyle=asC;g.fillRect(q.bx-wd/2,y0,wd,y1-y0);g.fillStyle=cl;g.fillRect(q.bx-p,y0,p,y1-y0);g.fillRect(q.bx+p,y0,p,y1-y0)}}
+  for(const q of fillGates()){const hz=!!q.ox,d1=gOneG(q),of=d1?(d1==='in'?-1:1)*LANEW:0,cx=q.bx+q.rx*of,cy=q.by+q.ry*of,w1=d1?RW+.1:wd;
+    if(hz){const x0=q.ox<0?T.x0:q.bx,x1=q.ox<0?q.bx:T.x1;g.fillStyle=asC;g.fillRect(x0,cy-w1/2,x1-x0,w1);if(!d1){g.fillStyle=cl;g.fillRect(x0,q.by-p,x1-x0,p);g.fillRect(x0,q.by+p,x1-x0,p)}}
+    else{const y0=q.oy<0?T.y0:q.by,y1=q.oy<0?q.by:T.y1;g.fillStyle=asC;g.fillRect(cx-w1/2,y0,w1,y1-y0);if(!d1){g.fillStyle=cl;g.fillRect(q.bx-p,y0,p,y1-y0);g.fillRect(q.bx+p,y0,p,y1-y0)}}}
   if(frA>.02){g.fillStyle=`rgba(240,236,255,${(.22*frA).toFixed(3)})`;}else g.fillStyle='rgba(0,0,0,0)';for(let x=a;x<c;x+=.5){g.fillRect(x,b,.25,p);g.fillRect(x,d-p,.25,p)}for(let y=b;y<d;y+=.5){g.fillRect(a,y,p,.25);g.fillRect(c-p,y,p,.25)}
   g.restore()}
 /* ---- long exposure ----
@@ -6056,7 +6098,7 @@ function forecast(){const L=S.L,ev=[],add=(w,s,c,now)=>ev.push({w,s,c,now});
   if(L.tar&&state==='build'&&spent>0){const v=paveSecs();ev.push({w:'Paved',s:0,now:1,c:v<15?'#7dff9a':'#ffb000',txt:`Paved in <b>${Math.ceil(v)}s</b>`})}
   if(state==='run'){
     if(L.tide){const u=t-L.tide.first,RS=3.5,per=L.tide.every;if(u<0)add('Flood',-u,'#45e8ff');else{const k=u%per;if(k<RS*2+L.tide.high)add('Flooded',RS*2+L.tide.high-k,'#45e8ff',1);else add('Flood',per-k,'#45e8ff')}}
-    if(L.fire&&t<L.fire.at)add('Fire',L.fire.at-t,'#ff8a3d');
+    if(L.fire){const nx_=(FIRE?.starts||[]).filter(q=>!q.done&&q.at>t).sort((a,b)=>a.at-b.at)[0]??(FIRE?null:{at:L.fire.starts?.[0]?.[2]??L.fire.at});if(nx_)add('Fire',nx_.at-t,'#ff8a3d')}
     // the first freight is the surprise: count down to it, then let the trains speak for themselves
     if(L.rail?.freight&&frK<L.rail.freight.every)add('Freight',trainT+(L.rail.freight.every-1-frK)*L.rail.every,'#ff9a3c')
     if(L.blackout){const u=t-L.blackout.at;if(u<0)add('Blackout',-u,'#ffc457');else if(u<L.blackout.len)add('Dark',L.blackout.len-u,'#ffc457',1)}
@@ -6140,7 +6182,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='299';
+const BUILD='300';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -6213,18 +6255,26 @@ const CHAPTERS=[['First Road','Downtown','Night shift starts. Learn the streets 
 function rotPic(cv,src,sx,sy,sw,sh){const W=Math.round(sh),H=Math.round(sw);cv.width=W;cv.height=H;const c=cv.getContext('2d');c.imageSmoothingEnabled=true;c.translate(W,0);c.rotate(Math.PI/2);c.drawImage(src,sx,sy,sw,sh,0,0,H,W)}
 function thumbV(cv,L,rec){const o=document.createElement('canvas');thumb(o,L,rec);rotPic(cv,o,0,0,o.width,o.height)}
 // a job you've won shows its real street, from its City tile; until there is one, a plain map
-function cardPic(cv,L,rec){const tu=rec?.done&&!L.space?tileImg(L.name):null;if(!tu){thumbV(cv,L,rec);return}
-  const im=new Image();im.onload=()=>rotPic(cv,im,0,0,im.naturalWidth,im.naturalHeight);im.src=tu}
-// wins from before City tiles: make each one's tile in the background while the job list is open, one job at a time
+function cardPic(cv,L,rec){cv.dataset.n=L.name;const o=rec?.done&&!L.space?tileGet(L.name):null;if(!o){thumbV(cv,L,rec);return}
+  const im=new Image();im.onload=()=>{const k=im.naturalWidth/(TW+2*o.pad),p=o.pad*k;rotPic(cv,im,p,p,im.naturalWidth-2*p,im.naturalHeight-2*p)};im.src=o.u}
+// every City cell gets its picture in the background while the job list or the City is open, one cell at a time: jobs
+// you've won (as you left them), jobs still to do (as they stand) and the empty cells (the city running on past a neighbor)
 let backT=null;
-function tileBackfill(){clearTimeout(backT);if(T&&(T.endless||state!=='build'))return;
-  const todo=LEVELS.map((_,i)=>i).filter(i=>store.tiles[i]?.done&&!LEVELS[i].space&&!tileImg(LEVELS[i].name));if(!todo.length)return;
+function tileTodo(){const L=CITY.lay||(CITY.lay=cityLayout()),out=[];
+  for(const m of L.D){const n=LEVELS[m.i].name,dn=!!store.tiles[m.i]?.done,k=dn?n:'base:'+n;if(!tileGet(k))out.push({k,i:m.i})}
+  for(const e of L.E){const k='fill:'+e.r+','+e.c;if(!tileGet(k))out.push({k,i:e.i,dc:e.dc,dr:e.dr})}
+  return out}
+function tileBackfill(){clearTimeout(backT);backT=setTimeout(()=>tilesReady.then(tileRun),700)}
+function tileRun(){clearTimeout(backT);if(T&&(T.endless||state!=='build'))return;const todo=tileTodo();if(!todo.length)return;
   const id0=T?T.id:null,cur=store.cur,mode=store.mode;let n=0;
-  const quiet=i=>{const mo=$('menu').classList.contains('on');enter(i);if(mo)$('menu').classList.add('on')};
-  const fin=back=>{if(back&&id0!=null&&T?.id!==id0)quiet(id0);store.cur=cur;store.mode=mode;persist();if(n&&$('menu').classList.contains('on'))renderAtlas()};
-  const step=()=>{const inCity=$('city')?.classList.contains('on');if(!$('menu').classList.contains('on')||inCity){fin(inCity);return}
-    const i=todo.shift();if(i==null){fin(true);return}try{quiet(i);const u=cityTile();if(u){tileSave(LEVELS[i].name,u);n++}}catch(e){}backT=setTimeout(step,250)};
-  backT=setTimeout(step,700)}
+  const quiet=i=>{const mo=$('menu').classList.contains('on');tileBusy=true;try{enter(i)}finally{tileBusy=false}if(mo)$('menu').classList.add('on')};
+  const fin=back=>{if(back&&id0!=null&&T?.id!==id0)quiet(id0);store.cur=cur;store.mode=mode;persist()};
+  const step=()=>{const inCity=$('city')?.classList.contains('on');if(!$('menu').classList.contains('on')&&!inCity){fin(false);return}
+    const j=todo.shift();if(!j){fin(true);return}
+    try{if(T?.id!==j.i)quiet(j.i);const o=cityTile(j.dc!=null?tileWin(LEVELS[j.i],j.dc,j.dr):null);if(o){tilePut(j.k,o);n++;
+      if(!j.k.includes(':'))for(const cv of document.querySelectorAll('.card canvas'))if(cv.dataset.n===j.k)cardPic(cv,LEVELS[j.i],store.tiles[j.i])}}catch(e){}
+    backT=setTimeout(step,inCity?400:250)};
+  backT=setTimeout(step,50)}
 function renderAtlas(){
   const A=$('atlas');A.innerHTML='';
   const CH=CHAPTERS.map(([n,t,w])=>[LEVELS.findIndex(L=>L.name===n),t,w]).filter(c=>c[0]>=0);
@@ -6314,7 +6364,13 @@ function cityLayout(){
   const inDist=([x,y])=>D.some(m=>x>m.x-.3&&x<m.x+m.w+.3&&y>m.y-.3&&y<m.y+m.h+.3),Rx=rng(808);let xway=null,bestS=1e9;
   for(let k=0;k<160;k++){const j=()=>(Rx()-.5)*.24,A=bz([-1,H*(.08+j()/2)],[W*(.38+j()),H*(.02+j()/2)],[W*(.5+j()),H*(.98+j()/2)],[W+1,H*(.9+j()/2)]),B=bz([W*(.06+j()/2),H+1],[W*(.22+j()),H*(.42+j())],[W*(.72+j()),H*(.6+j())],[W*(.94+j()/2),-1]);
     let sc=A.filter(inDist).length+B.filter(inDist).length,X=null,dm=1e9;for(const a of A)for(const b of B){const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d<dm){dm=d;X=a}}if(X&&inDist(X))sc+=60;if(sc<bestS){bestS=sc;xway=[A,B]}}
-  return{D,streets,stubs,water,W,H,XR,xway}}
+  // cells with no job: the city runs on from a neighbor, drawn by the game as the view just past that neighbor's edge
+  const E=[];for(let r=0;r<NR;r++)for(let c=0;c<COLS;c++){if(at[r+','+c])continue;const nb=[[0,-1],[0,1],[-1,0],[1,0]].map(([dr,dc])=>at[(r+dr)+','+(c+dc)]).find(Boolean);
+    if(nb)E.push({r,c,x:X0[c],y:Y0[r],w:TW,h:TH,i:nb.i,dc:c-nb.c,dr:r-nb.r})}
+  // each picture reaches past its cell into the city's outer margin, and a little way toward the river
+  const has=(r,c)=>r>=0&&r<NR&&c>=0&&c<COLS,ext=o=>{const e=(dr,dc)=>has(o.r+dr,o.c+dc)?((dc===1&&o.c+1===RC)||(dc===-1&&o.c===RC)?1:0):TPAD;o.ext=[e(0,-1),e(-1,0),e(0,1),e(1,0)]};
+  D.forEach(ext);E.forEach(ext);
+  return{D,E,streets,stubs,water,W,H,XR,xway}}
 // colors: [lit, dark]
 const CC={ground:['#171323','#0e0c15'],ground2:['#1a1628','#100e18'],snow:['#3a4460','#1b1f2c'],sand:['#2e241f','#16110f'],water:['#16295a','#0f1c40'],rip:['#24448a','#16285a'],bank:['#0c1634','#080f24'],
   road:['#2b2640','#1d1a2a'],line:['#c99a3a','#3e3628'],deck:['#4e4870','#2c2840'],tun:['#6a5c96','#3a3456'],rail:['#6e6a88','#3a3650'],tie:['#3a3456','#221e32'],rock:['#2a2440','#17141f'],park:['#1c3a30','#0f1f1a'],
@@ -6442,11 +6498,11 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
     const cp=new Int32Array(n).fill(-1);let bc=-1,bs=0;for(let i=0;i<n;i++){if(cp[i]>=0)continue;const Q=[i];cp[i]=i;for(let h=0;h<Q.length;h++)for(const v of A[Q[h]])if(cp[v]<0){cp[v]=i;Q.push(v)}if(Q.length>bs){bs=Q.length;bc=i}}
     for(let i=0;i<n;i++)if(cp[i]!==bc)Ds[i]=-2;
     return{X,Y,A,Ds,n}})();
-  return{NET,plan,xwOn,XWJ,base,gl,G2,Wp,Hp,xw,routes:routes.filter(r=>r.len>4),cranes,dawn,litAt,MAT}}
+  return{NET,plan,xwOn,connOn,XWJ,base,gl,G2,Wp,Hp,xw,routes:routes.filter(r=>r.len>4),cranes,dawn,litAt,MAT}}
 // the built city is kept until a job's result changes, and is drawn ahead of time while the Jobs screen is open
 const cityKey=()=>LEVELS.map((_,i)=>{const r=store.tiles[i];return r?.done?(r.stars||0)+':'+(r.net?.E?.length||0):'-'}).join(',');
 function cityPrep(){const k=cityKey();if(CITY.key===k&&CITY.st)return;CITY.key=k;CITY.lay=cityLayout();CITY.st=cityStatic();CITY.cars=null;CITY.trips=null;cityUnfollow()}
-function cityOpen(){cityPrep();CITY.sel=-1;CITY.hov=-1;
+function cityOpen(){cityPrep();tileBackfill();CITY.sel=-1;CITY.hov=-1;
   const cj=LEVELS.map((_,i)=>i).filter(onMap),done=cj.filter(i=>store.tiles[i]?.done).length;$('cprog').innerHTML=`<b>${done}</b> / ${cj.length}`;$('cradio').innerHTML='';
   $('city').classList.add('on');cityFit();cancelAnimationFrame(CITY.raf);let last=performance.now();
   const tick=now=>{if(!$('city').classList.contains('on'))return;const dt=Math.min(.05,(now-last)/1000);last=now;cityDraw(dt,now/1000);CITY.raf=requestAnimationFrame(tick)};CITY.raf=requestAnimationFrame(tick)}
@@ -6482,19 +6538,34 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
     const R_=q.r;let j=1;while(j<R_.cum.length-1&&R_.cum[j]<q.s)j++;const a=R_.p[j-1],b=R_.p[j],l=(R_.cum[j]-R_.cum[j-1])||1,t=(q.s-R_.cum[j-1])/l,ux=(b[0]-a[0])/l*q.d,uy=(b[1]-a[1])/l*q.d,x=a[0]+(b[0]-a[0])*t-uy*.8,y=a[1]+(b[1]-a[1])*t+ux*.8;
     const i=Math.round(y)*S.Wp+Math.round(x);if(!S.litAt(i)||pa<.8)continue;c.globalAlpha=q.r.xw?xa:1;c.fillStyle='#ffe2a8';c.fillRect(Math.round(x+ux),Math.round(y+uy),1,1);c.fillStyle='#ff4060';c.fillRect(Math.round(x-ux*2),Math.round(y-uy*2),1,1)}
   c.globalAlpha=1;
-  // zoom in far enough and each finished job shows itself as you left it: its snapshot fades in over the map
-  {const z0=CPU*1.25,z1=CPU*1.9,fa=Math.max(0,Math.min(1,(CITY.z-z0)/(z1-z0)));if(fa>0){CITY.img||=new Map();c.imageSmoothingEnabled=false;
-    let any=0;for(const m of L.D){const rec=store.tiles[m.i];if(!rec?.done||m.i===CITY.off)continue;const tu=tileImg(LEVELS[m.i].name),src=tu||rec.card;if(!src)continue;
-      const sx=CITY.x+m.x*CITY.z,sy=CITY.y+m.y*CITY.z,sw=m.w*CITY.z,sh=m.h*CITY.z;if(sx>V.vw||sy>V.vh||sx+sw<0||sy+sh<0)continue;
-      let im=CITY.img.get(m.i);if(!im||im.src!==src){im=new Image();im.src=src;CITY.img.set(m.i,im)}if(!im.complete||!im.naturalWidth)continue;
-      // a City tile fills the whole cell, the job and its own neighborhood; an older snapshot only covers the job itself
-      const R_=tu?m:{x:m.fr.x,y:m.fr.y,w:m.fr.w,h:m.fr.h};c.imageSmoothingEnabled=sw<im.naturalWidth;c.globalAlpha=fa;c.drawImage(im,R_.x*CPU,R_.y*CPU,R_.w*CPU,R_.h*CPU);c.globalAlpha=1;any=1}
-    // the streets that join the jobs run over the tiles, everywhere but inside a job itself
-    if(any){c.save();c.beginPath();c.rect(0,0,L.W*CPU,L.H*CPU);for(const m of L.D)c.rect(m.fr.x*CPU,(m.fr.y+m.fr.h)*CPU,m.fr.w*CPU,-m.fr.h*CPU);c.clip('evenodd');
-      c.globalAlpha=fa;c.lineCap='round';c.lineJoin='round';const st=(P,w,col)=>{c.strokeStyle=col;c.lineWidth=w*CPU;c.beginPath();P.forEach(([x,y],k)=>k?c.lineTo(x*CPU,y*CPU):c.moveTo(x*CPU,y*CPU));c.stroke()};
-      for(const s_ of L.streets)st(s_.p,s_.w+.2,'#120f1c');for(const s_ of L.stubs)st(s_.p,s_.w+.2,'#120f1c');
-      for(const s_ of L.streets)st(s_.p,s_.w,'#2b2640');for(const s_ of L.stubs)st(s_.p,s_.w,'#2b2640');
-      c.setLineDash([.5*CPU,.5*CPU]);for(const s_ of L.streets)st(s_.p,.1,'#c99a3a');c.setLineDash([]);c.restore()}}}
+  // zoom in and the City becomes the game's own picture of every cell: a job you've won as you left it, a job still to do
+  // as it stands (shaded), and the empty cells as the city running on. Between them the ground, river and avenues are drawn smooth
+  {const z0=CPU*1.25,z1=CPU*1.9,fa=Math.max(0,Math.min(1,(CITY.z-z0)/(z1-z0)));if(fa>0){CITY.img||=new Map();
+    const cells=L.D.map(m=>{const n=LEVELS[m.i].name,dn=!!store.tiles[m.i]?.done&&m.i!==CITY.off;return{m,k:dn&&tileGet(n)?n:'base:'+n,dk:!dn}}).concat(L.E.map(e=>({m:e,k:'fill:'+e.r+','+e.c})));
+    const shown=[];
+    for(const q of cells){const m=q.m,t=tileGet(q.k);if(!t)continue;const[el,et,er,eb]=m.ext,X=m.x-el,Y=m.y-et,Wd=m.w+el+er,Hd=m.h+et+eb;
+      const sx=CITY.x+X*CITY.z,sy=CITY.y+Y*CITY.z;if(sx>V.vw||sy>V.vh||sx+Wd*CITY.z<0||sy+Hd*CITY.z<0){shown.push([X,Y,Wd,Hd]);continue}
+      let im=CITY.img.get(q.k);if(!im||im.src!==t.u){im=new Image();im.src=t.u;CITY.img.set(q.k,im)}if(!im.complete||!im.naturalWidth)continue;
+      const p=t.pad;c.save();c.beginPath();c.rect(X*CPU,Y*CPU,Wd*CPU,Hd*CPU);c.clip();c.imageSmoothingEnabled=(m.w+2*p)*CITY.z<im.naturalWidth;c.globalAlpha=fa;
+      c.drawImage(im,(m.x-p)*CPU,(m.y-p)*CPU,(m.w+2*p)*CPU,(m.h+2*p)*CPU);
+      if(q.dk){c.fillStyle='rgba(6,5,12,.5)';c.fillRect(m.fr.x*CPU,m.fr.y*CPU,m.fr.w*CPU,m.fr.h*CPU)}
+      c.restore();shown.push([X,Y,Wd,Hd])}
+    if(shown.length){c.save();c.globalAlpha=fa;c.lineCap='round';c.lineJoin='round';
+      const st=(P,w,col)=>{c.strokeStyle=col;c.lineWidth=w*CPU;c.beginPath();P.forEach(([x,y],k)=>k?c.lineTo(x*CPU,y*CPU):c.moveTo(x*CPU,y*CPU));c.stroke()};
+      // the ground and water between the pictures
+      c.save();c.beginPath();c.rect(-CPU,-CPU,(L.W+2)*CPU,(L.H+2)*CPU);for(const[x,y,w,h]of shown)c.rect(x*CPU,(y+h)*CPU,w*CPU,-h*CPU);c.clip('evenodd');
+      c.fillStyle=CC.ground[0];c.fillRect(-CPU,-CPU,(L.W+2)*CPU,(L.H+2)*CPU);
+      const wl=(pass,col,add)=>{for(const P of L.water)for(let j=1;j<P.length;j++){c.strokeStyle=col;c.lineWidth=(P[j][2]+add)*CPU;c.beginPath();c.moveTo(P[j-1][0]*CPU,P[j-1][1]*CPU);c.lineTo(P[j][0]*CPU,P[j][1]*CPU);c.stroke()}};
+      wl(0,CC.bank[0],.5);wl(1,CC.water[0],0);c.restore();
+      // the streets that join the jobs run over the pictures, everywhere but inside a job itself
+      c.save();c.beginPath();c.rect(-CPU,-CPU,(L.W+2)*CPU,(L.H+2)*CPU);for(const m of L.D)c.rect(m.fr.x*CPU,(m.fr.y+m.fr.h)*CPU,m.fr.w*CPU,-m.fr.h*CPU);c.clip('evenodd');
+      for(const s_ of L.streets)st(s_.p,s_.w+.2,'#120f1c');for(const s_ of L.stubs)if(!s_.conn||S.connOn?.(s_)!==false)st(s_.p,s_.w+.2,'#120f1c');
+      for(const s_ of L.streets)st(s_.p,s_.w,CC.road[0]);for(const s_ of L.stubs)if(!s_.conn||S.connOn?.(s_)!==false)st(s_.p,s_.w,CC.road[0]);
+      c.setLineDash([.5*CPU,.5*CPU]);for(const s_ of L.streets)st(s_.p,.1,CC.line[0]);c.setLineDash([]);c.restore();
+      // the expressways ride over everything, fading as you get close
+      const xo=xa*fa;if(xo>.02){c.globalAlpha=xo;L.xway.forEach((p,kx)=>{if(!S.xwOn?.(kx))return;st(p.map(([x,y])=>[x+.25,y+.35]),1.1,'rgba(0,0,0,.45)');st(p,1.1,'#7a74a0');st(p,.86,CC.deck[0]);
+        c.setLineDash([.4*CPU,.6*CPU]);st(p,.08,CC.line[0]);c.setLineDash([])})}
+      c.restore()}}}
   cityTrips(c,dt,S);
   {const bd=cityDark();if(bd>=0){const m=L.D.find(o=>o.i===bd),u=(performance.now()-CITY.bo.t0)/1000,fl=u<.9&&(now*16|0)%2,back=(CITY.bo.end-performance.now())/1000;
     if(m){const fa=back<1?Math.max(0,back):1;c.fillStyle=`rgba(2,2,8,${(fl?.25:.62)*fa})`;c.fillRect(m.x*CPU,m.y*CPU,m.w*CPU,m.h*CPU);
@@ -6509,7 +6580,7 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
   // the name plate of the district under the pointer, and all of them once you zoom in
   c.font="16px 'Cloverleaf Sign',monospace";c.textAlign='center';c.textBaseline='middle';
   // each unfinished district carries its job number; the next one says so
-  {const nx=cityNext(),post=CITY.z>=CPU*3.8,CHS=CHAPTERS.map(([n])=>LEVELS.findIndex(L_=>L_.name===n)),chI=i=>{let c_=0;CHS.forEach((st,k)=>{if(st>=0&&i>=st)c_=k});return c_},chN=nx>=0?chI(nx):-1,LB=[];
+  {const nx=cityNext(),post=CITY.z>=CPU*1.9,CHS=CHAPTERS.map(([n])=>LEVELS.findIndex(L_=>L_.name===n)),chI=i=>{let c_=0;CHS.forEach((st,k)=>{if(st>=0&&i>=st)c_=k});return c_},chN=nx>=0?chI(nx):-1,LB=[];
    // NEXT goes first, so nothing else is drawn over it
    const ord=L.D.slice().sort((p_,q_)=>(q_.i===nx)-(p_.i===nx));for(const d of ord){if(d.i===CITY.sel||d.i===CITY.hov)continue;const rec=store.tiles[d.i],dn=!!rec?.done,sw=d.w*CITY.z,sh=d.h*CITY.z;
     let[cx,cy]=V.rot?V.toS(CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z):[CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z];
