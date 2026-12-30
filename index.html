@@ -6407,7 +6407,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='311';
+const BUILD='312';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -6742,7 +6742,7 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
   // car routes for the animation: every street and exit road, and the roads the player built in lit districts
   const routes=[];const toPx=p=>p.map(([x,y])=>[x*CPU,y*CPU]);
   for(const s of L.streets.concat(L.stubs.filter(s_=>!s_.conn||connOn(s_))))routes.push({p:toPx(s.p),lit:true});for(const p of XW)routes.push({p:toPx(p),lit:true,xw:1});
-  for(const m of L.D){const rec=store.tiles[m.i];if(!done(m.i)||!rec?.net?.E)continue;for(const[,,f,P]of rec.net.E){if(f===2)continue;const p=[];for(let k=0;k<P.length;k+=2){const x=m.x+(P[k]-m.fx)*m.s,y=m.y+(P[k+1]-m.fy)*m.s;if(x>=m.x&&x<=m.x+m.w&&y>=m.y&&y<=m.y+m.h)p.push([x*CPU,y*CPU])}if(p.length>1)routes.push({p,lit:true})}}
+  for(const m of L.D){const rec=store.tiles[m.i];if(!done(m.i)||!rec?.net?.E)continue;for(const[,,f,P,ow]of rec.net.E){if(f===2)continue;const p=[];for(let k=0;k<P.length;k+=2){const x=m.x+(P[k]-m.fx)*m.s,y=m.y+(P[k+1]-m.fy)*m.s;if(x>=m.x&&x<=m.x+m.w&&y>=m.y&&y<=m.y+m.h)p.push([x*CPU,y*CPU])}if(p.length>1)routes.push({p,lit:true,ow:!!ow})}}
   for(const r of routes){let s=0;r.cum=[0];for(let k=1;k<r.p.length;k++){s+=Math.hypot(r.p[k][0]-r.p[k-1][0],r.p[k][1]-r.p[k-1][1]);r.cum.push(s)}r.len=s}
   // the expressways sit on their own layer, so they can fade away when you zoom in to look at a district
   const xw=mkC(Wp,Hp),xc=xw.getContext('2d'),xi=xc.createImageData(Wp,Hp),XB=new Uint32Array(xi.data.buffer);
@@ -6757,21 +6757,22 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
     pc.lineWidth=.12;pc.setLineDash([.4,1.9]);pc.beginPath();p.forEach(([x,y],j)=>j?pc.lineTo(x+.55,y):pc.moveTo(x+.55,y));pc.stroke()});
   // the road network for trips across town: avenues, the streets that join jobs, and the roads you built, sampled every
   // two pixels. Points on the same level that touch are one junction; a road's end joins whatever it meets, so a ramp lands
-  const NET=(()=>{const X=[],Y=[],Ly=[],A=[],End=[],Ds=[],add=(x,y,l,e,d)=>{X.push(x);Y.push(y);Ly.push(l);A.push([]);End.push(e);Ds.push(d);return X.length-1},
-      link=(a,b)=>{if(a!==b&&!A[a].includes(b)){A[a].push(b);A[b].push(a)}},
-      poly=(P,l,d)=>{if(P.length<2)return;let prev=add(P[0][0],P[0][1],l,1,d);for(let k=1;k<P.length;k++){const[ax,ay]=P[k-1],[bx,by]=P[k],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/2));
-        for(let j=1;j<=n;j++){const q=add(ax+(bx-ax)*j/n,ay+(by-ay)*j/n,l,k===P.length-1&&j===n?1:0,d);link(prev,q);prev=q}}};
+  const NET=(()=>{const X=[],Y=[],Ly=[],A=[],End=[],Ds=[],OW=[];let owN=0,owC=-1;const add=(x,y,l,e,d)=>{X.push(x);Y.push(y);Ly.push(l);A.push([]);End.push(e);Ds.push(d);OW.push(owC);return X.length-1},
+      link=(a,b,ow)=>{if(a!==b&&!A[a].includes(b))A[a].push(b);if(!ow&&a!==b&&!A[b].includes(a))A[b].push(a)},
+      poly=(P,l,d,ow)=>{if(P.length<2)return;owC=ow?owN++:-1;let prev=add(P[0][0],P[0][1],l,1,d);for(let k=1;k<P.length;k++){const[ax,ay]=P[k-1],[bx,by]=P[k],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/2));
+        for(let j=1;j<=n;j++){const q=add(ax+(bx-ax)*j/n,ay+(by-ay)*j/n,l,k===P.length-1&&j===n?1:0,d);link(prev,q,ow);prev=q}}owC=-1};
     for(const s_ of L.streets)poly(toPx(s_.p),0,-1);for(const s_ of L.stubs)if(!s_.conn||connOn(s_))poly(toPx(s_.p),0,-1);
-    for(const m of L.D){const rec=store.tiles[m.i];if(!done(m.i)||!rec?.net?.E)continue;const ends=[];for(const[,,f,P]of rec.net.E){if(f===2)continue;const p=[];
-      for(let k=0;k<P.length;k+=2){const x=m.x+(P[k]-m.fx)*m.s,y=m.y+(P[k+1]-m.fy)*m.s;if(x>=m.x-.2&&x<=m.x+m.w+.2&&y>=m.y-.2&&y<=m.y+m.h+.2)p.push([x*CPU,y*CPU])}poly(p,f===1?1:0,m.i);if(f!==1&&p.length>1)ends.push(p[0],p[p.length-1])}
+    for(const m of L.D){const rec=store.tiles[m.i];if(!done(m.i)||!rec?.net?.E)continue;const ends=[];for(const[,,f,P,ow]of rec.net.E){if(f===2)continue;const p=[];
+      for(let k=0;k<P.length;k+=2){const x=m.x+(P[k]-m.fx)*m.s,y=m.y+(P[k+1]-m.fy)*m.s;if(x>=m.x-.2&&x<=m.x+m.w+.2&&y>=m.y-.2&&y<=m.y+m.h+.2)p.push([x*CPU,y*CPU])}poly(p,f===1?1:0,m.i,!!ow);if(f!==1&&p.length>1)ends.push(p[0],p[p.length-1])}
       // the stretch from the edge of the job to the first junction inside is part of the exit, not a road you drew: lay it here
       for(const g of m.g){const gx=(m.x+g.lx)*CPU,gy=(m.y+g.ly)*CPU;const cn=ends.map(([ex,ey])=>({ex,ey,al:g.ox?Math.abs(ey-gy):Math.abs(ex-gx),dd:g.ox?Math.abs(ex-gx):Math.abs(ey-gy)})).filter(q=>q.al<1.3*CPU&&q.dd<6*CPU),m0=Math.min(...cn.map(q=>q.dd));
         for(const q of cn)if(q.dd<m0+.3*CPU)poly([[gx,gy],[q.ex,q.ey]],0,m.i)}}
     const n=X.length,hs=new Map(),kk=(x,y)=>((x/5)|0)*100003+((y/5)|0);for(let i=0;i<n;i++){const k=kk(X[i],Y[i]);if(!hs.has(k))hs.set(k,[]);hs.get(k).push(i)}
     for(let i=0;i<n;i++){const cx=(X[i]/5)|0,cy=(Y[i]/5)|0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const B=hs.get((cx+a)*100003+cy+b);if(!B)continue;for(const j of B){if(j<=i)continue;const d=Math.hypot(X[i]-X[j],Y[i]-Y[j]);
-      if(Ly[i]===Ly[j]&&d<1.7||(End[i]||End[j])&&d<4.4)link(i,j)}}}
+      if(OW[i]>=0&&OW[i]===OW[j])continue;if(Ly[i]===Ly[j]&&d<1.7||(End[i]||End[j])&&d<4.4)link(i,j)}}}
     // keep only the biggest connected piece: a job whose roads only serve its own lots can't send cars across town
-    const cp=new Int32Array(n).fill(-1);let bc=-1,bs=0;for(let i=0;i<n;i++){if(cp[i]>=0)continue;const Q=[i];cp[i]=i;for(let h=0;h<Q.length;h++)for(const v of A[Q[h]])if(cp[v]<0){cp[v]=i;Q.push(v)}if(Q.length>bs){bs=Q.length;bc=i}}
+    const U=A.map(a_=>a_.slice());for(let i=0;i<n;i++)for(const v of A[i])if(!U[v].includes(i))U[v].push(i);
+    const cp=new Int32Array(n).fill(-1);let bc=-1,bs=0;for(let i=0;i<n;i++){if(cp[i]>=0)continue;const Q=[i];cp[i]=i;for(let h=0;h<Q.length;h++)for(const v of U[Q[h]])if(cp[v]<0){cp[v]=i;Q.push(v)}if(Q.length>bs){bs=Q.length;bc=i}}
     for(let i=0;i<n;i++)if(cp[i]!==bc)Ds[i]=-2;
     return{X,Y,A,Ds,n}})();
   return{NET,plan,xwOn,connOn,XWJ,base,gl,G2,Wp,Hp,xw,routes:routes.filter(r=>r.len>4),cranes,dawn,litAt,MAT}}
@@ -6818,6 +6819,16 @@ function cityFeather(c,D,fa,S){if(D.length<2)return;const B=3.2*CPU,e=.05,cv=c.c
   x.globalCompositeOperation='source-over';
   c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;c.globalAlpha=fa;c.globalCompositeOperation='color';c.drawImage(F,0,0);
   c.globalCompositeOperation='source-over';c.globalAlpha=fa*.6;c.drawImage(F,0,0);c.restore()}
+// a City car: far out it is just its lights; close in it is the same pixel car the levels use, turned to the road,
+// with a shadow and a short wash of headlight ahead of it
+const CITYCOL=['#e8b84a','#4ac8e8','#e86a8a','#7ad86a','#b88ae8','#e8884a','#c8c8d8','#d8d0a8'];
+function cityCar(c,k,x,y,ux,uy,q,brk){if(k<1.6){c.fillStyle='#ffe2a8';c.fillRect(Math.round(x+ux),Math.round(y+uy),1,1);c.fillStyle=brk?'#ff2040':'#ff4060';c.fillRect(Math.round(x-ux*2),Math.round(y-uy*2),1,1);return}
+  q.col??=CITYCOL[Math.random()*CITYCOL.length|0];q.tr??=Math.random()<.08;
+  const sp=carPix(q.col,q.tr,!!brk,0),L=q.tr?5.4:3.2,W=L*sp.height/sp.width,a0=c.globalAlpha;
+  c.save();c.translate(x-ux*.5,y-uy*.5);c.transform(ux,uy,-uy,ux,0,0);c.imageSmoothingEnabled=false;
+  c.fillStyle='rgba(3,2,8,.55)';c.fillRect(-L/2+.3,-W/2+.3,L,W);c.drawImage(sp,-L/2,-W/2,L,W);
+  if(!brk){c.globalCompositeOperation='lighter';c.globalAlpha=a0*.22;c.fillStyle='#ffe2a8';c.fillRect(L/2,-W/2+.15,1.8,W-.3);c.globalAlpha=a0*.12;c.fillRect(L/2+1.8,-W/2,1.4,W)}
+  c.restore()}
 function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=window.devicePixelRatio||1,L=CITY.lay;
   if(cv_.width!==Math.round(r.width*dp)||cv_.height!==Math.round(r.height*dp)){cv_.width=Math.round(r.width*dp);cv_.height=Math.round(r.height*dp)}
   if(!CITY.st)cityPrep();if(!CITY.cars){const R7=rng(91);CITY.cars=[];const rs=CITY.st.routes;if(rs.length)for(let k=0;k<Math.min(240,rs.length*2);k++){const q=rs[R7()*rs.length|0];CITY.cars.push({r:q,s:R7()*q.len,v:(4+R7()*5),d:R7()<.5?1:-1})}}
@@ -6880,9 +6891,10 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
         c.setLineDash([.4*CPU,.6*CPU]);st(p,.08,CC.line[0]);c.setLineDash([])})}
       c.restore()}}}
   // traffic: a pair of headlights and a tail light, only where the lights are on
-  for(const q of CITY.cars){q.s+=q.d*q.v*dt;if(q.s<0||q.s>q.r.len){q.d=-q.d;q.s=Math.max(0,Math.min(q.r.len,q.s))}
+  for(const q of CITY.cars){if(q.r.ow)q.d=1;q.s+=q.d*q.v*dt;if(q.r.ow){if(q.s>q.r.len)q.s=0}else if(q.s<0||q.s>q.r.len){q.d=-q.d;q.s=Math.max(0,Math.min(q.r.len,q.s))}
+    const ofa=q.r.ow?Math.max(0,Math.min(1,q.s/4,(q.r.len-q.s)/4)):1;
     const R_=q.r;let j=1;while(j<R_.cum.length-1&&R_.cum[j]<q.s)j++;const a=R_.p[j-1],b=R_.p[j],l=(R_.cum[j]-R_.cum[j-1])||1,t=(q.s-R_.cum[j-1])/l,ux=(b[0]-a[0])/l*q.d,uy=(b[1]-a[1])/l*q.d,x=a[0]+(b[0]-a[0])*t-uy*.8,y=a[1]+(b[1]-a[1])*t+ux*.8;
-    const i=Math.round(y)*S.Wp+Math.round(x),dim=S.litAt(i)?1:.5;c.globalAlpha=(q.r.xw?xa:1)*dim*(A?Math.max(.35,pa):1);if(k>2.2){c.fillStyle='#2a2638';c.fillRect(Math.round(x-ux*2)-(uy?0:0),Math.round(y-uy*2),1,1);c.fillRect(Math.round(x-ux),Math.round(y-uy),1,1);c.fillRect(Math.round(x),Math.round(y),1,1)}c.fillStyle='#ffe2a8';c.fillRect(Math.round(x+ux),Math.round(y+uy),1,1);c.fillStyle='#ff4060';c.fillRect(Math.round(x-ux*2),Math.round(y-uy*2),1,1)}
+    const i=Math.round(y)*S.Wp+Math.round(x),dim=S.litAt(i)?1:.5;c.globalAlpha=(q.r.xw?xa:1)*dim*ofa*(A?Math.max(.35,pa):1);cityCar(c,k,x,y,ux,uy,q,0)}
   c.globalAlpha=1;
   cityTrips(c,dt,S);
   {const bd=cityDark();if(bd>=0){const m=L.D.find(o=>o.i===bd),u=(performance.now()-CITY.bo.t0)/1000,fl=u<.9&&(now*16|0)%2,back=(CITY.bo.end-performance.now())/1000;
@@ -6949,7 +6961,7 @@ function cityTripNew(S){const N=S.NET,ds=[...new Set(N.Ds.filter(d=>d>=0))];if(!
   const path=cityPath(N,o,tgt,bd);if(!path||path.length<40)return null;const end=path[path.length-1];
   const seq=[];for(const u of path){const d=N.Ds[u];if(d>=0&&seq[seq.length-1]!==d)seq.push(d)}
   return{path,s:0,v:9+R_()*5,seq,from:d0,to:ds.length>1?N.Ds[end]:-1}}
-function cityTrips(c,dt,S){const N=S.NET,nd=new Set(N.Ds.filter(d=>d>=0)).size;if(!nd){CITY.trips=[];return}
+function cityTrips(c,dt,S){const K=CITY.z/CPU,N=S.NET,nd=new Set(N.Ds.filter(d=>d>=0)).size;if(!nd){CITY.trips=[];return}
   if(!CITY.trips)CITY.trips=[];const want=Math.min(70,10+14*nd),now_=performance.now();let tries=0;
   // after seeding, look for a new trip only every 120 ms: each try searches the whole road graph
   const cap=CITY.trips.length?(now_-(CITY.tripT||0)>120?(CITY.tripT=now_,1):0):30;
@@ -6960,11 +6972,11 @@ function cityTrips(c,dt,S){const N=S.NET,nd=new Set(N.Ds.filter(d=>d>=0)).size;i
       l=Math.hypot(N.X[b]-N.X[a],N.Y[b]-N.Y[a])||1,ux=(N.X[b]-N.X[a])/l,uy=(N.Y[b]-N.Y[a])/l,x=x0-uy*.8,y=y0+ux*.8;t.x=x;t.y=y;t.ux=ux;t.uy=uy;
     if(t===CITY.fol){c.strokeStyle='#ffc457';c.lineWidth=.6;c.beginPath();c.arc(x,y,3.2,0,7);c.stroke()}
     // a car pulls out of its block, it doesn't pop into being
-    c.globalAlpha=Math.min(1,t.s/4);c.fillStyle='#fff2c8';c.fillRect(Math.round(x+ux),Math.round(y+uy),1,1);c.fillStyle='#ff4060';c.fillRect(Math.round(x-ux*2),Math.round(y-uy*2),1,1);c.globalAlpha=1}
+    c.globalAlpha=Math.min(1,t.s/4);cityCar(c,K,x,y,ux,uy,t,0);c.globalAlpha=1}
   const gone=CITY.trips.filter(t=>t.s>=t.path.length-1.01);CITY.trips=CITY.trips.filter(t=>t.s<t.path.length-1.01);
   // and when it gets there it parks: brake lights on, then the lights go off, rather than vanishing
-  CITY.parked=(CITY.parked||[]).concat(gone.filter(t=>t!==CITY.fol&&t.x!=null).map(t=>({x:t.x,y:t.y,ux:t.ux,uy:t.uy,t0:now_}))).filter(p_=>now_-p_.t0<1600);
-  for(const p_ of CITY.parked){const u=(now_-p_.t0)/1600;c.globalAlpha=u<.5?1:2-u*2;c.fillStyle='#fff2c8';if(u<.3)c.fillRect(Math.round(p_.x+p_.ux),Math.round(p_.y+p_.uy),1,1);c.fillStyle='#ff2040';c.fillRect(Math.round(p_.x-p_.ux*2),Math.round(p_.y-p_.uy*2),1,1)}c.globalAlpha=1;
+  CITY.parked=(CITY.parked||[]).concat(gone.filter(t=>t!==CITY.fol&&t.x!=null).map(t=>({x:t.x,y:t.y,ux:t.ux,uy:t.uy,t0:now_,col:t.col,tr:t.tr}))).filter(p_=>now_-p_.t0<1600);
+  for(const p_ of CITY.parked){const u=(now_-p_.t0)/1600;c.globalAlpha=u<.5?1:2-u*2;cityCar(c,K,p_.x,p_.y,p_.ux,p_.uy,p_,1)}c.globalAlpha=1;
   if(CITY.fol&&gone.includes(CITY.fol)){const f=CITY.fol;CITY.fol=null;CITY.ghost={x:f.x,y:f.y,ux:f.ux,uy:f.uy,t0:performance.now()};CITY.folNext=performance.now()+1800;CITY.folAuto=1;$('cradio').innerHTML='Arrived at <b>'+(f.to>=0?LEVELS[f.to].name:'the edge of town')+'</b>'}
   // the car you followed stays put for a moment after it arrives, ring and all, then fades
   {const g_=CITY.ghost;if(g_){const u=(performance.now()-g_.t0)/1200;if(u>=1)CITY.ghost=null;else{c.globalAlpha=1-u;c.strokeStyle='#ffc457';c.lineWidth=.6;c.beginPath();c.arc(g_.x,g_.y,3.2,0,7);c.stroke();
