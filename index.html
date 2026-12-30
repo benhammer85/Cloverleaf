@@ -6472,7 +6472,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='320';
+const BUILD='321';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -6543,6 +6543,8 @@ function thumb(cv_,L,rec){
   if(!rec?.net?.E)for(const o of L.old||[]){c.strokeStyle='#8a80b0';c.lineWidth=.55;c.lineCap='round';c.beginPath();catmull(o.p,8).forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()}
   if(rec?.net?.E)for(const[a_,b_,f,P_,,,,z]of rec.net.E){c.strokeStyle=f===2?'#5a4c80':f===1?['','#a08cc0','#c8b8e8','#f0ecff'][z||1]:'#c08a8a';c.lineWidth=f===1?.5:.45;c.setLineDash(f===2?[.3,.3]:[]);polyPath(c,P_);c.stroke()}
   c.setLineDash([]);
+  // a job that starts in the dark shows only its exits until you've cleared it
+  if(L.dark&&!rec?.done){c.fillStyle='#040308';c.fillRect(-1,-1,mw+2,mh+2)}
   L.towns.forEach(([x,y],i)=>{c.fillStyle='#05040a';c.fillRect(x-.7,y-.7,1.4,1.4);c.fillStyle=PAL[i];c.fillRect(x-.5,y-.5,1,1)});
   const pc=[];if(L.uniq){const PO=[1,0,2,3,4,5,6,9];let k3=0;const lot=G=>G.door?G.lot||(G.wash?'W':G.stad?'S':'P'):null;L.gates.forEach((G,i)=>{const tw=lot(G)?L.gates.findIndex(o=>lot(o)===lot(G)):-1;pc[i]=tw>=0&&tw<i?pc[tw]:PAL[PO[k3++%PO.length]]})}else{const PO=[1,0,2,3,4,5];let k=0;for(const[i,j]of L.routes)if(pc[i]==null&&pc[j]==null){const G=L.groups?.find(g=>g.includes(i)),tw=G&&G.map(x=>pc[x]).find(Boolean);pc[i]=pc[j]=tw||PAL[PO[k++%PO.length]]}}
   for(const[a,b,cc,d,k]of L.lots||[]){c.fillStyle=k==='wash'?'#0e8f86':k==='stadium'?'#2b3550':k==='hall'?'#a8acb6':'#2a5cff';c.fillRect(a+.08,b+.08,cc-a-.16,d-b-.16)}
