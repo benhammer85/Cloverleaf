@@ -787,7 +787,7 @@ function endlessOver(en,why0){
   if(T.daily){const line=`Cloverleaf daily, ${dayName()}: ${delivered} cars home, ${pairList.length} routes, ${Math.round(t)} min${sk>1?`. ${sk}-day streak`:''}`;
     $('eshare').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(line);ok=true}catch(e){}if(!ok){const ta=document.createElement('textarea');ta.value=line;document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(e){}ta.remove()}
       $('eshare').textContent=ok?'Copied!':'Couldn\'t copy'}}
-  $('end').classList.add('on');$('end').classList.remove('strip','top','side','left');hud()}
+  $('end').classList.add('on');$('end').classList.remove('strip','top','side','left');$('end').style.paddingBottom='';hud()}
 function setTerrain(L){
   WORLD.rivers=(L.rivers||[]).map((r0,ri)=>{const r=meander(L,r0,ri),s_=catmull(r.p,12),cum=[0];for(let i=1;i<s_.length;i++)cum.push(cum[i-1]+Math.hypot(s_[i][0]-s_[i-1][0],s_[i][1]-s_[i-1][1]));return{w:r.w,p:r.p,s:s_,cum,len:cum[cum.length-1],cap:r0.cap}});
   WORLD.rails=(L.rails||[]).map(r=>{const s_=catmull(r.p,12),cum=[0];for(let i=1;i<s_.length;i++)cum.push(cum[i-1]+Math.hypot(s_[i][0]-s_[i-1][0],s_[i][1]-s_[i-1][1]));return{w:r.w||.9,p:r.p,s:s_,cum,len:cum[cum.length-1]}});
@@ -2349,7 +2349,7 @@ const up=e=>{
   // the system took the touch away (an edge swipe, a notification): drop the half-drawn road rather than build it
   if(e?.type==='pointercancel'&&drag.tool!=='erase'){drag=null;hud();return}
   if(drag.tool==='erase'){const sp0=spent;if(drag.w.length<3&&eraseAt(...drag.w[0]))drag.erased=true;darkFee(sp0);if(!drag.erased)hist.pop();else{recompute();saveTile();sfx.erase();hud()}}
-  else if(drag.scr.length<4&&Math.hypot(drag.scr.at(-1)[0]-drag.scr[0][0],drag.scr.at(-1)[1]-drag.scr[0][1])<10&&(carTap(...drag.w[0])||iceTap(...drag.w[0])||bridgeTap(...drag.w[0])||ferryTap(...drag.w[0])||meterTap(...drag.w[0])||revTap(...drag.w[0])||hintTap(...drag.w[0])||wideTap(...drag.w[0])||bayTap(...drag.w[0])||(tool!=='fly'&&owTap(...drag.w[0]))||liftAt(...drag.w[0])||owTap(...drag.w[0]))){}
+  else if(drag.scr.every(q=>Math.hypot(q[0]-drag.scr[0][0],q[1]-drag.scr[0][1])<16)&&(carTap(...drag.w[0])||iceTap(...drag.w[0])||bridgeTap(...drag.w[0])||ferryTap(...drag.w[0])||meterTap(...drag.w[0])||revTap(...drag.w[0])||hintTap(...drag.w[0])||wideTap(...drag.w[0])||bayTap(...drag.w[0])||(tool!=='fly'&&owTap(...drag.w[0]))||liftAt(...drag.w[0])||owTap(...drag.w[0]))){}
   else{const mode=drag.tool==='fly'?1:drag.tool==='tun'?2:0,before=new Set(edges);gravNow=drag.tool==='grav';wideNow=drag.tool==='wide';try{commitRoad(drag.w,mode)}finally{gravNow=false;wideNow=false}
     const W_=drag.w,near=(x,y)=>W_.some(q=>Math.abs(q[0]-x)<.9&&Math.abs(q[1]-y)<.9);
     const nw=[...edges].filter(e=>!before.has(e)&&!e.stub&&near(...at(e,e.a,e.len/2)));
@@ -2700,8 +2700,9 @@ function revTap(x,y){if(!S?.L?.rev)return false;const h=nearestOnEdges(x,y,.7,fa
   dirty=1;treesDirty=1;sfx.snap();saveTile();return true}
 // tap a drawbridge to lift it, on stops where you run the bridge
 let rings=[],tapped=0,SOLC=null;const ringAt=(x,y)=>rings.push({x,y,t0:performance.now()/1000});
-function bridgeTap(x,y){if(S?.L?.boats?.mode!=='manual')return false;let best=null,bd=1.1;for(const b of bridges){const d=Math.hypot(b.x-x,b.y-y);if(d<bd){bd=d;best=b}}if(!best)return false;
-  if(state!=='run'){ringAt(best.x,best.y);sfx.deny?.();return true}tapped=1;
+function bridgeTap(x,y){if(!S?.L?.boats)return false;let best=null,bd=1.1;for(const b of bridges){const d=Math.hypot(b.x-x,b.y-y);if(d<bd){bd=d;best=b}}if(!best)return false;
+  if(S.L.boats.mode!=='manual'){ringAt(best.x,best.y);toast('This bridge opens by itself when a boat comes.');return true}
+  if(state!=='run'){ringAt(best.x,best.y);sfx.deny?.();if(state==='build')toast('Press Start, then tap the bridge to open it.');return true}tapped=1;
   const grp=bridges.filter(b=>b.ri===best.ri&&Math.abs(b.rd-best.rd)<1.6);
   if(best.st===0){for(const b of grp)if(b.st===0)b.st=1;sfx.snap()}else if(best.st===3){if(grp.some(b=>boats.some(o=>o.ri===b.ri&&rel(o,b)>-1.4&&rel(o,b)<1.1)))toast('Boat still under');else for(const b of grp)if(b.st===3)b.st=4}
   return true}
@@ -2774,7 +2775,7 @@ function failBoat(){
   setHead('Bridge stuck','#ff3b30');$('endstars').innerHTML='';
   $('endp').textContent='A boat waited too long. Tap the bridge when one comes.';
   failHint=null;$('endrow').innerHTML='<button class="pri" id="ekeep">Edit</button><button id="erestart">Start over</button>';
-  endBtns();$('end').classList.add('on');$('end').classList.remove('strip','top','side','left');hud()}
+  endBtns();$('end').classList.add('on');$('end').classList.remove('strip','top','side','left');$('end').style.paddingBottom='';hud()}
 
 /* ---- the car ferry: a boat that carries a few cars at a time across water no road has to cross ---- */
 // cars queue on the slip, drive aboard, ride over as one group and roll off together on the far side
@@ -3879,7 +3880,7 @@ function win(){
     const nx=TILES[T.id+1];
     $('endrow').innerHTML=(nx?'<button class="pri" id="enext">Next</button>':'')+'<button id="ekeep2">Watch</button>'+`<button ${nx?'':'class="pri" '}id="${T.id<LEVELS.length?'ecity':'emap'}">Levels</button>`;
     setTimeout(()=>{const sp=[...$('endstars').children];sp.forEach((x,i)=>setTimeout(()=>{if(i<st){x.className='pop';tone(CH[i*2%CH.length]*2,{d:.35,v:.06,type:'triangle'})}},250+i*280))},50);
-    endBtns();$('end').classList.add('on');$('end').classList.remove('strip','top','side','left');
+    endBtns();$('end').classList.add('on');$('end').classList.remove('strip','top','side','left');$('end').style.paddingBottom='';
   };
   clearTimeout(winT);winT=setTimeout(showCard,tapeOn?(.9+RW_BACK+RW_PLAY)*1000+500:S.L?1700:700);skipReplay=()=>{if(!replay)return;clearTimeout(winT);showCard()};hud();
 }
@@ -3928,7 +3929,7 @@ function fail(en,why0,now_){
   if(!keepGoing)failN[S.L.name]=(failN[S.L.name]||0)+1;
   $('endp').textContent=keepGoing?`Jammed after ${delivered} trips. Still counts.`:`${delivered} of ${S.goal} made it. ${why}`+(S.L.hint?' '+S.L.hint.txt:'');if(keepGoing)setHead('Jammed!','#ffb43c');
   /* the card moves out of the way of the jam: to the top if the jam is low on screen */
-  {const E_=$('end');E_.classList.add('strip');let low=true;if(failSpot){const[,sy]=toS(failSpot.x,failSpot.y);low=sy>cv.clientHeight*.5}const side=innerHeight<500&&innerWidth>innerHeight*1.3;E_.classList.toggle('side',side);if(side){let lft=false;if(failSpot){const[sx]=toS(failSpot.x,failSpot.y);lft=sx>cv.clientWidth*.5}E_.classList.toggle('left',lft)}E_.classList.toggle('top',!side&&!!failSpot&&low);E_.style.paddingTop=E_.classList.contains('top')?Math.round(document.querySelector('header').getBoundingClientRect().bottom+6)+'px':''}
+  {const E_=$('end');E_.classList.add('strip');let low=true;if(failSpot){const[,sy]=toS(failSpot.x,failSpot.y);low=sy>cv.clientHeight*.5}const side=innerHeight<500&&innerWidth>innerHeight*1.3;E_.classList.toggle('side',side);if(side){let lft=false;if(failSpot){const[sx]=toS(failSpot.x,failSpot.y);lft=sx>cv.clientWidth*.5}E_.classList.toggle('left',lft)}E_.classList.toggle('top',!side&&!!failSpot&&low);E_.style.paddingTop=E_.classList.contains('top')?Math.round(document.querySelector('header').getBoundingClientRect().bottom+6)+'px':'';{const tb=$('tools'),r=tb&&tb.offsetParent?tb.getBoundingClientRect():null;E_.style.paddingBottom=(!side&&!E_.classList.contains('top')&&r&&r.top<innerHeight)?Math.round(innerHeight-r.top+6)+'px':''}}
   for(let h_=0;h_<4;h_++)setTimeout(()=>sfx.honk?.(),h_*110);
   failHint=lit?(S.fly?'fly':S.tun?'tun':'road'):null;
   $('endrow').innerHTML='<button class="pri" id="ekeep">Edit</button><button id="erestart">Start over</button>';
@@ -5506,7 +5507,7 @@ function rewardPick(names){paused=true;hud();
   $('rw1').onclick=go(()=>{bonus+=70;toast('+$70k budget')});
   $('rw2').onclick=go(()=>{ease+=45});
   $('rw3').onclick=go(()=>{for(const en of ends)if(en.grace&&en.grace>t){en.grace=t+90;en.gw=90}toast('Exits wait 90s')});
-  $('end').classList.add('on');$('end').classList.remove('strip','top','side','left')}
+  $('end').classList.add('on');$('end').classList.remove('strip','top','side','left');$('end').style.paddingBottom=''}
 
 /* where every exit sends to every other one, the exits wear no colour and no light: there is nothing to match.
    The lane arrows go gray; the cars still carry their destination's colour */
@@ -6461,7 +6462,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='315';
+const BUILD='316';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -7105,7 +7106,7 @@ function confirmBox(h,p,yes,f){
   setHead(h,'#ffb000');$('endstars').innerHTML='';$('endp').textContent=p;
   $('endrow').innerHTML=`<button class="pri" id="cyes">${yes}</button><button id="cno">Cancel</button>`;
   $('cyes').onclick=()=>{$('end').classList.remove('on');f()};$('cno').onclick=()=>$('end').classList.remove('on');
-  $('end').classList.add('on');$('end').classList.remove('strip','top','side','left');
+  $('end').classList.add('on');$('end').classList.remove('strip','top','side','left');$('end').style.paddingBottom='';
 }
 // big symbols: for telling pairs apart by shape, not colour
 const cbLabel=()=>{const b=$('cbm');b.textContent='Symbols: '+(store.cb?'on':'off');b.setAttribute('aria-pressed',store.cb?'true':'false')};
