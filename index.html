@@ -6611,7 +6611,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='325';
+const BUILD='326';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -6952,7 +6952,7 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
   // car routes for the animation: every street and exit road, and the roads the player built in lit districts
   const routes=[];const toPx=p=>p.map(([x,y])=>[x*CPU,y*CPU]);
   for(const s of L.streets.concat(L.stubs.filter(s_=>!s_.conn||connOn(s_))))routes.push({p:toPx(s.p),lit:true});for(const p of XW)routes.push({p:toPx(p),lit:true,xw:1});
-  for(const m of L.D){const rec=store.tiles[m.i];if(!done(m.i)||!rec?.net?.E)continue;for(const[,,f,P,ow]of rec.net.E){if(f===2)continue;const p=[];for(let k=0;k<P.length;k+=2){const x=m.x+(P[k]-m.fx)*m.s,y=m.y+(P[k+1]-m.fy)*m.s;if(x>=m.x&&x<=m.x+m.w&&y>=m.y&&y<=m.y+m.h)p.push([x*CPU,y*CPU])}if(p.length>1)routes.push({p,lit:true,ow:!!ow})}}
+  for(const m of L.D){const rec=store.tiles[m.i];if(!done(m.i)||!rec?.net?.E)continue;for(const[,,f,P,ow]of rec.net.E){if(f===2)continue;const p=[];for(let k=0;k<P.length;k+=2){const x=m.x+(P[k]-m.fx)*m.s,y=m.y+(P[k+1]-m.fy)*m.s;if(x>=m.x&&x<=m.x+m.w&&y>=m.y&&y<=m.y+m.h)p.push([x*CPU,y*CPU])}if(p.length>1)routes.push({p,lit:true,ow:!!ow,m})}}
   for(const r of routes){let s=0;r.cum=[0];for(let k=1;k<r.p.length;k++){s+=Math.hypot(r.p[k][0]-r.p[k-1][0],r.p[k][1]-r.p[k-1][1]);r.cum.push(s)}r.len=s}
   // the expressways sit on their own layer, so they can fade away when you zoom in to look at a district
   const xw=mkC(Wp,Hp),xc=xw.getContext('2d'),xi=xc.createImageData(Wp,Hp),XB=new Uint32Array(xi.data.buffer);
@@ -6988,8 +6988,8 @@ function cityStatic(){const L=CITY.lay,Wp=Math.ceil(L.W*CPU),Hp=Math.ceil(L.H*CP
   return{NET,plan,xwOn,connOn,XWJ,base,gl,G2,Wp,Hp,xw,routes:routes.filter(r=>r.len>4),cranes,dawn,litAt,MAT}}
 // the built city is kept until a job's result changes, and is drawn ahead of time while the Jobs screen is open
 const cityKey=()=>LEVELS.map((_,i)=>{const r=store.tiles[i];return r?.done?(r.stars||0)+':'+(r.net?.E?.length||0):'-'}).join(',');
-function cityPrep(){const k=cityKey();if(CITY.key===k&&CITY.st)return;CITY.key=k;CITY.lay=cityLayout();CITY.st=cityStatic();CITY.cars=null;CITY.walk=null;CITY.trips=null;cityUnfollow()}
-function cityOpen(){cityPrep();tileBackfill();CITY.sel=-1;CITY.hov=-1;
+function cityPrep(){const k=cityKey();if(CITY.key===k&&CITY.st)return;CITY.key=k;CITY.lay=cityLayout();CITY.st=cityStatic();CITY.cars=null;CITY.walk=null;CITY.trips=null;CITY.life=null;CITY.story=null;cityUnfollow()}
+function cityOpen(){cityPrep();CITY.idle=0;tileBackfill();CITY.sel=-1;CITY.hov=-1;
   const cj=LEVELS.map((_,i)=>i).filter(onMap),done=cj.filter(i=>store.tiles[i]?.done).length;$('cprog').innerHTML=`<b>${done}</b>/${cj.length}`;$('cradio').innerHTML='';
   $('city').classList.add('on');cityFit();cancelAnimationFrame(CITY.raf);let last=performance.now();
   const tick=now=>{if(!$('city').classList.contains('on'))return;const dt=Math.min(.05,(now-last)/1000);last=now;cityDraw(dt,now/1000);CITY.raf=requestAnimationFrame(tick)};CITY.raf=requestAnimationFrame(tick)}
@@ -7032,7 +7032,7 @@ function cityFeather(c,D,fa,S){if(D.length<2)return;const B=3.2*CPU,e=.05,cv=c.c
 // a City car: far out it is just its lights; close in it is the same pixel car the levels use, turned to the road,
 // with a shadow and a short wash of headlight ahead of it
 const CITYCOL=['#e8b84a','#4ac8e8','#e86a8a','#7ad86a','#b88ae8','#e8884a','#c8c8d8','#d8d0a8'];
-function cityCar(c,k,x,y,ux,uy,q,brk){if(k<1.6){c.fillStyle='#ffe2a8';c.fillRect(Math.round(x+ux),Math.round(y+uy),1,1);c.fillStyle=brk?'#ff2040':'#ff4060';c.fillRect(Math.round(x-ux*2),Math.round(y-uy*2),1,1);return}
+function cityCar(c,k,x,y,ux,uy,q,brk){if(k<1.6){c.fillStyle='#ffe2a8';c.fillRect(Math.round(x+ux),Math.round(y+uy),1,1);c.fillStyle=brk?'#ff2a3a':'#c03050';c.fillRect(Math.round(x-ux*2),Math.round(y-uy*2),1,1);if(brk){const a0=c.globalAlpha;c.globalAlpha=a0*.35;c.fillRect(Math.round(x-ux*2)-1,Math.round(y-uy*2)-1,3,3);c.globalAlpha=a0}return}
   q.col??=CITYCOL[Math.random()*CITYCOL.length|0];q.tr??=Math.random()<.08;
   const sp=carPix(q.col,q.tr,!!brk,0),L=q.tr?5.4:3.2,W=L*sp.height/sp.width,a0=c.globalAlpha;
   c.save();c.translate(x-ux*.5,y-uy*.5);c.transform(ux,uy,-uy,ux,0,0);c.imageSmoothingEnabled=false;
@@ -7063,12 +7063,12 @@ function cityWander(c,dt,S,k,A,pa){const N=S.NET,R_=Math.random;
     const ux=X[b]-X[a],uy=Y[b]-Y[a],l=Math.hypot(ux,uy)||1;let tot=0;const w=o.map(n=>{const vx=X[n]-X[b],vy=Y[n]-Y[b],m=Math.hypot(vx,vy)||1,cs=(ux*vx+uy*vy)/(l*m);const v=Math.pow(Math.max(.04,1+cs),3);tot+=v;return v});
     let r=R_()*tot;for(let i=0;i<o.length;i++){r-=w[i];if(r<=0)return o[i]}return o[o.length-1]};
   for(const q of CITY.walk){if(q.out!=null){q.out-=dt;if(q.out<=0){[q.a,q.b]=spawnAt(needy().bt);q.f=0;q.fi=0;q.out=null;q.hx=null}}
-    else{const l=Math.hypot(X[q.b]-X[q.a],Y[q.b]-Y[q.a])||1;q.f+=q.v*dt/l;let g=0;
+    else{const l=Math.hypot(X[q.b]-X[q.a],Y[q.b]-Y[q.a])||1;q.rw=cityRush(q.x||X[q.a],CITY.now||0);q.f+=q.v*(1-.7*q.rw)*dt/l;let g=0;
       while(q.f>=1&&g++<8){const n=next(q);if(n<0){q.f=1;q.out=.8;break}q.f-=1;q.a=q.b;q.b=n}}
     q.fi=Math.min(1,q.fi+dt);const a=q.a,b=q.b,f=Math.min(1,q.f),l=Math.hypot(X[b]-X[a],Y[b]-Y[a])||1,ux=(X[b]-X[a])/l,uy=(Y[b]-Y[a])/l;
     if(q.hx==null){q.hx=ux;q.hy=uy}else{const e=Math.min(1,dt*9);q.hx+=(ux-q.hx)*e;q.hy+=(uy-q.hy)*e;const m=Math.hypot(q.hx,q.hy)||1;q.hx/=m;q.hy/=m}
     const x0=X[a]+(X[b]-X[a])*f,y0=Y[a]+(Y[b]-Y[a])*f,x=x0-q.hy*.8,y=y0+q.hx*.8,i=(q.x=x,q.y=y,Math.round(y)*S.Wp)+Math.round(x),dim=S.litAt(i)?1:.5;
-    c.globalAlpha=dim*Math.min(q.fi,q.out!=null?q.out/.8:1)*(A?Math.max(.35,pa):1);cityCar(c,k,x,y,q.hx,q.hy,q,0)}
+    c.globalAlpha=dim*Math.min(q.fi,q.out!=null?q.out/.8:1)*(A?Math.max(.35,pa):1);cityCar(c,k,x,y,q.hx,q.hy,q,q.rw>.4)}
   c.globalAlpha=1}
 function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=window.devicePixelRatio||1,L=CITY.lay;
   if(cv_.width!==Math.round(r.width*dp)||cv_.height!==Math.round(r.height*dp)){cv_.width=Math.round(r.width*dp);cv_.height=Math.round(r.height*dp)}
@@ -7076,12 +7076,23 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
   const S=CITY.st,c=cv_.getContext('2d'),V=cityView();c.setTransform(dp,0,0,dp,0,0);c.fillStyle='#07060c';c.fillRect(0,0,r.width,r.height);if(V.rot){c.translate(r.width,0);c.rotate(Math.PI/2)}
   const A=CITY.anim,pa=A?Math.max(0,Math.min(1,(performance.now()-A.t0-700)/1600)):1;
   if(A&&pa>0&&!A.chimed){A.chimed=1;[523,659,784].forEach((f,j)=>tone(f,{at:j*.16,d:.5,v:.05,type:'triangle'}))}
+  CITY.now=now;
+  // left alone, the view drifts slowly across town on its own; any touch stops it
+  CITY.idle=(CITY.idle||0)+dt;if(!CITY.anim&&!CITY.fol&&CITY.sel<0&&!CITY.ptr.size&&CITY.idle>5){const sp=9*Math.min(1,(CITY.idle-5)/5);CITY.dv??=[-.8,-.6];CITY.vel??=[0,0];
+    for(const j of[0,1])CITY.vel[j]+=(CITY.dv[j]*sp-CITY.vel[j])*Math.min(1,dt*.7);const wx=CITY.x+CITY.vel[0]*dt,wy=CITY.y+CITY.vel[1]*dt;CITY.x=wx;CITY.y=wy;cityClamp(V);
+    if(Math.abs(CITY.x-wx)>.001)CITY.dv[0]=-Math.sign(CITY.vel[0])*Math.abs(CITY.dv[0]);if(Math.abs(CITY.y-wy)>.001)CITY.dv[1]=-Math.sign(CITY.vel[1])*Math.abs(CITY.dv[1])}else if(CITY.idle<=5)CITY.vel=[0,0];
   if(!CITY.anim)cityClamp(V);const k=CITY.z/CPU;c.save();c.translate(CITY.x,CITY.y);c.scale(k,k);c.imageSmoothingEnabled=false;
   if(A&&pa<1){c.drawImage(A.from.base,0,0);c.globalAlpha=pa}c.drawImage(S.base,0,0);c.globalAlpha=1;
   c.imageSmoothingEnabled=true;c.globalCompositeOperation='lighter';if(A&&pa<1){c.globalAlpha=1-pa;c.drawImage(A.from.gl,0,0,S.Wp,S.Hp);c.globalAlpha=pa}c.drawImage(S.gl,0,0,S.Wp,S.Hp);c.globalAlpha=1;c.globalCompositeOperation='source-over';
   if(A&&pa>=1)CITY.anim=null;
   const xa=Math.max(.12,Math.min(1,1-(CITY.z-9)/9));c.imageSmoothingEnabled=false;c.globalAlpha=xa;c.drawImage(S.xw,0,0);c.globalAlpha=1;
   c.imageSmoothingEnabled=true;c.drawImage(S.plan,0,0);c.imageSmoothingEnabled=false;
+  {const fa0=Math.max(0,Math.min(1,(CITY.z-CPU*1.25)/(CPU*.65))),px=Math.max(1,1.6/k);for(const m of L.D){if(store.tiles[m.i]?.done&&m.i!==CITY.off)continue;
+    if(fa0<1){c.fillStyle=`rgba(4,3,10,${.3*(1-fa0)})`;c.fillRect(m.x*CPU,m.y*CPU,m.w*CPU,m.h*CPU)}
+    // the roads into a district still to do are coned off
+    for(const g of m.g){const gx=(m.x+g.lx-g.ox*.7)*CPU,gy=(m.y+g.ly-g.oy*.7)*CPU,nx=-g.oy,ny=g.ox;for(let j=-1;j<=1;j++){const x=gx+nx*j*CPU*.32,y=gy+ny*j*CPU*.32;
+      c.fillStyle='#05040c';c.fillRect(x-px*.9,y-px*.9,px*1.8,px*1.8);c.fillStyle='#ff8a2a';c.fillRect(x-px*.6,y-px*.6,px*1.2,px*1.2);if(k>2){c.fillStyle='#fff';c.fillRect(x-px*.2,y-px*.2,px*.4,px*.4)}}
+      if((now*1.3+g.k*.37)%1<.35){c.fillStyle='#ffb000';c.fillRect(gx-px*.5,gy-px*.5,px,px);cityGlow(c,gx,gy,px*3,'rgba(255,176,0,',.5)}}}}
   // unfinished jobs show their ground as it is, dark; the next one glows softly, no box around it
   {const nx=cityNext(),d=L.D.find(o=>o.i===nx);if(d){const a=.5+.5*Math.sin(now*3),cx=(d.x+d.w/2)*CPU,cy=(d.y+d.h/2)*CPU,rr=Math.max(d.w,d.h)*CPU*.62,gr=c.createRadialGradient(cx,cy,0,cx,cy,rr);
     gr.addColorStop(0,`rgba(255,196,87,${.10+.08*a})`);gr.addColorStop(.7,`rgba(255,196,87,${.05+.04*a})`);gr.addColorStop(1,'rgba(255,196,87,0)');c.fillStyle=gr;c.fillRect(cx-rr,cy-rr,rr*2,rr*2)}}
@@ -7132,13 +7143,14 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
         c.setLineDash([.4*CPU,.6*CPU]);st(p,.08,CC.line[0]);c.setLineDash([])})}
       c.restore()}}}
   // traffic: a pair of headlights and a tail light, only where the lights are on
-  for(const q of CITY.cars){if(q.r.ow)q.d=1;q.s+=q.d*q.v*dt;if(q.r.ow){if(q.s>q.r.len)q.s=0}else if(q.s<0||q.s>q.r.len){q.d=-q.d;q.s=Math.max(0,Math.min(q.r.len,q.s))}
+  for(const q of CITY.cars){if(q.r.ow)q.d=1;const rw=cityRush(q.wx||0,now);q.s+=q.d*q.v*(1-.7*rw)*dt;if(q.r.ow){if(q.s>q.r.len)q.s=0}else if(q.s<0||q.s>q.r.len){q.d=-q.d;q.s=Math.max(0,Math.min(q.r.len,q.s))}
     const ofa=q.r.ow?Math.max(0,Math.min(1,q.s/4,(q.r.len-q.s)/4)):1;
     const R_=q.r;let j=1;while(j<R_.cum.length-1&&R_.cum[j]<q.s)j++;const a=R_.p[j-1],b=R_.p[j],l=(R_.cum[j]-R_.cum[j-1])||1,t=(q.s-R_.cum[j-1])/l,ux=(b[0]-a[0])/l*q.d,uy=(b[1]-a[1])/l*q.d,x=a[0]+(b[0]-a[0])*t-uy*.8,y=a[1]+(b[1]-a[1])*t+ux*.8;
-    const i=Math.round(y)*S.Wp+Math.round(x),dim=S.litAt(i)?1:.5;c.globalAlpha=(q.r.xw?xa:1)*dim*ofa*(A?Math.max(.35,pa):1);cityCar(c,k,x,y,ux,uy,q,0)}
+    const i=Math.round(y)*S.Wp+Math.round(x),dim=S.litAt(i)?1:.5;q.wx=x;c.globalAlpha=(q.r.xw?xa:1)*dim*ofa*(A?Math.max(.35,pa):1);cityCar(c,k,x,y,ux,uy,q,rw>.4)}
   cityWander(c,dt,S,k,A,pa);
   c.globalAlpha=1;
   cityTrips(c,dt,S);
+  cityLife(c,dt,now,k);
   for(const[x,y]of S.cranes)if(Math.sin(now*3+x)>0){c.fillStyle='#ff3b30';c.fillRect(x,y,1,1)}
   c.restore();cityFollowCam(dt);
   const hv=L.D.find(o=>o.i===(CITY.sel>=0?CITY.sel:CITY.hov));if(hv){c.strokeStyle=store.tiles[hv.i]?.done?'#ffc457':'#8a84a8';c.lineWidth=2;c.strokeRect(CITY.x+hv.x*CITY.z-2,CITY.y+hv.y*CITY.z-2,hv.w*CITY.z+4,hv.h*CITY.z+4)}
@@ -7151,9 +7163,8 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
    // NEXT goes first, so nothing else is drawn over it
    const ord=L.D.slice().sort((p_,q_)=>(q_.i===nx)-(p_.i===nx));for(const d of ord){if(d.i===CITY.sel||d.i===CITY.hov)continue;const rec=store.tiles[d.i],dn=!!rec?.done,sw=d.w*CITY.z,sh=d.h*CITY.z;
     let[cx,cy]=V.rot?V.toS(CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z):[CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z];
-    if(dn){if(post||Math.min(sw,sh)<30)continue;const n=rec.stars||0,tw=3*16+10;if(cx<-tw||cx>r.width+tw||cy<-20||cy>r.height+20)continue;if(LB.some(o=>Math.abs(o[0]-cx)<(o[2]+tw)/2+4&&Math.abs(o[1]-cy)<(o[3]+22)/2+2))continue;c.fillStyle='rgba(8,6,14,.72)';c.fillRect(cx-tw/2,cy-11,tw,22);
-      for(let j=0;j<3;j++){c.fillStyle=j<n?'#ffc457':'#4a4466';c.fillText('★',cx-16+j*16,cy+1)}continue}
-    if(d.i!==nx&&(!unlocked(d.i)||Math.min(sw,sh)<34||chI(d.i)!==chN))continue;
+    if(dn)continue;
+    if(d.i!==nx)continue;
     const t=d.i===nx?'NEXT':'★★★',tw=c.measureText(t).width+(d.i===nx?20:12),th=d.i===nx?28:22;
     if(d.i===nx){const fo=CITY.fol||CITY.ghost||CITY.folNext;if(fo&&(cx<0||cy<0||cx>r.width||cy>r.height))continue;
       // pinned to the edge so it's never lost, but kept clear of the caption at the bottom
@@ -7166,9 +7177,75 @@ function cityDraw(dt,now){const cv_=$('cityv'),r=cv_.getBoundingClientRect(),dp=
     if(cx<-12||cy<-12||cx>r.width+12||cy>r.height+12)return;CITY.locks.push({vx,vy,kx});const X=Math.round(cx),Y=Math.round(cy);
     c.fillStyle='rgba(8,6,14,.9)';c.fillRect(X-11,Y-12,22,24);c.strokeStyle='#8a84a8';c.lineWidth=2;c.strokeRect(X-10,Y-11,20,22);
     c.strokeStyle='#cfc8e8';c.beginPath();c.arc(X,Y-2,4,Math.PI,0);c.stroke();c.fillStyle='#cfc8e8';c.fillRect(X-6,Y-2,12,9);c.fillStyle='#07060c';c.fillRect(X-1,Y+1,2,3)});
-  for(const d of L.D){const show=d.i===CITY.hov||d.i===CITY.sel||CITY.z>14;if(!show)continue;if(d.i===CITY.sel){cityCard(c,V,d);continue}const rec=store.tiles[d.i],dn=!!rec?.done,nm=LEVELS[d.i].name.toUpperCase()+(dn?' '+'★'.repeat(rec.stars||0):''),
+  for(const d of L.D){const show=d.i===CITY.hov||d.i===CITY.sel||CITY.z>14;if(!show)continue;if(d.i===CITY.sel){cityCard(c,V,d);continue}const rec=store.tiles[d.i],dn=!!rec?.done,nm=LEVELS[d.i].name.toUpperCase(),
       [cx,cy]=V.rot?V.toS(CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+(d.y+d.h/2)*CITY.z):[CITY.x+(d.x+d.w/2)*CITY.z,CITY.y+d.y*CITY.z+18],tw=c.measureText(nm).width+16;
     c.fillStyle='rgba(8,6,14,.88)';c.fillRect(cx-tw/2,cy-12,tw,24);c.strokeStyle=dn?'#ffc457':'#3a3456';c.lineWidth=2;c.strokeRect(cx-tw/2,cy-12,tw,24);c.fillStyle=dn?'#ffc457':'#8a84a8';c.fillText(nm,cx,cy+1)}}
+// the city between jobs: each finished job keeps doing what it did (trains, jets, boats, the ferry, fire trucks), traffic
+// swells and eases in a slow wave that rolls across town, and now and then something small happens on a street
+function cityRush(x,now){const L=CITY.lay;if(!L)return 0;const v=Math.sin(now*Math.PI*2/46-x/(L.W*CPU)*Math.PI*2);return v>0?v*v*v:0}
+const cityAt=(P,s)=>{const p=P.p,cm=P.cum;s=Math.max(0,Math.min(P.len,s));let j=1;while(j<cm.length-1&&cm[j]<s)j++;const a=p[j-1],b=p[j],l=(cm[j]-cm[j-1])||1,t=(s-cm[j-1])/l;return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,(b[0]-a[0])/l,(b[1]-a[1])/l]};
+const cityPathOf=p=>{const cum=[0];for(let k=1;k<p.length;k++)cum.push(cum[k-1]+Math.hypot(p[k][0]-p[k-1][0],p[k][1]-p[k-1][1]));return{p,cum,len:cum[cum.length-1]}};
+function cityBox(c,x,y,ux,uy,l,w,col){c.save();c.translate(x,y);c.transform(ux,uy,-uy,ux,0,0);c.fillStyle=col;c.fillRect(-l/2,-w/2,l,w);c.restore()}
+function cityGlow(c,x,y,r,col,a){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col+a+')');g.addColorStop(1,col+'0)');c.globalCompositeOperation='lighter';c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);c.globalCompositeOperation='source-over'}
+function cityLifeInit(){const L=CITY.lay,S=CITY.st,ev=[],R_=Math.random,done=i=>!!store.tiles[i]?.done&&i!==CITY.off;
+  const mp=(m,P)=>P.map(([x,y])=>[(m.x+(x-m.fx)*m.s)*CPU,(m.y+(y-m.fy)*m.s)*CPU]);
+  for(const m of L.D){if(!done(m.i))continue;const Lv=LEVELS[m.i],u=m.s*CPU,rl=Lv.rail||{};
+    for(const r of Lv.rails||[])ev.push({k:'train',m,P:cityPathOf(mp(m,r.p)),u,t:2+R_()*9,every:rl.tram?10:rl.every>8?18:14,tram:!!rl.tram,frt:!!rl.freight});
+    if(Lv.plane)ev.push({k:'jet',m,P:cityPathOf(mp(m,Lv.plane.p)),u,t:3+R_()*10,every:19,len:Lv.plane.len||2.6});
+    for(const r of Lv.rivers||[])if((r.w||1)>=1.6&&!Lv.ferry)ev.push({k:'boat',m,P:cityPathOf(mp(m,r.p)),u,t:4+R_()*14,every:28});
+    if(Lv.ferry)ev.push({k:'ferry',m,P:cityPathOf(mp(m,Lv.ferry.p)),u,t:0,s:0,d:1,w:0});
+    if(Lv.emg){const rs=S.routes.filter(r=>r.m===m&&r.len>6*u);if(rs.length)ev.push({k:'fire',m,rs,u,t:4+R_()*10,every:21})}
+    if(Lv.surge){const rs=S.routes.filter(r=>r.m===m&&r.len>4*u);if(rs.length)ev.push({k:'crowd',m,rs,u,t:15+R_()*20,every:55})}}
+  return ev}
+function cityLife(c,dt,now,k){const L=CITY.lay,S=CITY.st,R_=Math.random;CITY.life??=cityLifeInit();const px=Math.max(1,1.6/k);
+  for(const e of CITY.life){const m=e.m,u=e.u;c.save();c.beginPath();c.rect(m.x*CPU,m.y*CPU,m.w*CPU,m.h*CPU);c.clip();
+    if(e.k==='ferry'){// back and forth all night, a short wait at each landing
+      if(e.w>0)e.w-=dt;else{e.s+=e.d*u*1.1*dt;if(e.s>=e.P.len||e.s<=0){e.s=Math.max(0,Math.min(e.P.len,e.s));e.d=-e.d;e.w=3}}
+      const[x,y,ux,uy]=cityAt(e.P,e.s),dx=ux*e.d,dy=uy*e.d;cityBox(c,x,y,dx,dy,u*1.7,u*.8,'#05040c');cityBox(c,x,y,dx,dy,u*1.6,u*.7,'#d8d2ec');cityBox(c,x,y,dx,dy,u*1.1,u*.42,'#3a3456');
+      for(let j=-1;j<=1;j++)cityBox(c,x+dx*j*u*.34,y+dy*j*u*.34,dx,dy,u*.22,u*.16,CITYCOL[(j+5)%8]);cityGlow(c,x+dx*u*.85,y+dy*u*.85,u*.8,'rgba(255,226,168,',.35);c.restore();continue}
+    if(!e.on){e.t-=dt;if(e.t<=0){e.on=1;e.d=R_()<.5?1:-1;e.s=0;if(e.rs){e.r=e.rs[R_()*e.rs.length|0];e.n=e.k==='crowd'?14:1;e.cs=[]}}c.restore();continue}
+    const fin=()=>{e.on=0;e.t=e.every*(.7+R_()*.6)};
+    if(e.k==='train'){const n=e.tram?2:e.frt?9:5,cl=u*(e.tram?1.5:1.05),v=u*(e.tram?1.6:e.frt?2.6:3.4);e.s+=v*dt;
+      for(let j=0;j<n;j++){const s=e.s-j*cl*1.08,ss=e.d>0?s:e.P.len-s;if(ss<-cl||ss>e.P.len+cl)continue;const[x,y,ux,uy]=cityAt(e.P,ss),dx=ux*e.d,dy=uy*e.d;
+        cityBox(c,x,y,dx,dy,cl+.6,u*.62,'#05040c');cityBox(c,x,y,dx,dy,cl,u*.52,e.tram?'#e8b84a':e.frt&&j?['#8a4a3a','#3a5a7a','#6a6a4a'][j%3]:'#8e88b0');
+        if(!e.frt||!j)cityBox(c,x,y,dx,dy,cl*.8,u*.16,'#ffd890');if(!j)cityGlow(c,x+dx*cl*.7,y+dy*cl*.7,u*1.4,'rgba(255,240,200,',.45)}
+      if(e.s-n*cl*1.08>e.P.len+cl)fin()}
+    else if(e.k==='jet'){e.s+=u*5.5*dt;const ss=e.d>0?e.s:e.P.len-e.s,[x,y,ux,uy]=cityAt(e.P,ss),a=Math.atan2(uy*e.d,ux*e.d),sp=bigJet(40,a,'#2f63d8'),f=e.len*u/40;
+      c.save();c.translate(x,y);c.scale(f,f);c.imageSmoothingEnabled=false;c.drawImage(sp,-sp.R,-sp.R);c.restore();
+      if((now*2)%1<.25){c.fillStyle='#fff';c.fillRect(x-px/2,y-px/2,px,px)}cityGlow(c,x,y,u*1.6,'rgba(150,200,255,',.18);if(e.s>e.P.len+u*3)fin()}
+    else if(e.k==='boat'){e.s+=u*1.3*dt;const ss=e.d>0?e.s:e.P.len-e.s,[x,y,ux,uy]=cityAt(e.P,ss),dx=ux*e.d,dy=uy*e.d;
+      c.fillStyle='rgba(200,220,255,.35)';for(let j=1;j<7;j++){const w=j*u*.09;c.fillRect(x-dx*u*j*.35-dy*w-px/2,y-dy*u*j*.35+dx*w-px/2,px,px);c.fillRect(x-dx*u*j*.35+dy*w-px/2,y-dy*u*j*.35-dx*w-px/2,px,px)}
+      cityBox(c,x,y,dx,dy,u*1.05,u*.44,'#05040c');cityBox(c,x,y,dx,dy,u*.95,u*.36,'#e8e4f8');cityBox(c,x-dx*u*.12,y-dy*u*.12,dx,dy,u*.4,u*.22,'#4a6aa8');
+      if((now*1.5)%1<.5){c.fillStyle='#40ff80';c.fillRect(x+dx*u*.4-px/2,y+dy*u*.4-px/2,px,px)}if(e.s>e.P.len+u)fin()}
+    else if(e.k==='fire'){const r=e.r;e.s+=u*6.5*dt;const ss=r.ow||e.d>0?e.s:r.len-e.s,[x0,y0,ux,uy]=cityAt(r,ss),dx=r.ow?ux:ux*e.d,dy=r.ow?uy:uy*e.d,x=x0-dy*.8,y=y0+dx*.8,bl=(now*5)%1<.5;
+      cityBox(c,x,y,dx,dy,u*1.1+.6,u*.5+.6,'#05040c');cityBox(c,x,y,dx,dy,u*1.1,u*.5,'#d8282c');cityBox(c,x+dx*u*.15,y+dy*u*.15,dx,dy,u*.18,u*.5,bl?'#ff3040':'#3a7aff');
+      cityGlow(c,x,y,u*1.8,bl?'rgba(255,48,64,':'rgba(60,120,255,',.5);if(e.s>r.len)fin()}
+    else if(e.k==='crowd'){// the game lets out: cars stream out of the gates for a while
+      e.s+=dt;if(e.cs.length<e.n&&e.s>e.cs.length*.45){const r=e.rs[R_()*e.rs.length|0];e.cs.push({r,s:0,v:u*(4.5+R_()*2),q:{}})}
+      let live=0;for(const q of e.cs){q.s+=q.v*(1-.5*cityRush(0,now))*dt;if(q.s>q.r.len)continue;live++;const[x0,y0,ux,uy]=cityAt(q.r,q.s),x=x0-uy*.8,y=y0+ux*.8;c.globalAlpha=Math.min(1,(q.r.len-q.s)/(u*2));cityCar(c,k,x,y,ux,uy,q.q,1)}
+      c.globalAlpha=1;if(!live&&e.cs.length>=e.n)fin()}
+    c.restore()}
+  cityStory(c,dt,now,k,px)}
+// small things on the streets between jobs: a parade, a tow truck picking up a stalled car
+function cityStory(c,dt,now,k,px){const L=CITY.lay,R_=Math.random;let s=CITY.story;
+  if(!s){CITY.storyT=(CITY.storyT??8)-dt;if(CITY.storyT>0)return;const st=CITY.st.routes.filter(r=>!r.m&&!r.xw&&r.len>=CPU*10);CITY.storyT=24+R_()*18;if(!st.length)return;
+    const sp=st[R_()*st.length|0];
+    s=CITY.story={k:R_()<.5?'parade':'tow',P:sp,d:R_()<.5?1:-1,t:0,at:sp.len*(.35+R_()*.3)}}
+  s.t+=dt;const P=s.P,pos=v=>{const[x,y,ux,uy]=cityAt(P,s.d>0?v:P.len-v),dx=ux*s.d,dy=uy*s.d;return[x-dy*.8,y+dx*.8,dx,dy]};
+  if(s.k==='parade'){const v=CPU*.9,n=12,gap=CPU*.75,head=s.t*v;
+    for(let j=0;j<n;j++){const q=head-j*gap;if(q<0||q>P.len)continue;const[x,y,dx,dy]=pos(q),col=['#ff5ca8','#45e8ff','#ffc457','#7dff6a'][j%4],big=j%3===0;
+      cityBox(c,x,y,dx,dy,big?4.2:2.2,big?3:1.6,'#05040c');cityBox(c,x,y,dx,dy,big?3.8:1.8,big?2.6:1.2,col);
+      if(big){cityGlow(c,x,y,7,col==='#ff5ca8'?'rgba(255,92,168,':col==='#45e8ff'?'rgba(69,232,255,':'rgba(255,196,87,',.35);
+        for(let f=0;f<4;f++){const a=hsh(j*7+f,(now*6|0))*6.28,r=2+hsh(f,j+(now*6|0))*5;c.fillStyle=['#ff5ca8','#45e8ff','#ffc457','#fff'][f];c.fillRect(x+Math.cos(a)*r,y+Math.sin(a)*r,px*.8,px*.8)}}}
+    if(head-n*gap>P.len)CITY.story=null;return}
+  // tow: a car sits with its hazards on, the tow truck pulls up behind it, hooks it, and they leave together
+  const at=s.at,tv=CPU*4,arrive=at-CPU*1.2,t0=3,tt=t0+arrive/tv,leave=tt+2.6;let carS=at,truckS=null,hook=0;
+  if(s.t>t0)truckS=Math.min(arrive,(s.t-t0)*tv);if(s.t>leave){const g=(s.t-leave)*CPU*2.6;carS=at+g;truckS=arrive+g;hook=1}
+  const fade=Math.max(0,Math.min(1,(P.len-carS)/(CPU*1.5)));c.globalAlpha=fade;
+  {const[x,y,dx,dy]=pos(carS);s.q??={col:'#c8c8d8'};cityCar(c,k,x,y,dx,dy,s.q,1);if(!hook&&(now*2)%1<.5){c.fillStyle='#ffb000';for(const o of[1,-1])c.fillRect(x-dy*o*1.1-dx*1.4-px/2,y+dx*o*1.1-dy*1.4-px/2,px,px)}}
+  if(truckS!=null){const[x,y,dx,dy]=pos(truckS),bl=(now*3)%1<.5;cityBox(c,x,y,dx,dy,4.4,2.4,'#05040c');cityBox(c,x,y,dx,dy,4,2,'#e8b84a');cityBox(c,x+dx*.9,y+dy*.9,dx,dy,1.4,1.8,'#3a3456');
+    cityBox(c,x-dx*.4,y-dy*.4,dx,dy,.6,2,bl?'#ffb000':'#704a10');if(bl)cityGlow(c,x,y,6,'rgba(255,176,0,',.4);if(hook){c.fillStyle='#8a84a8';cityBox(c,x+dx*2.4,y+dy*2.4,dx,dy,1.2,.4,'#8a84a8')}}
+  c.globalAlpha=1;if(fade<=0)CITY.story=null}
 // trips across town: a car leaves a finished job on the roads you built, takes the avenues and the streets between jobs,
 // and drives into another finished job. With one job done, cars drive out of it to the edge of the city
 function cityPath(N,o,tgt,bd){const prev=new Int32Array(N.n).fill(-1),Q=[o];prev[o]=o;let end=-1;
@@ -7233,7 +7310,7 @@ function cityHit(px,py){const L=CITY.lay,x=(px-CITY.x)/CITY.z,y=(py-CITY.y)/CITY
 function cityClamp(V){const L=CITY.lay,w=L.W*CITY.z,h=L.H*CITY.z;CITY.x=w>=V.vw?Math.min(0,Math.max(V.vw-w,CITY.x)):(V.vw-w)/2;CITY.y=h>=V.vh?Math.min(0,Math.max(V.vh-h,CITY.y)):(V.vh-h)/2}
 function cityZoom(f,px,py){const z0=CITY.z,L=CITY.lay,V=cityView(),zmin=Math.min(V.vw/L.W,V.vh/L.H),z=Math.max(zmin,Math.min(CPU*11,z0*f));CITY.x=px-(px-CITY.x)*z/z0;CITY.y=py-(py-CITY.y)*z/z0;CITY.z=z}
 {const cv_=document.getElementById('cityv'),pos=e=>{const r=cv_.getBoundingClientRect();return CITY.lay?cityView().toV(e.clientX-r.left,e.clientY-r.top):[e.clientX-r.left,e.clientY-r.top]};
-  cv_.addEventListener('pointerdown',e=>{cv_.setPointerCapture(e.pointerId);CITY.ptr.set(e.pointerId,pos(e));CITY.mv=0});
+  cv_.addEventListener('pointerdown',e=>{CITY.idle=0;cv_.setPointerCapture(e.pointerId);CITY.ptr.set(e.pointerId,pos(e));CITY.mv=0});
   cv_.addEventListener('pointermove',e=>{const p=pos(e);if(!CITY.ptr.has(e.pointerId)){if(e.pointerType==='mouse')CITY.hov=CITY.lay?cityHit(...p):-1;return}
     const o=CITY.ptr.get(e.pointerId);if(CITY.fol&&Math.hypot(p[0]-o[0],p[1]-o[1])>3)cityUnfollow();if(CITY.ptr.size===1){CITY.x+=p[0]-o[0];CITY.y+=p[1]-o[1];CITY.mv+=Math.abs(p[0]-o[0])+Math.abs(p[1]-o[1])}
     else if(CITY.ptr.size===2){const[a,b]=[...CITY.ptr.entries()],q=a[0]===e.pointerId?b[1]:a[1],d0=Math.hypot(o[0]-q[0],o[1]-q[1]),d1=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d0>0)cityZoom(d1/d0,(p[0]+q[0])/2,(p[1]+q[1])/2);CITY.mv+=99}
@@ -7245,7 +7322,7 @@ function cityZoom(f,px,py){const z0=CITY.z,L=CITY.lay,V=cityView(),zmin=Math.min
     if(e.pointerType!=='mouse'&&CITY.sel!==i){CITY.sel=i;return}
     if(unlocked(i)){$('city').classList.remove('on');$('menu').classList.remove('on');enter(i)}else toast2(`Finish ${LEVELS[i-1].name} first`)};
   cv_.addEventListener('pointerup',up);cv_.addEventListener('pointercancel',up);
-  cv_.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);cityZoom(Math.exp(-e.deltaY*.0015),...p)},{passive:false})}
+  cv_.addEventListener('wheel',e=>{e.preventDefault();CITY.idle=0;const p=pos(e);cityZoom(Math.exp(-e.deltaY*.0015),...p)},{passive:false})}
 function menu(){
   if(state==='run')paused=true;hud();
   $('end').classList.remove('on');$('menu').classList.add('on');
