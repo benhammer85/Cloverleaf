@@ -513,7 +513,7 @@ const LEVELS=[
   old:[{p:[[6.4,7],[8.4,7.15],[10.4,6.9],[12.2,7]],ow:1}],
   routes:[[0,4],[1,4],[2,4],[3,4],[5,0],[5,1],[5,2],[5,3]],rush:{home:[0,1,2,3],work:[5],period:60,first:6},fly:1,tun:false,budget:200,goal:90,R:1.8,
   target:{a:100,c:2.8}},
- {name:'Last Call',mood:'neon',deco:[['tower',3,1]],twist:'2 AM. Club Row is for club traffic only, and the club empties all at once. Put cab stands near the door.',sbus:{every:30},
+ {name:'Last Call',mood:'neon',deco:[['tower',3,1]],twist:'2 AM. Club Row is for club traffic only. At closing the club empties all at once: put cab stands near the door, and keep the crowd going home from crossing the people still coming in.',sbus:{every:30},
   towns:[],gates:[['W',7,1,1.6],['E',7,1,1.6],['N',12,2],['S',12,3],{door:'in',x:11,y:7,face:'W'},{door:'out',x:13,y:7,face:'E'}],frame:[2,0,22,14],
   city:[[2,0,6.5,2.6],[17.5,0,22,2.6],[2,11.4,6.5,14],[17.5,11.4,22,14]],lots:[[11,6,13,8,'club']],
   local:{zone:[[8.5,4,15.5,10]],ends:[4,5]},
@@ -6199,7 +6199,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='306';
+const BUILD='307';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
