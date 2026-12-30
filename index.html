@@ -3878,7 +3878,7 @@ function win(){
     // one short line per star: what it is on the left, how you did on the right
     const row=(k,v,ok,old)=>`<div class="score ${ok?'ok':old?'was':''}"><span>${k}</span><b>${v}</b><i>${ok||old?'★':''}</i></div>`;
     const goldP=goldNow&&rec.stars>=3?'<p class="gold">New record!</p>':'';
-    $('endp').innerHTML=(card?`<img class="post" src="${card}" alt="Postcard of your roads at ${T.name}">`:'')+(tg?`<div class="scores win"><div class="score ok"><span>Everyone home</span><b>${delivered}</b><i>★</i></div>${row(`Under ${money(tg.a)}`,money(mA),met[0],was[0])}${g3?row(STAR3SH[T.name]||g3.lab,v3,met[1],was[1]):row(`${tS}+ mph`,`${mS} mph`,met[1],was[1])}${lost?`<p class="lost">${S.L.moon?`${lost} bugg${lost>1?'ies':'y'} floated off.`:`${lost} car${lost>1?'s':''} gave up.`}</p>`:''}${goldP}</div>`:'');
+    $('endp').innerHTML=(card?`<img class="post" src="${card}" alt="Postcard of your roads at ${T.name}">`:'')+(tg?`<div class="scores win"><div class="score ok"><span>Trips</span><b>${delivered}/${S.goal}</b><i>★</i></div>${row(`Under ${money(tg.a)}`,money(mA),met[0],was[0])}${g3?row(STAR3SH[T.name]||g3.lab,v3,met[1],was[1]):row(`${tS}+ mph`,`${mS} mph`,met[1],was[1])}${lost?`<p class="lost">${S.L.moon?`${lost} bugg${lost>1?'ies':'y'} floated off.`:`${lost} car${lost>1?'s':''} gave up.`}</p>`:''}${goldP}</div>`:'');
     const nx=TILES[T.id+1];
     $('endrow').innerHTML=(nx?'<button class="pri" id="enext">Next</button>':'')+'<button id="ekeep2">Watch</button>'+`<button ${nx?'':'class="pri" '}id="${T.id<LEVELS.length?'ecity':'emap'}">Levels</button>`;
     setTimeout(()=>{const sp=[...$('endstars').children];sp.forEach((x,i)=>setTimeout(()=>{if(i<st){x.className='pop';tone(CH[i*2%CH.length]*2,{d:.35,v:.06,type:'triangle'})}},250+i*280))},50);
@@ -6464,7 +6464,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='317';
+const BUILD='318';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
