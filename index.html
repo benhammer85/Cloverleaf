@@ -2572,58 +2572,58 @@ const wetLen=()=>{let L=0;for(const e of edges){if(e.stub||e.ferry||e.old||e.f==
 const piersUsed=()=>{const D=WORLD.decks||[];let k=0;for(const dk of D){const hit=[...edges].some(e=>{if(e.stub||e.f===2)return false;for(let d=0;d<=e.len;d+=.2){const[x,y]=at(e,e.a,Math.min(d,e.len));if(dk.r.some(([a,b,c,dd])=>x>a&&x<c&&y>b&&y<dd))return true}return false});if(hit)k++}return[k,D.length]};
 const wetRoad=()=>[...edges].some(e=>{if(e.stub||e.ferry||e.old||e.f===2)return false;for(let d=.1;d<e.len;d+=.2){const[x,y]=at(e,e.a,d);if(inWater(x,y))return true}return false});
 const zoneE=e=>{if(e.zk==null){const Z=S.L.local?.zone||[],[x,y]=at(e,e.a,e.len/2);e.zk=Z.some(([a,b,c,d])=>x>a&&x<c&&y>b&&y<d)?1:0}return e.zk};
-const wq=k=>Math.round((QS.w[k]||0)*10)/10,sec=v=>Math.floor(v)+' s';
+const wq=k=>Math.round((QS.w[k]||0)*10)/10,sec=v=>Math.floor(v)+' sec';
 // a wait goal: the label, the kind of wait, the limit in seconds, and what to say when it's broken
 const W3=(lab,k,lim,miss)=>({lab,val:()=>sec(wq(k)),ok:()=>wq(k)<lim,miss:()=>miss.replace('#',Math.ceil(wq(k)))});
 const B3=(lab,f,val)=>({lab,build:1,ok:f,val:val||(()=>f()?'Yes':'No')});
 const STAR3={
-  'Hot Tar':{lab:'Paved in under 15 s',build:1,val:()=>sec(paveSecs()),ok:()=>paveSecs()<15,miss:()=>`Paving took ${Math.ceil(paveSecs())} s`},
-  'Curbside':W3('Through traffic waits under 3 s','thru',3,'A car passing by sat # s'),
-  'Fault Line':W3('Waits under 10 s','any',10,'A car sat # s'),
+  'Hot Tar':{lab:'Paved in under 15 sec',build:1,val:()=>sec(paveSecs()),ok:()=>paveSecs()<15,miss:()=>`Paving took ${Math.ceil(paveSecs())} sec`},
+  'Curbside':W3('Through traffic waits under 3 sec','thru',3,'A car passing by sat # sec'),
+  'Fault Line':W3('Waits under 10 sec','any',10,'A car sat # sec'),
   'Goose Pond':{lab:'Under 16 pecks',val:()=>String(QS.peck||0),ok:()=>(QS.peck||0)<16,miss:()=>`The geese pecked ${QS.peck} car${QS.peck>1?'s':''}`},
   'Elk Crossing':{lab:'No car stops for the elk',val:()=>String(QS.elk||0),ok:()=>!(QS.elk>0),miss:()=>`${QS.elk} car${QS.elk>1?'s':''} stopped for the elk`},
   'Crossroads':B3('No junctions',()=>juncN()===0,()=>String(juncN())),
   'Ring Road':B3('One roundabout',()=>ringComps()===1,()=>String(ringComps())),
-  'Four Corners':W3('Busy pair barely stops','heavy',6.5,'The busy pair stopped for # s'),
-  'Main Drag':W3('Avenue never stops','avn',1.5,'Avenue traffic stopped for # s'),
+  'Four Corners':W3('Busy pair barely stops','heavy',6.5,'The busy pair stopped for # sec'),
+  'Main Drag':W3('Avenue never stops','avn',1.5,'Avenue traffic stopped for # sec'),
   'Wider Road':{lab:'No extra cars drawn in',val:()=>String(Math.floor(QS.ind)),ok:()=>QS.ind<1,miss:()=>'More road drew in more cars'},
-  'Swap Sides':W3('Waits under 4 s','any',4,'A car sat # s'),
-  'Under the Tracks':W3('Waits under 16 s','any',16,'A car sat # s'),
-  'Dockside':W3('Waits under 3 s','any',3,'A truck sat # s'),
-  'Dam Road':W3('Waits under 9 s','any',9,'A car sat # s'),
-  'Fish Market':W3('Waits under 9 s','any',9,'A car sat # s'),'Low Bridge':W3('Nobody stops for trains','gate',.5,'A truck sat # s at the tracks'),
-  'Streetcar Hill':W3('Waits under 5 s','any',5,'A car sat # s'),
-  'Through Traffic':W3('Waits under 5 s','any',5,'A car sat # s'),
-  'Drawbridge':{lab:'Boats wait under 5 s',val:()=>sec(QS.boat),ok:()=>QS.boat<5,miss:()=>'A boat waited for the bridge'},
-  'Railroad Crossing':W3('Waits under 30 s','any',30,'A car sat # s in line'),
+  'Swap Sides':W3('Waits under 4 sec','any',4,'A car sat # sec'),
+  'Under the Tracks':W3('Waits under 16 sec','any',16,'A car sat # sec'),
+  'Dockside':W3('Waits under 3 sec','any',3,'A truck sat # sec'),
+  'Dam Road':W3('Waits under 9 sec','any',9,'A car sat # sec'),
+  'Fish Market':W3('Waits under 9 sec','any',9,'A car sat # sec'),'Low Bridge':W3('Nobody stops for trains','gate',.5,'A truck sat # sec at the tracks'),
+  'Streetcar Hill':W3('Waits under 5 sec','any',5,'A car sat # sec'),
+  'Through Traffic':W3('Waits under 5 sec','any',5,'A car sat # sec'),
+  'Drawbridge':{lab:'Boats wait under 5 sec',val:()=>sec(QS.boat),ok:()=>QS.boat<5,miss:()=>'A boat waited for the bridge'},
+  'Railroad Crossing':W3('Waits under 30 sec','any',30,'A car sat # sec in line'),
   'The Piers':B3('Use every pier',()=>piersUsed()[0]===piersUsed()[1],()=>piersUsed().join('/')),
-  'Zipper':W3('Waits under 50 s','any',50,'A car sat # s'),
+  'Zipper':W3('Waits under 50 sec','any',50,'A car sat # sec'),
   'The Crossing':{lab:'Ferry leaves half full',val:()=>QS.fs?Math.round(QS.fl/QS.fs*100)+'%':'–',ok:()=>!QS.fs||QS.fl/QS.fs>=.5,miss:()=>'The ferry is sailing half empty'},
   'Island Hop':{lab:'No cracks',val:()=>''+(QS.cracks||0),ok:()=>!(QS.cracks>0),miss:()=>'A bridge cracked under the trucks'},
   'Freight':{lab:'No cracks',val:()=>''+(QS.cracks||0),ok:()=>!(QS.cracks>0),miss:()=>'A deck cracked under the trucks'},
-  'Shortcut':W3('Waits under 15 s','any',15,'A car sat # s'),
-  'Pileup':W3('Waits under 30 s','any',30,'A car sat # s'),
-  'Game Night':{lab:'Crowd clears in 20 s',val:()=>sec(evNow()),ok:()=>evNow()<20,miss:()=>'The crowd took over 20 s to clear'},
-  'Grid':W3('Light waits under 5 s','sig',5,'A car sat # s at a light'),
-  'No Left Turn':W3('Waits under 7 s','any',7,'A car sat # s'),
+  'Shortcut':W3('Waits under 15 sec','any',15,'A car sat # sec'),
+  'Pileup':W3('Waits under 30 sec','any',30,'A car sat # sec'),
+  'Game Night':{lab:'Crowd clears in 20 sec',val:()=>sec(evNow()),ok:()=>evNow()<20,miss:()=>'The crowd took over 20 sec to clear'},
+  'Grid':W3('Light waits under 5 sec','sig',5,'A car sat # sec at a light'),
+  'No Left Turn':W3('Waits under 7 sec','any',7,'A car sat # sec'),
   'Parking Garage':{lab:'Garage line 4 or less',val:()=>String(QS.gq),ok:()=>QS.gq<=4,miss:()=>'The garage line backed up'},
-  'Last Call':W3('Club Row waits under 17 s','zone',17,'A car sat # s on Club Row'),
-  'Rush Downtown':W3('Bus waits under 12 s','bus',12,'A bus sat # s'),
+  'Last Call':W3('Club Row waits under 17 sec','zone',17,'A car sat # sec on Club Row'),
+  'Rush Downtown':W3('Bus waits under 12 sec','bus',12,'A bus sat # sec'),
   'Flood Zone':W3('No car held by floods','shut',3,'A car was held up by the flood'),
   'Ice Road':{lab:'The ice holds',val:()=>String(QS.iceBrk||0),ok:()=>!QS.iceBrk,miss:()=>'The ice gave way'},
   'Sunrunner':{lab:'Lose 1 buggy or fewer',val:()=>String(QS.stall||0),ok:()=>(QS.stall||0)<=1,miss:()=>'More than one buggy died in the dark'},
   'Moon Base':{lab:'No liftoffs',val:()=>String(QS.flo||0),ok:()=>!QS.flo,miss:()=>'Buggies floated off'},
   'Wildfire':{lab:'No homes burn',val:()=>String(QS.homes||0),ok:()=>!(QS.homes>0),miss:()=>'The fire reached the houses'},
-  'Hard Landing':{lab:'Fire trucks in under 13 s',val:()=>sec(QS.resc||0),ok:()=>QS.resc>0&&QS.resc<13,miss:()=>QS.resc>0?`A fire truck took ${Math.ceil(QS.resc)} s`:'No fire truck got through'},
-  'Bypass':W3('Waits under 8 s','any',8,'A car sat # s'),'Runway':W3('Waits under 8 s','any',8,'A car sat # s'),
+  'Hard Landing':{lab:'Fire trucks in under 13 sec',val:()=>sec(QS.resc||0),ok:()=>QS.resc>0&&QS.resc<13,miss:()=>QS.resc>0?`A fire truck took ${Math.ceil(QS.resc)} sec`:'No fire truck got through'},
+  'Bypass':W3('Waits under 8 sec','any',8,'A car sat # sec'),'Runway':W3('Waits under 8 sec','any',8,'A car sat # sec'),
   'Baggage':{lab:'Lose 2 bags or fewer',val:()=>String(QS.bags||0),ok:()=>(QS.bags||0)<=2,miss:()=>'Bags fell off the carts'},
-  'Snow Day':W3('Waits under 10 s','any',10,'A car sat # s'),
-  'Terminus':W3('Waits under 10 s','any',10,'A car sat # s'),
+  'Snow Day':W3('Waits under 10 sec','any',10,'A car sat # sec'),
+  'Terminus':W3('Waits under 10 sec','any',10,'A car sat # sec'),
   'Cloverleaf':B3('No flat crossings',()=>!nodes.some(n=>n.cx),()=>String(nodes.filter(n=>n.cx).length)),
   'Water Works':B3('Grade 8% or less',()=>hillMaxG()>0&&hillMaxG()<=.085,()=>hillMaxG()?Math.round(hillMaxG()*100)+'%':'–'),
   'Rooftop':B3('Grade 8% or less',()=>hxMaxG()>0&&hxMaxG()<=.08,()=>hxMaxG()?(hxMaxG()*100).toFixed(1)+'%':'–'),
 };
-const STAR3SH={'Goose Pond':'Under 16 pecks','Elk Crossing':'No elk stops','Curbside':'Through wait 3 s','Hard Landing':'Rescue 13 s','Dam Road':'Max wait 9 s','Fish Market':'Max wait 9 s','Low Bridge':'No train stops','Hot Tar':'Paved 15 s','Fault Line':'Max wait 10 s','Baggage':'2 bags or fewer','Water Works':'Grade 8%','Rooftop':'Grade 8%','Pileup':'Max wait 30 s','Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair flows','Main Drag':'Avenue flows','Wider Road':'No extra cars','Swap Sides':'Max wait 4 s','Under the Tracks':'Max wait 16 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat wait 5 s','Railroad Crossing':'Max wait 30 s','The Piers':'Every pier','Zipper':'Max wait 50 s','The Crossing':'Ferry half full','Freight':'No cracks','Shortcut':'Max wait 15 s','Game Night':'Crowd clears 20 s','Grid':'Light wait 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line 4','Last Call':'Club Row wait 17 s','Rush Downtown':'Bus wait 12 s','Flood Zone':'No flood holds','Wildfire':'No homes burn','Ice Road':'Ice held','Dockside':'Max wait 3 s','Streetcar Hill':'Max wait 5 s','Moon Base':'No liftoffs','Sunrunner':'Lose 1 or fewer','Bypass':'Max wait 8 s','Runway':'Max wait 8 s','Snow Day':'Max wait 10 s','Terminus':'Max wait 10 s','Cloverleaf':'No flat crossings'};
+const STAR3SH={'Goose Pond':'Under 16 pecks','Elk Crossing':'No elk stops','Curbside':'Through wait 3 sec','Hard Landing':'Rescue 13 sec','Dam Road':'Max wait 9 sec','Fish Market':'Max wait 9 sec','Low Bridge':'No train stops','Hot Tar':'Paved 15 sec','Fault Line':'Max wait 10 sec','Baggage':'2 bags or fewer','Water Works':'Grade 8%','Rooftop':'Grade 8%','Pileup':'Max wait 30 sec','Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair flows','Main Drag':'Avenue flows','Wider Road':'No extra cars','Swap Sides':'Max wait 4 sec','Under the Tracks':'Max wait 16 sec','Through Traffic':'Max wait 5 sec','Drawbridge':'Boat wait 5 sec','Railroad Crossing':'Max wait 30 sec','The Piers':'Every pier','Zipper':'Max wait 50 sec','The Crossing':'Ferry half full','Freight':'No cracks','Shortcut':'Max wait 15 sec','Game Night':'Crowd clears 20 sec','Grid':'Light wait 5 sec','No Left Turn':'Max wait 7 sec','Parking Garage':'Garage line 4','Last Call':'Club Row wait 17 sec','Rush Downtown':'Bus wait 12 sec','Flood Zone':'No flood holds','Wildfire':'No homes burn','Ice Road':'Ice held','Dockside':'Max wait 3 sec','Streetcar Hill':'Max wait 5 sec','Moon Base':'No liftoffs','Sunrunner':'Lose 1 or fewer','Bypass':'Max wait 8 sec','Runway':'Max wait 8 sec','Snow Day':'Max wait 10 sec','Terminus':'Max wait 10 sec','Cloverleaf':'No flat crossings'};
 const star3=()=>S?.L&&!S.L.endless?STAR3[S.L.name]||null:null;
 const evNow=()=>Math.max(QS.ev,QS.evT!=null?t-QS.evT:0);
 function qsCar(c,e,dt,from){if(c.sp<.1&&!c.atStop&&!c.poW&&!c.yw&&!c.van&&!c.crash)c.qw=(c.qw||0)+dt;else{c.qw=0;c.hb=0}
@@ -2926,7 +2926,7 @@ function drawXings(now){const G=g;G.setTransform(...FM);
       for(const sd of[1,-1]){const[fx,fy]=toF(x-uy*(RW/2+.12)*sd,y+ux*(RW/2+.12)*sd);G.fillStyle=P.ink;G.fillRect(Math.round(fx)-1,Math.round(fy)-1,sz+2,sz+2);G.fillStyle=b.st?(on===(sd>0)?'#ff3040':'#5a1018'):'#3a1420';G.fillRect(Math.round(fx),Math.round(fy),sz,sz)}}}}
 
 
-// tap a ramp light to set how often it lets a car onto the freeway: off, every 2 s, every 4 s
+// tap a ramp light to set how often it lets a car onto the freeway: off, every 2 sec, every 4 s
 function meterTap(x,y){if(!S?.L?.meter)return false;const n=nodes.find(n=>n.mg&&n.mg.main?.mway&&Math.hypot(n.x-x,n.y-y)<1.1);if(!n)return false;
   METER=METER===0?2:METER===2?4:0;toast(METER===2?'Ramp light on':METER===4?'Ramp light: slow':'Ramp light off','#ffb000');sfx.snap();saveTile();return true}
 // tap the reversible lane to swing it the other way, once it's clear of cars
@@ -5766,7 +5766,7 @@ function rewardPick(names){paused=true;hud();
   const go=f=>()=>{f();$('end').classList.remove('on');paused=false;hud()};
   $('rw1').onclick=go(()=>{bonus+=70;toast('+$70k budget')});
   $('rw2').onclick=go(()=>{ease+=45});
-  $('rw3').onclick=go(()=>{for(const en of ends)if(en.grace&&en.grace>t){en.grace=t+90;en.gw=90}toast('Exits wait 90s')});
+  $('rw3').onclick=go(()=>{for(const en of ends)if(en.grace&&en.grace>t){en.grace=t+90;en.gw=90}toast('Exits wait 90 sec')});
   $('end').classList.add('on');$('end').classList.remove('strip','top','side','left');$('end').style.paddingBottom=''}
 
 /* where every exit sends to every other one, the exits wear no colour and no light: there is nothing to match.
@@ -6764,7 +6764,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='339';
+const BUILD='340';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
