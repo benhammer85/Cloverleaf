@@ -221,7 +221,7 @@ footer button.nudge{animation:nudge .6s steps(1) 4}
 <div id="setp" role="menu" hidden>
   <button id="sfx" aria-pressed="true" title="Sounds (S)"><i data-ico="snd"></i><span class="lab" id="sfxl">Sounds: on</span></button>
   <button id="radio" aria-pressed="false" title="Radio (M)"><i data-ico="radio"></i><span class="lab" id="radl">Radio: off</span></button>
-  <button id="cbm" aria-pressed="false" title="Shapes on exits">Symbols: off</button>
+  <button id="cbm" aria-pressed="false" title="Shapes on exits">Shapes: off</button>
   <button id="calm" aria-pressed="false" title="Less wind and water motion">Calm city: off</button>
   <button id="clearjob" class="quiet" hidden>Clear this level</button>
   <button id="newcity" class="quiet">Reset progress</button>
@@ -701,7 +701,7 @@ const LEVELS=[
   lakes:[[12,6.3,2.4,1.6]],geese:{pond:[12,6.3,2.4,1.6],turf:5.0,n:7,v:.55,stay:5,every:8,first:4},
   routes:[[0,5],[5,0],[1,3],[3,1],[2,4],[4,2]],fly:1,oneBridge:'Money for one bridge only',bridgeN:2,budget:200,goal:90,R:2.8,
   target:{a:125,c:1.5}},
- {name:'Lights Out',mood:'sodium',deco:[],twist:"The power's out. Build in the dark, then watch the headlights to see what you missed. Roads torn up while cars run pay back half.",
+ {name:'Lights Out',mood:'sodium',deco:[],twist:"The power's out. Build in the dark, then watch the headlights to see what you missed. Tear out a road while cars run and you get half its cost back.",
   towns:[],gates:[['W',4,1],['E',10,1],['N',6,2],['S',18,2]],frame:[1,1,23,13],dark:1,
   lakes:[[12,7,3.6,2.4]],old:[{p:[[5.2,6.4],[7.4,9.2],[10.4,10.3],[13.6,10.4],[16.2,9.2],[19.2,7.8]]}],oldv:.5,
   routes:[[0,1],[1,0],[2,3],[3,2]],fly:1,tun:false,budget:200,goal:80,R:1.2,target:{a:71,c:1.5}},
@@ -1972,7 +1972,7 @@ function makeRing(L){
     if(dead(e.a)||dead(e.b)){rmEdge(e);prune(e.a);prune(e.b);ch=1}}}
   computeMerges();treesDirty=1;dirty=1;
   saveTile();
-  {let a=0;for(let i=0;i<P.length-1;i++)a+=P[i][0]*P[i+1][1]-P[i+1][0]*P[i][1];if(a>0)toast('Counterclockwise flows better');}
+  {let a=0;for(let i=0;i<P.length-1;i++)a+=P[i][0]*P[i+1][1]-P[i+1][0]*P[i][1];if(a>0)toast('Roundabouts flow better counterclockwise');}
 }
 function islands(){
   const out=[],seen=new Set();
@@ -2049,7 +2049,7 @@ function commitRoad0(raw,mode){
   let A=snapXY(sA,P[0]);let B=snapXY(sB,P[P.length-1]);
   // the one-lane road is too narrow to join along its length: roads meet it only at its ends
   if(mode!==1&&[...edges].some(e=>e.one)){const midOne=s_=>{if(!s_||s_.n)return false;const h=nearestOnEdges(s_.x,s_.y,.05,true);return!!h?.e.one};
-    if(midOne(sA)||midOne(sB)||crossings(P.flat(),analyze(P.flat(),0),e=>e.one&&!e.f).length){toast("Too narrow to join here. Join it at an end, or tap it for a pull-out",'#9ff5ff');return}}
+    if(midOne(sA)||midOne(sB)||crossings(P.flat(),analyze(P.flat(),0),e=>e.one&&!e.f).length){toast("Too narrow to join here. Join it at an end, or tap it for a turnout",'#9ff5ff');return}}
   if(mode!==2&&tunHintL!==T.id&&[[sA,P[0]],[sB,P[P.length-1]]].some(([s_,q])=>!s_&&tunMid(...q))&&tunHintL!==T.id){tunHintL=T.id;toast('Tunnels join only at their ends','#b8b2d0')}
   // on a freeway job the raised part of a freeway has no on- or off-ramps: ramps join it where it runs on the ground
   if(T.L?.stack){const up=q=>q&&(q.n?q.n.adj.length&&q.n.adj.every(e=>e.stub||e.f===1&&e.pre):nearestOnEdges(q.x,q.y,.05,true)?.e?.f===1&&nearestOnEdges(q.x,q.y,.05,true).e.pre);
@@ -2138,7 +2138,7 @@ function commitRoad0(raw,mode){
   computeMerges();
   const mid=(flat.length/4|0)*2;
   
-  if(cut){toast('Out of budget');outFlash()}
+  if(cut){toast('Not enough money');outFlash()}
   treesDirty=1;saveTile();
 }
 
@@ -2162,7 +2162,7 @@ function buildOverpass(flat,sA,sB,A,B){
   if(WORLD.hill?.canyon){let run=0,mx=0;for(let i=0;i<C.length-1;i++){const mx_=(flat[2*i]+flat[2*i+2])/2,my_=(flat[2*i+1]+flat[2*i+3])/2,d=canyonDep(mx_,my_);if(d>.05)sp.push([C[i]-.3,C[i+1]+.3]);run=d>.3?run+(C[i+1]-C[i]):0;mx=Math.max(mx,run)}
     if(mx>(WORLD.hill.canyon.span||2.6)){toast('Too wide to bridge. Cross where the canyon narrows');return}}
   if(T.L?.stack||T.L?.sweep)sp=[[0,len]];
-  if(!sp.length){toast('Nothing to cross. Built as road');return'ground'}
+  if(!sp.length){toast('Nothing to cross, so it\'s a plain road');return'ground'}
   sp.sort((a,b)=>a[0]-b[0]);const M=[];for(const q of sp){const l=M[M.length-1];if(l&&q[0]<=l[1]+DIP)l[1]=Math.max(l[1],q[1]);else M.push(q.slice())}
   for(const q of M){q[0]=q[0]<.8?0:q[0];q[1]=q[1]>len-.8?len:q[1]}
   const segs=[];let s=0;
@@ -2174,7 +2174,7 @@ function buildOverpass(flat,sA,sB,A,B){
     // some jobs can afford a single bridge: everything that needs to get over has to share it
     if(S.L?.oneBridge&&[...edges].filter(e=>e.f===1&&!e.pre).length>=(S.L.bridgeN||1)){toast(S.L.oneBridge);return}
     let z=Math.max(1,Math.min(bz,S.fly||1));while(z<=3&&crossings(P_,analyze(P_,0),e=>e.f===1&&(e.z||1)===z).length)z++;
-    if(z>Math.max(1,S.fly)){toast(S.fly>1?`Needs level ${z}. Max here: ${S.fly}`:'One level only here');return}
+    if(z>Math.max(1,S.fly)){toast(S.fly>1?`Too high. Overpasses stack ${S.fly} high here`:'Overpasses can\'t stack here');return}
     segs.push({s0,s1,f:1,z});s=s1}
   if(s<len-.05)segs.push({s0:s,s1:len,f:0,z:0});
   let cost=0;for(const g of segs){const P_=segPts(g.s0,g.s1);g.P=P_;cost+=analyze(P_,g.f,g.z).cost+(g.f?0:demoCount(P_)*DEMO)}
@@ -2380,7 +2380,7 @@ function xwStep(dt){const rk=rushNow()?2.5:1;for(const n of nodes){if(!n.sig){n.
 const xwBusy=(n,e)=>{const X=n.xw?.get(e);return!!X&&X.p.some(P=>P.u>.05&&P.u<.95)};
 function owStep(){const P=[...edges].filter(e=>e.owQ!=null&&owNeed(e));for(const e of P){const q=e.owQ;e.owQ=null;owApply(e,q)}}
 let wideHint=null;
-function hintTap(x,y){const h=wideHint;if(!h||state!=='run'||Math.hypot(x-h.x,y-h.y)>.9&&!(nearestOnEdges(x,y,.32,true,e=>e===h.e)))return false;setTool('wide');toolNote('wide','Wide road: 2× lanes, 2× cost','#c8b8e8');return wideTap(h.x,h.y)}
+function hintTap(x,y){const h=wideHint;if(!h||state!=='run'||Math.hypot(x-h.x,y-h.y)>.9&&!(nearestOnEdges(x,y,.32,true,e=>e===h.e)))return false;setTool('wide');toolNote('wide','Wide road: twice the lanes, twice the cost','#c8b8e8');return wideTap(h.x,h.y)}
 function wideTap(x,y){if(tool!=='wide'||!wideOK())return false;const h=nearestOnEdges(x,y,.32,true,e=>!e.f&&!e.stub&&!e.pre&&!e.ring&&!e.old&&!e.mway&&!e.grav);if(!h)return false;const e=h.e;
   if(e.wide){toast('Already wide');return true}
   const add=Math.round(e.cost-(e.demo||0)*DEMO);if(budgetLeft()<add){outFlash();sfx.deny?.();return true}
@@ -2409,7 +2409,7 @@ function liftAt(x,y){
     if(r==='flat'&&st===1){const r2=liftGroup(x,y,2,[ax[0]/al,ax[1]/al]);r=r2==='bad'?'flat':r2}}
   else r=liftGroup(x,y,1,null);
   if(r!=='ok'&&r!=='flat'){while(hist.length>=h)undo();
-    toast(r==='cost'?'Not enough budget':r==='high'?`Max ${S.fly} level${S.fly>1?'s':''} here`:r==='dir'?"Arrows don't run straight through":'Too tight. Draw an overpass across');return true}
+    toast(r==='cost'?'Not enough money':r==='high'?(S.fly>1?`Too high. Overpasses stack ${S.fly} high here`:'Overpasses can\'t stack here'):r==='dir'?"No overpass here. The one-way arrows don't line up":'Too tight. Draw an overpass across');return true}
   computeMerges();treesDirty=1;saveTile();hud();sfx.lay(r==='ok'?1:0);if(r==='ok'&&!(store.seen||{}).lift){store.seen={...store.seen,lift:1};persist()}
   return true}
 
@@ -2610,20 +2610,20 @@ const STAR3={
   'Last Call':W3('Club Row waits under 17 s','zone',17,'A car sat # s on Club Row'),
   'Rush Downtown':W3('Bus waits under 12 s','bus',12,'A bus sat # s'),
   'Flood Zone':W3('No car held by floods','shut',3,'A car was held up by the flood'),
-  'Ice Road':{lab:'Ice held',val:()=>String(QS.iceBrk||0),ok:()=>!QS.iceBrk,miss:()=>'The ice gave way'},
-  'Sunrunner':{lab:'Buggies lost',val:()=>String(QS.stall||0),ok:()=>(QS.stall||0)<=1,miss:()=>'More than one buggy died in the dark'},
+  'Ice Road':{lab:'The ice holds',val:()=>String(QS.iceBrk||0),ok:()=>!QS.iceBrk,miss:()=>'The ice gave way'},
+  'Sunrunner':{lab:'Lose 1 buggy or fewer',val:()=>String(QS.stall||0),ok:()=>(QS.stall||0)<=1,miss:()=>'More than one buggy died in the dark'},
   'Moon Base':{lab:'No liftoffs',val:()=>String(QS.flo||0),ok:()=>!QS.flo,miss:()=>'Buggies floated off'},
   'Wildfire':{lab:'No homes burn',val:()=>String(QS.homes||0),ok:()=>!(QS.homes>0),miss:()=>'The fire reached the houses'},
   'Hard Landing':{lab:'Fire trucks in under 13 s',val:()=>sec(QS.resc||0),ok:()=>QS.resc>0&&QS.resc<13,miss:()=>QS.resc>0?`A fire truck took ${Math.ceil(QS.resc)} s`:'No fire truck got through'},
   'Bypass':W3('Waits under 8 s','any',8,'A car sat # s'),'Runway':W3('Waits under 8 s','any',8,'A car sat # s'),
-  'Baggage':{lab:'Bags lost 2 or fewer',val:()=>String(QS.bags||0),ok:()=>(QS.bags||0)<=2,miss:()=>'Bags fell off the carts'},
+  'Baggage':{lab:'Lose 2 bags or fewer',val:()=>String(QS.bags||0),ok:()=>(QS.bags||0)<=2,miss:()=>'Bags fell off the carts'},
   'Snow Day':W3('Waits under 10 s','any',10,'A car sat # s'),
   'Terminus':W3('Waits under 10 s','any',10,'A car sat # s'),
   'Cloverleaf':B3('No flat crossings',()=>!nodes.some(n=>n.cx),()=>String(nodes.filter(n=>n.cx).length)),
-  'Water Works':B3('Max grade 8%',()=>hillMaxG()>0&&hillMaxG()<=.085,()=>hillMaxG()?Math.round(hillMaxG()*100)+'%':'–'),
-  'Rooftop':B3('Ramp grade 8% or less',()=>hxMaxG()>0&&hxMaxG()<=.08,()=>hxMaxG()?(hxMaxG()*100).toFixed(1)+'%':'–'),
+  'Water Works':B3('Grade 8% or less',()=>hillMaxG()>0&&hillMaxG()<=.085,()=>hillMaxG()?Math.round(hillMaxG()*100)+'%':'–'),
+  'Rooftop':B3('Grade 8% or less',()=>hxMaxG()>0&&hxMaxG()<=.08,()=>hxMaxG()?(hxMaxG()*100).toFixed(1)+'%':'–'),
 };
-const STAR3SH={'Goose Pond':'Under 16 pecks','Elk Crossing':'No elk stops','Curbside':'Through 3 s','Hard Landing':'Rescue 13 s','Dam Road':'Max wait 9 s','Fish Market':'Max wait 9 s','Low Bridge':'Train stops','Hot Tar':'Paved 15 s','Fault Line':'Max wait 10 s','Baggage':'Bags lost','Water Works':'Grade 8%','Rooftop':'Grade 8%','Pileup':'Max wait 30 s','Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair','Main Drag':'Main St stops','Wider Road':'Extra cars','Swap Sides':'Max wait 4 s','Under the Tracks':'Max wait 16 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat max 5 s','Railroad Crossing':'Max wait 30 s','The Piers':'Piers used','Zipper':'Max wait 50 s','The Crossing':'Ferry load','Freight':'No cracks','Shortcut':'Max wait 15 s','Game Night':'Crowd max 20 s','Grid':'Light max 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line','Last Call':'Club Row 17 s','Rush Downtown':'Bus max 12 s','Flood Zone':'Flood holds','Wildfire':'No homes burn','Ice Road':'Ice held','Dockside':'Max wait 3 s','Streetcar Hill':'Max wait 5 s','Moon Base':'No liftoffs','Sunrunner':'Lose 1 or less','Bypass':'Max wait 8 s','Runway':'Max wait 8 s','Snow Day':'Max wait 10 s','Terminus':'Max wait 10 s','Cloverleaf':'Flat crossings'};
+const STAR3SH={'Goose Pond':'Under 16 pecks','Elk Crossing':'No elk stops','Curbside':'Through wait 3 s','Hard Landing':'Rescue 13 s','Dam Road':'Max wait 9 s','Fish Market':'Max wait 9 s','Low Bridge':'No train stops','Hot Tar':'Paved 15 s','Fault Line':'Max wait 10 s','Baggage':'2 bags or fewer','Water Works':'Grade 8%','Rooftop':'Grade 8%','Pileup':'Max wait 30 s','Crossroads':'No junctions','Ring Road':'One roundabout','Four Corners':'Busy pair flows','Main Drag':'Avenue flows','Wider Road':'No extra cars','Swap Sides':'Max wait 4 s','Under the Tracks':'Max wait 16 s','Through Traffic':'Max wait 5 s','Drawbridge':'Boat wait 5 s','Railroad Crossing':'Max wait 30 s','The Piers':'Every pier','Zipper':'Max wait 50 s','The Crossing':'Ferry half full','Freight':'No cracks','Shortcut':'Max wait 15 s','Game Night':'Crowd clears 20 s','Grid':'Light wait 5 s','No Left Turn':'Max wait 7 s','Parking Garage':'Garage line 4','Last Call':'Club Row wait 17 s','Rush Downtown':'Bus wait 12 s','Flood Zone':'No flood holds','Wildfire':'No homes burn','Ice Road':'Ice held','Dockside':'Max wait 3 s','Streetcar Hill':'Max wait 5 s','Moon Base':'No liftoffs','Sunrunner':'Lose 1 or fewer','Bypass':'Max wait 8 s','Runway':'Max wait 8 s','Snow Day':'Max wait 10 s','Terminus':'Max wait 10 s','Cloverleaf':'No flat crossings'};
 const star3=()=>S?.L&&!S.L.endless?STAR3[S.L.name]||null:null;
 const evNow=()=>Math.max(QS.ev,QS.evT!=null?t-QS.evT:0);
 function qsCar(c,e,dt,from){if(c.sp<.1&&!c.atStop&&!c.poW&&!c.yw&&!c.van&&!c.crash)c.qw=(c.qw||0)+dt;else{c.qw=0;c.hb=0}
@@ -4140,7 +4140,7 @@ function jamWhy(sp){const n=sp?.n;
   if(S.L.moon&&QS.flo)return 'Buggies kept floating off the long straights. Bend the road.';
   if([...edges].some(e=>e.blk))return 'Rubble shut the street. Build a way around it, or dig under.';
   if([...edges].some(e=>e.cls)){const L=S.L;return L.fire?'The fire shut the road. Stop it sooner with a road across its path.':L.race?'The runners held up traffic. Go over or under the course.':L.quake?'The quake cut your road. Bridges ride it out.':L.crack?'The ice gave way. Spread cars over more crossings, flood cracked ice, or bridge it.':L.melt?'The ice gave way. Leave a road around the lake.':L.plane?'A plane held up traffic. Dig under the taxiway.':L.slides?'Snow buried the road. Stay out of the chutes, or tunnel under them.':'A road was shut.'}
-  if(darkNow())return 'With the lights out, every crossing is a four-way stop. Lift or loop the busy ones.';
+  if(darkNow())return 'With the lights out, every crossing is a four-way stop. Put the busy ones on an overpass or a roundabout.';
   if(n&&n.adj.some(e=>e.bur))return 'Dust buried the road.';
   if(n&&n.adj.some(e=>e.snC))return 'Snow closed the road.';
   if(S.L.tide&&tideShut)return 'The flood cut the road.';
@@ -6735,7 +6735,7 @@ function roadTap(){const L=levels(),cur=tool==='shed'?-5:tool==='light'?-4:tool=
   trayOpen()}
 function pickLevel(nx){
   if(nx>0){bz=nx;setTool('fly');toolNote('fly'+nx,nx===1?'Overpass':`Overpass, level ${nx}`,'#c8b8e8')}
-  else if(nx===-3){setTool('wide');toolNote('wide','Wide road: 2× lanes, 2× cost','#c8b8e8')}
+  else if(nx===-3){setTool('wide');toolNote('wide','Wide road: twice the lanes, twice the cost','#c8b8e8')}
   else if(nx===-5){setTool('shed');const B=BAYL();toast(B.k==='shed'?'Tap a road to put a shed beside it. Three bays, $8k':B.k==='stand'?'Tap a street near the club. Riders walk to the stand when the club closes. Six cabs, $'+B.cost+'k':'Tap a road just before the trouble spot. A '+B.name.toLowerCase()+' holds '+B.cap+' cars, $'+B.cost+'k','#ffc457')}
   else if(nx===-4){setTool('light');toast('Tap a crossing for a light','#c8b8e8')}
   else if(nx===-2){setTool('grav');toolNote('grav','Gravel: half price, slow','#c08a8a')}
@@ -6764,7 +6764,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='338';
+const BUILD='339';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -7523,7 +7523,7 @@ const tripName=d=>d>=0?LEVELS[d].name:'the edge of town';
 function cityFollow(t){const T_=CITY.trips||[],auto=CITY.folAuto;CITY.folAuto=0;if(!t){const c_=T_.filter(q=>q.path.length-q.s>q.path.length*.6&&q.x!=null);
     if(auto&&c_.length){const fx=(-CITY.x+cityView().vw/2)/CITY.z*CPU,fy=(-CITY.y+cityView().vh/2)/CITY.z*CPU;t=c_.sort((a,b)=>Math.hypot(a.x-fx,a.y-fy)-Math.hypot(b.x-fx,b.y-fy))[0]}
     else t=c_.sort((a,b)=>(b.seq.length*400+b.path.length-b.s)-(a.seq.length*400+a.path.length-a.s))[0]}
-  if(!t){$('cradio').innerHTML=Object.values(store.tiles).some(r=>r?.done)?'No car on the road right now. Try again in a moment':'Clear a level and its cars will drive out into the city';CITY.fol=null;return}
+  if(!t){$('cradio').innerHTML=Object.values(store.tiles).some(r=>r?.done)?'No car on the road right now. Try again in a moment':'Finish a level and its cars drive out into the city';CITY.fol=null;return}
   CITY.fol=t;CITY.folTxt='';$('cfollow').textContent='Stop'}
 function cityUnfollow(){CITY.fol=null;CITY.folNext=0;CITY.folAuto=0;CITY.ghost=null;CITY.folTxt='';const b=document.getElementById('cfollow');if(b)b.textContent='Follow';const r=document.getElementById('cradio');if(r){r.innerHTML='';r.classList.remove('fol')}}
 function cityFollowCam(dt){const t=CITY.fol;if(!t||t.x==null)return;const V=cityView(),zt=CPU*3.4;CITY.z+=(zt-CITY.z)*Math.min(1,dt*2.5);
@@ -7574,7 +7574,7 @@ function confirmBox(h,p,yes,f){
   $('end').classList.add('on');$('end').classList.remove('strip','top','side','left');$('end').style.paddingBottom='';
 }
 // big symbols: for telling pairs apart by shape, not colour
-const cbLabel=()=>{const b=$('cbm');b.textContent='Symbols: '+(store.cb?'on':'off');b.setAttribute('aria-pressed',store.cb?'true':'false')};
+const cbLabel=()=>{const b=$('cbm');b.textContent='Shapes: '+(store.cb?'on':'off');b.setAttribute('aria-pressed',store.cb?'true':'false')};
 $('cbm').onclick=()=>{store.cb=!store.cb;persist();cbLabel();treesDirty=1;dirty=1};
 const calmOn=()=>store.calm??!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const calmLabel=()=>{const b=$('calm');b.textContent='Calm city: '+(calmOn()?'on':'off');b.setAttribute('aria-pressed',calmOn()?'true':'false')};
