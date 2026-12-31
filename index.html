@@ -490,9 +490,13 @@ function drawLamps(){if(!LAMPS.length)return;const G=g;G.setTransform(...FM);con
 // where a turnout fits: the wide spots along a one-lane road, found once per road piece
 function bayHintsOf(e){if(e._bh)return e._bh;const H=[],ok=(x,y,ux,uy,sd)=>[-.6,0,.6].every(a=>{const qx=x+ux*a-uy*sd*.6,qy=y+uy*a+ux*sd*.6;return!inWater(qx,qy)&&!inWater(qx-uy*sd*.25,qy+ux*sd*.25)});
   let run=null;const end=()=>{if(run&&run.b-run.a>=.4){const m=(run.a+run.b)/2,[x,y,ux,uy]=at(e,e.a,m);H.push({x,y,ux,uy,sd:run.sd})}run=null};
-  for(let p=2.3;p<=e.len-2.3;p+=.2){const[x,y,ux,uy]=at(e,e.a,p),sd=ok(x,y,ux,uy,1)?1:ok(x,y,ux,uy,-1)?-1:0;if(!sd||run&&run.sd!==sd)end();if(sd){run??={a:p,b:p,sd};run.b=p}}end();return e._bh=H}
+  for(let p=3.1;p<=e.len-3.1;p+=.2){const[x,y,ux,uy]=at(e,e.a,p),sd=ok(x,y,ux,uy,1)?1:ok(x,y,ux,uy,-1)?-1:0;if(!sd||run&&run.sd!==sd)end();if(sd){run??={a:p,b:p,sd};run.b=p}}end();return e._bh=H}
 // while building, until two turnouts are in, dashed outlines show the wide spots where one fits
-function drawBayHints(){if(state!=='build'||!S.L?.old?.some(o=>o.one))return;const B=nodes.filter(n=>n.bay);if(B.length>=2)return;const G=g;G.setTransform(...FM);
+function drawBayHints(){if(state!=='build'||!S.L?.old?.some(o=>o.one))return;const G=g;G.setTransform(...FM);
+  // the one-lane road's two ends are where new roads join it: a dashed ring on each end nothing has joined yet
+  {const r=.8*PPU;G.strokeStyle='#ffc457';G.lineWidth=Math.max(2,PPU/8);G.setLineDash([PPU*.2,PPU*.12]);
+    for(const e of edges){if(!e.one)continue;for(const n of[e.a,e.b]){if(n.bay||n.adj.some(f=>!f.one))continue;const[x,y]=toF(n.x,n.y);G.beginPath();G.arc(x,y,r,0,Math.PI*2);G.stroke()}}G.setLineDash([])}
+  const B=nodes.filter(n=>n.bay);if(B.length>=2)return;
   G.strokeStyle='#9ff5ff';G.fillStyle='rgba(159,245,255,.16)';G.lineWidth=Math.max(2,PPU/9);G.setLineDash([PPU*.16,PPU*.1]);
   for(const e of edges){if(!e.one)continue;for(const h of bayHintsOf(e)){if(B.some(n=>Math.hypot(n.x-h.x,n.y-h.y)<1.3))continue;
     const nx=-h.uy*h.sd,ny=h.ux*h.sd,w0=RW*.3,w1=RW*.3+.5,Q=[[-.95,w0],[-.55,w1],[.55,w1],[.95,w0]].map(([a,b])=>toF(h.x+h.ux*a+nx*b,h.y+h.uy*a+ny*b));
@@ -743,7 +747,7 @@ const LEVELS=[
   hill:{x:12,y:7,r0:1.4,r1:6.2,H:1.2},rails:[{w:.8,p:[[-1,7],[25,7.1]]}],rail:{every:6,tram:2,v:1.6},
   routes:[[0,1],[1,0],[2,3],[3,2],[4,5],[5,4]],bus:.1,fly:1,tun:true,budget:260,goal:90,R:2.6,
   target:{a:125,c:1.5}},
- {name:'Passing Place',mood:'dusk',deco:[['roof',1.4,1.6,2.2,1.2,'BAIT','cyan']],twist:'The lake road is one lane, so cars can\'t pass each other. Tap the dashed spots to add turnouts where they can wait.',
+ {name:'Passing Place',mood:'dusk',deco:[['roof',1.4,1.6,2.2,1.2,'BAIT','cyan']],twist:'The lake road is one lane. Join your roads to its two ends, in the rings, then tap the dashed spots on it for turnouts, so cars can pass.',
   towns:[[21.4,4.4,'Lodge']],gates:[['W',5.5,1],['W',10,2],['S',20.6,3]],frame:[1,1,23,13],
   lakes:[[12,2.3,5.2,4.7],[12,12.7,5.2,4.7]],islands:[[10.4,6.7,.8],[13.6,8.3,.8]],
   old:[{p:[[6.2,7.5],[9,7.5],[12,7.5],[15,7.5],[17.8,7.5]],one:1}],
@@ -5705,7 +5709,7 @@ function roadSigns(tc){if(!S?.L)return;
   for(const e of edges)if(e.lim&&!e.f){const weak=(x,y)=>e.icy?inIce(x,y):inWater(x,y);let s0=null,s1=0;for(let d=0;d<=e.len;d+=.1){const[x,y]=at(e,e.a,d);if(weak(x,y)){if(s0===null)s0=d;s1=d}}if(s0===null)continue;
     const hs=8/OPU;for(const[d,sd]of[[Math.max(.2,s0-hs-.35),1]]){const[x,y,ux,uy]=at(e,e.a,d);if(put.length>=(S.L.ice?2:4)||put.some(([px,py])=>Math.hypot(px-x,py-y)<1.5))continue;put.push([x,y]);const o=RW/2+hs+.15;noTruckSign(tc,x-uy*sd*o,y+ux*sd*o)}}
   // tunnels too low for the tall trucks: a yellow plate at each mouth
-  {const OE=[...edges].filter(e=>e.one),deg=n=>n.adj.filter(f=>f.one).length;for(const e of OE)for(const n of[e.a,e.b])if(deg(n)===1&&!n.bay){const[x,y,ux,uy]=at(e,n,.9);signPlate(tc,'ONE LANE',x,y,-uy,ux,'#ffc457','#14101e')}}
+  {const OE=[...edges].filter(e=>e.one),deg=n=>n.adj.filter(f=>f.one).length;for(const e of OE)for(const n of[e.a,e.b])if(deg(n)===1&&!n.bay){const[x,y,ux,uy]=at(e,n,1.7);signPlate(tc,'ONE LANE',x,y,-uy,ux,'#ffc457','#14101e')}}
   if(tallOK()&&!S.L.planes)for(const e of edges)if(e.f===2)for(const n of[e.a,e.b]){if(!n.adj.some(f=>f!==e&&!f.f))continue;const[x,y,ux,uy]=at(e,n,.2);signPlate(tc,'LOW CLR',x,y,-ux,-uy,'#ffc457','#14101e')}
   // no left turns: the symbol sign, on the street corners nearest the middle of town
   if(S.L.noLeft&&S.L.city){const[X0,Y0,X1,Y1]=S.L.frame||[0,0,TW,TH],mx=(X0+X1)/2,my=(Y0+Y1)/2,m=.35+8/OPU;
@@ -6735,7 +6739,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='334';
+const BUILD='335';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
