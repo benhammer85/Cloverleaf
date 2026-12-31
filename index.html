@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -6720,7 +6720,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='330';
+const BUILD='331';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -7483,11 +7483,14 @@ addEventListener('keydown',e=>{
   else if(e.key==='Escape'){if(!$('setp').hidden)$('setp').hidden=true;else if(!$('tray').hidden)trayClose();else menu()}
 });
 // a rotation fires a burst of size changes: redraw once it settles
-let rzT=0;const resizeSoon=()=>{clearTimeout(rzT);rzT=setTimeout(resize,90)};
+// after a turn to landscape and back, phones can leave the page nudged or zoomed: the buttons then draw in one place
+// and take taps in another. Put the page back square before measuring
+const unNudge=()=>{if(scrollX||scrollY)scrollTo(0,0);for(const el of[document.documentElement,document.body])if(el.scrollTop||el.scrollLeft){el.scrollTop=0;el.scrollLeft=0}};
+let rzT=0;const resizeSoon=()=>{clearTimeout(rzT);unNudge();rzT=setTimeout(()=>{unNudge();resize()},90)};
 addEventListener('resize',resizeSoon);
 // iOS home-screen launches settle their size late without a resize event: re-measure whenever the map's box changes
 {let lw=0,lh=0;const chk=()=>{const r=$('main').getBoundingClientRect();if(Math.abs(r.width-lw)>.5||Math.abs(r.height-lh)>.5){lw=r.width;lh=r.height;resizeSoon()}};
- if(window.ResizeObserver)new ResizeObserver(chk).observe($('main'));window.visualViewport?.addEventListener('resize',chk);addEventListener('orientationchange',()=>setTimeout(chk,300));addEventListener('pageshow',chk);document.addEventListener('visibilitychange',chk)}
+ if(window.ResizeObserver)new ResizeObserver(chk).observe($('main'));window.visualViewport?.addEventListener('resize',chk);addEventListener('orientationchange',()=>{unNudge();setTimeout(()=>{unNudge();chk()},300);setTimeout(unNudge,800)});addEventListener('pageshow',chk);document.addEventListener('visibilitychange',chk)}
 
 /* ================= sound ================= */
 // Two switches. Sounds: short, quiet cues tied to what you just did. Radio: optional
