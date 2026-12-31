@@ -6764,7 +6764,7 @@ $('play').onclick=togglePlay;
 $('kdone').onclick=()=>{if(!keepGoing||!lastCard)return;keepGoing=false;state='win';paused=true;dawnOn=true;lastCard()};
 $('mthird').onclick=()=>{if(!T||!S?.L)return;if(state==='build')showOpen();else if(star3())toast('Third star: '+star3().lab,'#ffd36a')};
 // a Home Screen copy keeps its old page for a long time: check for a newer one when it opens
-const BUILD='337';
+const BUILD='338';
 // older iPhones don't know display-mode in CSS: same full-screen sizing for a Home Screen copy
 
 function freshen(){if(!/^https?:/.test(location.protocol)||window.top!==window.self)return;
@@ -6861,17 +6861,20 @@ function tileTodo(){const L=CITY.lay||(CITY.lay=cityLayout()),out=[];
   for(const m of L.D){const n=LEVELS[m.i].name,dn=!!store.tiles[m.i]?.done,k=dn?n:'base:'+n;if(!tileGet(k))out.push({k,i:m.i})}
   for(const e of L.E){const k='fill:'+e.r+','+e.c;if(!tileGet(k))out.push({k,i:e.i,dc:e.dc,dr:e.dr})}
   return out}
+function tileSeen(j){const L=CITY.lay,V=cityView();if(!L||!V||CITY.z<CPU*1.25)return false;const m=j.dc!=null?L.E.find(e=>'fill:'+e.r+','+e.c===j.k):L.D.find(o=>o.i===j.i);if(!m)return false;
+  const sx=CITY.x+m.x*CITY.z,sy=CITY.y+m.y*CITY.z;return sx<V.vw&&sy<V.vh&&sx+m.w*CITY.z>0&&sy+m.h*CITY.z>0}
 function tileBackfill(){clearTimeout(backT);backT=setTimeout(()=>tilesReady.then(tileRun),1500)}
 function tileRun(){clearTimeout(backT);if(T&&(T.endless||state!=='build'))return;const todo=tileTodo();if(!todo.length)return;
   const id0=T?T.id:null,cur=store.cur,mode=store.mode;let n=0;
   const quiet=i=>{const mo=$('menu').classList.contains('on');tileBusy=true;try{enter(i)}finally{tileBusy=false}if(mo)$('menu').classList.add('on')};
   const fin=back=>{tileStop=null;clearTimeout(backT);if(back&&id0!=null&&T?.id!==id0)quiet(id0);store.cur=cur;store.mode=mode;persist()};tileStop=()=>fin(true);
   const step=()=>{const inCity=$('city')?.classList.contains('on');if(!$('menu').classList.contains('on')&&!inCity){fin(false);return}
-    if(performance.now()-lastTouch<1800){backT=setTimeout(step,400);return}
-    const j=todo.shift();if(!j){fin(true);return}
+    if(performance.now()-lastTouch<(inCity?4000:1800)){backT=setTimeout(step,400);return}
+    // in the City a picture costs a visible hitch, so only the ones on screen while zoomed in are made there, with a long gap between them
+    let j;if(inCity){const ix=todo.findIndex(tileSeen);if(ix<0){backT=setTimeout(step,1000);return}j=todo.splice(ix,1)[0]}else j=todo.shift();if(!j){fin(true);return}
     try{if(T?.id!==j.i)quiet(j.i);const o=cityTile(j.dc!=null?tileWin(LEVELS[j.i],j.dc,j.dr):null,true);if(o){tilePut(j.k,o);n++;
       if(!j.k.includes(':'))for(const cv of document.querySelectorAll('.card canvas'))if(cv.dataset.n===j.k)cardPic(cv,LEVELS[j.i],store.tiles[j.i])}}catch(e){}
-    backT=setTimeout(step,inCity?900:700)};
+    backT=setTimeout(step,inCity?2500:700)};
   backT=setTimeout(step,50)}
 function renderAtlas(){
   const A=$('atlas');A.innerHTML='';const NX=LEVELS.findIndex((_,i)=>unlocked(i)&&!store.tiles[i]?.done);
@@ -7724,7 +7727,8 @@ function loop(now){
   // sunrise is the backdrop for the end card only: keep watching, or start building again, and it is night once more
   if(dawnOn&&state!=='win')dawnOn=false;
   if(dawnOn&&dawn<1)dawn=Math.min(1,dawn+dt/2.5);else if(!dawnOn&&dawn>0)dawn=Math.max(0,dawn-dt/1.5);
-  if(!$('menu').classList.contains('on'))draw();
+  // the City and the menu cover the board completely, so the board isn't drawn under them
+  if(!$('menu').classList.contains('on')&&!$('city').classList.contains('on'))draw();
 }
 function start(){cbLabel();
   // new players go straight into the first stop; returning players resume where they were
