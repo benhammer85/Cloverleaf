@@ -1,4 +1,4 @@
-# Cloverleaf
+# Midnight Paving
 
 A freehand road-drawing traffic puzzle in neon noir pixel art.
 
